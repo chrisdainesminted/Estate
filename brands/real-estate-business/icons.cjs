@@ -6,27 +6,37 @@ const fs = require('fs');
 const path = require('path');
 
 const OUT = path.join(__dirname, 'public');
-const BROWN = '#7A5A3C';
-const LIGHT = '#A3855F';
-const CREAM = '#FAF6EF';
-const INK = '#3A2E22';
-const FONT = '<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">';
-// The same mark as src/lib/brand.js here: a brown rounded square.
-const MARK = `<rect x="2" y="2" width="44" height="44" rx="12" fill="${BROWN}"/>`;
-const markSvg = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48">${MARK}</svg>`;
+const EARTH = '#4A2F1F';
+const WALNUT = '#7A5A40';
+const TAN = '#BA9160';
+const CREAM = '#F6F0E4';
+const INK = '#4A2F1F';
+const FONT = '<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">';
+// The same mark as src/lib/brand.js here: the key, split earth and tan. Keep
+// these two paths and the fit transform in step with that file.
+const KEY_LEFT =
+  'M100 16L100 41.46L80.46 61L100 80.54L100 183.4L93.5 183.4Q91 183.4 91 180.9L91 97L56.77 62.77Q55 61 56.77 59.23Z';
+const KEY_RIGHT =
+  'M100 16L143.23 59.23Q145 61 143.23 62.77L109 97L109 136.6L128.2 136.6Q129.7 136.6 129.7 138.1L129.7 147.7Q129.7 149.2 128.2 149.2L109 149.2L109 158.2L119.2 158.2Q120.7 158.2 120.7 159.7L120.7 169.3Q120.7 170.8 119.2 170.8L109 170.8L109 180.9Q109 183.4 106.5 183.4L100 183.4L100 80.54L119.54 61L100 41.46Z';
+const key = (left = EARTH, right = TAN) =>
+  `<g transform="translate(-2.284 -2.206) scale(0.262843)"><path d="${KEY_LEFT}" fill="${left}"/><path d="${KEY_RIGHT}" fill="${right}"/></g>`;
+const MARK = key();
+const markSvg = (size, left, right) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 48 48">${key(left, right)}</svg>`;
 
-// App icons: full-bleed brown (the phone rounds the corners) with a lighter dot.
+// App icons: full-bleed earth (the phone rounds the corners) with the key in
+// cream and tan, inside the maskable safe zone (the middle 80%).
 const icon = (size) =>
-  `<body style="margin:0;width:${size}px;height:${size}px;background:${BROWN};display:grid;place-items:center"><div style="width:${Math.round(size * 0.14)}px;height:${Math.round(size * 0.14)}px;border-radius:50%;background:${LIGHT}"></div></body>`;
+  `<body style="margin:0;width:${size}px;height:${size}px;background:${EARTH};display:grid;place-items:center">${markSvg(Math.round(size * 0.68), CREAM, TAN)}</body>`;
 const favicon = (size) => `<body style="margin:0;width:${size}px;height:${size}px;background:transparent">${markSvg(size)}</body>`;
 
 const keys = `data:image/webp;base64,${fs.readFileSync(path.join(OUT, 'landing/hw/keys.webp')).toString('base64')}`;
 const og = () => `<body style="margin:0;width:1200px;height:630px;background:${CREAM};font-family:Manrope,sans-serif;display:flex;box-sizing:border-box;padding:64px 64px 64px 80px;gap:56px">
   <div style="flex:1 1 0;display:flex;flex-direction:column;justify-content:space-between">
-    <div style="display:flex;align-items:center;gap:16px">${markSvg(52)}<span style="font-family:'DM Sans';font-size:44px;font-weight:600;letter-spacing:-0.03em;color:${INK}">North<span style="color:${BROWN}">Key</span></span></div>
+    <div style="display:flex;align-items:center;gap:18px">${markSvg(58)}<span style="font-family:Montserrat;font-size:38px;font-weight:600;letter-spacing:0.12em;color:${INK}">NORTH<span style="color:${WALNUT}">KEY</span></span></div>
     <div>
-      <div style="font-family:'DM Sans';font-size:68px;line-height:1.02;font-weight:600;letter-spacing:-0.045em;color:${INK}">Real estate shouldn’t be <span style="color:${BROWN}">scary.</span></div>
-      <div style="margin-top:24px;font-size:23px;color:#7d6a56">Buying, selling, investing and renting · Anywhere in Canada</div>
+      <div style="font-family:Montserrat;font-size:62px;line-height:1.04;font-weight:600;letter-spacing:-0.035em;color:${INK}">Real estate shouldn’t be <span style="color:${WALNUT}">scary.</span></div>
+      <div style="margin-top:24px;font-size:23px;color:${WALNUT}">Buying, selling, investing and renting · Anywhere in Canada</div>
     </div>
   </div>
   <div style="width:400px;border-radius:28px;background:url(${keys}) center/cover"></div>
