@@ -1,12 +1,14 @@
-/* NorthKey: warm cream pages, brown accents, DM Sans headings over Manrope.
+/* NorthKey: cream pages, earth-brown ink, tan accents, Montserrat headings
+   over Manrope text. The palette is the identity's five colours — Earth
+   #4A2F1F, Walnut #7A5A40, Tan #BA9160, Sand #E9DFCE, Cream #F6F0E4.
    scripts/rebrand.mjs puts the @import lines at the top of src/index.css and
    the rest at the end, so these win over the Squarely look. */
-@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/montserrat';
 @import '@fontsource-variable/manrope';
 
 @theme {
   --font-sans: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'DM Sans Variable', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Montserrat Variable', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 
   /* Softer corners: fields and buttons at 12px, cards at 24px. */
   --radius-md: 12px;
@@ -15,78 +17,80 @@
   --radius-2xl: 24px;
   --radius-3xl: 28px;
 
-  --color-hairline: #ebe1d1;
-  --color-rule: #c9b79c;
-  --color-well: rgb(122 90 60 / 0.06);
+  --color-hairline: #e2d6bf;
+  --color-rule: #c4ac8a;
+  --color-well: rgb(74 47 31 / 0.06);
 
-  /* The brand brown at Tailwind's light-to-dark steps: every emerald-* class in the app takes it. */
-  --color-emerald-50: #faf4ea;
-  --color-emerald-100: #f2e9db;
-  --color-emerald-200: #e7d7bf;
-  --color-emerald-300: #d4bb97;
-  --color-emerald-400: #bd9c72;
-  --color-emerald-500: #a3855f;
-  --color-emerald-600: #7a5a3c;
-  --color-emerald-700: #6a4c31;
-  --color-emerald-800: #563d27;
-  --color-emerald-900: #45311f;
-  --color-emerald-950: #2e2015;
+  /* The brand browns at Tailwind's light-to-dark steps: every emerald-* class
+     in the app takes them. Cream and sand at the top, tan at 400, walnut at
+     600, earth at 800. */
+  --color-emerald-50: #faf5ec;
+  --color-emerald-100: #f6f0e4;
+  --color-emerald-200: #e9dfce;
+  --color-emerald-300: #d5c3a4;
+  --color-emerald-400: #ba9160;
+  --color-emerald-500: #a87f52;
+  --color-emerald-600: #7a5a40;
+  --color-emerald-700: #63462f;
+  --color-emerald-800: #4a2f1f;
+  --color-emerald-900: #3c2518;
+  --color-emerald-950: #261710;
 
   /* Warm greys in place of zinc, so text and lines sit on cream. */
-  --color-zinc-50: #faf6ef;
-  --color-zinc-100: #f2ece2;
-  --color-zinc-200: #e5dac8;
-  --color-zinc-300: #d3c4ad;
-  --color-zinc-400: #a8957d;
-  --color-zinc-600: #66543f;
-  --color-zinc-700: #574735;
-  --color-zinc-800: #463829;
-  --color-zinc-900: #3a2e22;
-  --color-zinc-950: #2b2219;
+  --color-zinc-50: #f6f0e4;
+  --color-zinc-100: #efe7d7;
+  --color-zinc-200: #e9dfce;
+  --color-zinc-300: #d5c3a4;
+  --color-zinc-400: #a38d73;
+  --color-zinc-600: #6b5543;
+  --color-zinc-700: #574333;
+  --color-zinc-800: #4a2f1f;
+  --color-zinc-900: #3c2518;
+  --color-zinc-950: #2a190f;
 }
 
 :root {
-  --page: #faf6ef;
-  --panel: #fffdf8;
-  --raised: #fffdf8;
-  --popover: #fffdf8;
-  --soft: #f2e9db;
-  --line-strong: #e0d3bf;
-  --accent: #7a5a3c;
-  --accent-ink: #fffdf8;
-  --focus-ring: rgb(122 90 60 / 0.22);
-  --track: rgb(58 46 34 / 0.12);
-  --color-zinc-500: #7d6a56;
-  --glow: rgb(163 133 95 / 0.14);
-  --glow-soft: rgb(163 133 95 / 0.06);
+  --page: #f6f0e4;
+  --panel: #fffcf5;
+  --raised: #fffcf5;
+  --popover: #fffcf5;
+  --soft: #efe7d7;
+  --line-strong: #decfb4;
+  --accent: #4a2f1f;
+  --accent-ink: #f6f0e4;
+  --focus-ring: rgb(122 90 64 / 0.22);
+  --track: rgb(74 47 31 / 0.12);
+  --color-zinc-500: #8c7a64;
+  --glow: rgb(186 145 96 / 0.14);
+  --glow-soft: rgb(186 145 96 / 0.06);
 }
 
 /* Evening: the same warmth, dimmed. Light is the default; the toggle still works. */
 html.dark {
-  --page: #1a1511;
-  --panel: #211b16;
-  --raised: #261f19;
-  --popover: #29221b;
-  --soft: #241d17;
-  --line-strong: #3d3329;
-  --accent: #d9b98f;
-  --accent-ink: #1a1511;
-  --focus-ring: rgb(217 185 143 / 0.25);
+  --page: #17110c;
+  --panel: #1e1710;
+  --raised: #241c14;
+  --popover: #271e16;
+  --soft: #221a13;
+  --line-strong: #3e3225;
+  --accent: #ba9160;
+  --accent-ink: #17110c;
+  --focus-ring: rgb(186 145 96 / 0.25);
   --track: rgb(255 240 220 / 0.12);
-  --color-hairline: #2f2720;
-  --color-rule: #574a3c;
+  --color-hairline: #2e251b;
+  --color-rule: #574835;
   --color-well: rgb(255 240 220 / 0.04);
-  --color-zinc-500: #a8957d;
-  --glow: rgb(217 185 143 / 0.1);
-  --glow-soft: rgb(217 185 143 / 0.04);
+  --color-zinc-500: #a38d73;
+  --glow: rgb(186 145 96 / 0.1);
+  --glow-soft: rgb(186 145 96 / 0.04);
 }
 
 body {
   font-family: var(--font-sans);
-  color: #3a2e22;
+  color: #4a2f1f;
 }
 html.dark body {
-  color: #f2ece2;
+  color: #efe7d7;
 }
 
 h1,
@@ -101,18 +105,18 @@ h3,
 }
 
 html.dark .elevated {
-  background: linear-gradient(180deg, #2a221c, var(--panel) 45%);
+  background: linear-gradient(180deg, #26201a, var(--panel) 45%);
   box-shadow:
     0 1px 0 0 rgb(255 255 255 / 0.05) inset,
     0 40px 80px -40px rgb(0 0 0 / 0.8);
 }
 .elevated {
-  box-shadow: 0 30px 60px -36px rgb(58 46 34 / 0.35);
+  box-shadow: 0 30px 60px -36px rgb(74 47 31 / 0.35);
 }
 .shot {
   box-shadow:
     0 0 0 1px var(--line-strong),
-    0 40px 80px -40px rgb(58 46 34 / 0.45);
+    0 40px 80px -40px rgb(74 47 31 / 0.45);
 }
 html.dark .shot {
   box-shadow:
@@ -146,7 +150,7 @@ html.dark {
   --hud-glow: transparent;
   --hud-glow-strong: transparent;
   --hud-sheen: transparent;
-  --font-hud: 'DM Sans Variable', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-hud: 'Montserrat Variable', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 }
 :where(.hud) :where(.caption) {
   font-family: var(--font-sans);

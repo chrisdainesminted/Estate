@@ -1,19 +1,19 @@
 {
   "name": "NorthKey",
-  "about": "NorthKey's look: its name, its brown-square logo and NorthKey wordmark, warm cream and brown colours, DM Sans and Manrope, light by default, and its own homepage. The tools are the same as the main site's. NorthKey is the site we grow and the one search engines list.",
+  "about": "NorthKey's look: its name, its key logo — a diamond compass-point head split earth brown and tan — and the NORTHKEY wordmark, cream pages with earth-brown ink and tan accents, Montserrat over Manrope, light by default, and its own homepage. The tools are the same as the main site's. NorthKey is the site we grow and the one search engines list.",
   "lightByDefault": true,
-  "themeColor": "#faf6ef",
+  "themeColor": "#f6f0e4",
   "css": "theme.css",
   "colors": {
-    "#73ff6a": "#d9b98f",
-    "#73FF6A": "#7A5A3C",
-    "#4bd144": "#7a5a3c",
-    "#278122": "#7a5a3c",
-    "#052e16": "#2e2015",
-    "39, 129, 34": "122, 90, 60",
-    "115,255,106": "217,185,143",
-    "115 255 106": "163 133 95",
-    "115_255_106": "122_90_60",
-    "16_185_129": "122_90_60"
+    "#73ff6a": "#ba9160",
+    "#73FF6A": "#7A5A40",
+    "#4bd144": "#7a5a40",
+    "#278122": "#4a2f1f",
+    "#052e16": "#261710",
+    "39, 129, 34": "74, 47, 31",
+    "115,255,106": "186,145,96",
+    "115 255 106": "186 145 96",
+    "115_255_106": "122_90_64",
+    "16_185_129": "122_90_64"
   }
 }
