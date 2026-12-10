@@ -1,0 +1,40 @@
+# The tests and the build, on every pull request.
+#
+# Cloudflare's Workers Builds checks are deploys: a red one says the deploy
+# didn't happen, not that the code is wrong, and a green one has never run a
+# test. This is the check that answers "does it work".
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [claude/quirky-keller-4kxgar]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a branch makes the run already going on it pointless.
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      # ci, not install: the lockfile is the point, and it must not drift.
+      - run: npm ci
+
+      - run: npm test
+
+      # The build writes the 123 city pages as well as the bundle, so a
+      # broken page generator fails here rather than on the site.
+      - run: npm run build
