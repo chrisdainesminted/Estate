@@ -17,7 +17,7 @@ const TONE = {
  * month once the other units' rent is counted. Shared by "Homes for me" and
  * "Find your fit", so a home reads the same wherever it's shown.
  */
-export default function ListingRow({ l, home, fit, taxKnown, rentNow = 0, onAnalyze }) {
+export default function ListingRow({ l, home, fit, taxKnown, rentNow = 0, nearby = '', onAnalyze }) {
   const units = unitsOf(l);
   const tone = fit ? TONE[FITS[fit.key].tone] : TONE.muted;
   return (
@@ -32,6 +32,7 @@ export default function ListingRow({ l, home, fit, taxKnown, rentNow = 0, onAnal
         </div>
         <p className="mt-1 truncate text-[15px] font-semibold text-zinc-950 dark:text-white">{l.address}</p>
         <p className="mt-0.5 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{fit ? fit.reason : 'No property tax on the listing, so we can’t work out your cost yet.'}</p>
+        {nearby && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{nearby}</p>}
       </div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2 sm:justify-end">
         <Num label="Price" value={money(l.price)} />
