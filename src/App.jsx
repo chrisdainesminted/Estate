@@ -38,6 +38,7 @@ import {
   UserRound,
   ChevronDown,
   X,
+  Compass,
 } from 'lucide-react';
 import { useDeals } from './hooks/useDeals.js';
 import { accountCall, signOut } from './lib/account.js';
@@ -98,6 +99,7 @@ const ListingsView = lazy(() => import('./views/ListingsView.jsx'));
 const CashView = lazy(() => import('./views/CashView.jsx'));
 const HomeView = lazy(() => import('./views/HomeView.jsx'));
 const HomesForMe = lazy(() => import('./views/HomesForMe.jsx'));
+const FitView = lazy(() => import('./views/FitView.jsx'));
 const GetReady = lazy(() => import('./views/GetReady.jsx'));
 const BuildView = lazy(() => import('./views/BuildView.jsx'));
 const BrrrrView = lazy(() => import('./views/BrrrrView.jsx'));
@@ -137,6 +139,15 @@ const VIEWS = [
     basic: true,
     keywords: 'listings for sale afford fits stretch budget first home',
     about: 'Today’s listings you could live in, each with what it would cost you a month and the cash to close, marked fits, stretch or not yet.',
+  },
+  {
+    value: 'fit',
+    label: 'Find your fit',
+    icon: Compass,
+    group: 'buy',
+    basic: true,
+    keywords: 'fit stage first home growing family downsizing tenant bedrooms lifestyle match narrow filter',
+    about: 'The homes for sale that suit where you’re at — starting out, a growing family, a tenant helping pay, or downsizing — with what each would cost you.',
   },
   {
     value: 'build',
@@ -1155,6 +1166,20 @@ export default function App() {
                 onAnalyze={liveInListing}
                 onView={setView}
                 nextStep={step?.view === 'homes' ? null : nextStepCard}
+              />
+            )}
+
+            {view === 'fit' && (
+              <FitView
+                feedState={marketFeed}
+                indexState={marketIndex}
+                city={listCity}
+                onCity={(listingCity) => lib.updateSettings('market', { listingCity })}
+                market={market}
+                profile={normalizeProfile(lib.settings.home)}
+                onAnalyze={liveInListing}
+                onView={setView}
+                nextStep={step?.view === 'fit' ? null : nextStepCard}
               />
             )}
 
