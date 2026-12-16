@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, ClipboardCheck, Hammer, Landmark, MapPin, Menu, Plus, Tag, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import Logo from '../components/Logo.jsx';
 import { DEFAULT_PROFILE, RULES_CHECKED, closingCash, homeFor, maxPrice, minDownPayment, mortgagePlan } from '../lib/firstHome.js';
 import { loanRate, monthlyPI } from '../lib/finance.js';
 import { Reveal } from './motion.jsx';
-import Hero from './Hero.jsx';
+import Opening from './Hero.jsx';
+import { PLACES } from './CanadaMap.jsx';
 import { Rolling, withTransition } from '../components/motion.jsx';
-import { cityByKey, guessCity } from '../lib/canada.js';
+import { CITIES, PROVINCES, cityByKey, guessCity } from '../lib/canada.js';
 import CitySelect from '../components/CitySelect.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import AccountLink from '../components/AccountLink.jsx';
@@ -27,45 +28,76 @@ const SAMPLE = DEFAULT_PROFILE;
 const placeName = (c) => c.name.replace(/^Elsewhere in /, '');
 const suiteRent = (place) => Math.round((place.rent * 0.8) / 25) * 25;
 
-const shell = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
-const eyebrow = 'text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300';
-const h2 = 'font-display text-balance text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] text-zinc-900 sm:text-[48px] dark:text-white';
-const lede = 'mt-5 max-w-2xl text-[17px] leading-relaxed text-zinc-500 sm:text-lg dark:text-zinc-400';
-const section = 'py-14 sm:py-20';
-const card = 'rounded-[24px] border border-hairline bg-(--panel)';
-const soft = 'bg-(--soft)';
-const primary =
-  'inline-flex items-center justify-center gap-2 rounded-[12px] border border-(--accent) bg-(--accent) px-5 py-3 text-[15px] font-semibold text-(--accent-ink) transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)';
-const secondary =
-  'inline-flex items-center justify-center gap-2 rounded-[12px] border border-(--line-strong) bg-(--panel)/60 px-5 py-3 text-[15px] font-semibold text-zinc-900 transition hover:border-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent) dark:text-zinc-100';
-const textLink = 'inline-flex items-center gap-1.5 text-[15px] font-bold text-emerald-700 hover:underline underline-offset-4 dark:text-emerald-300';
-const field = 'field w-full px-3.5 py-3 text-[15px] text-zinc-900 tabular-nums dark:text-zinc-100';
-const label = 'mb-1.5 block text-sm font-semibold text-zinc-800 dark:text-zinc-200';
+const shell = 'nk-shell';
+const h2 = 'nk-h2';
+const lede = 'mt-5 max-w-[34rem] text-[17px] leading-relaxed text-zinc-600 dark:text-zinc-400';
+const section = 'py-20 sm:py-28';
+const primary = 'nh-btn';
+const secondary = 'nh-btn nh-btn-line';
+const textLink = 'nk-link';
+const field = 'field w-full py-2.5 text-[17px] text-zinc-900 tabular-nums dark:text-zinc-100';
+const label = 'block text-sm font-medium text-zinc-600 dark:text-zinc-400';
 
-/** A file the morning run publishes under /data/: null while loading, false if it isn't there. */
-function useData(doc, isValid) {
-  const [state, setState] = useState({ doc: null, data: null });
+const isFeed = (f) => Array.isArray(f?.listings);
+const isIndex = (f) => !!f?.cities;
+const files = new Map();
+
+/** A file the listings run publishes under /data/, asked for once: null where it isn't there. */
+function load(doc, isValid) {
+  if (!files.has(doc)) {
+    files.set(
+      doc,
+      fetch(`/data/${doc}.json`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((f) => (isValid(f) ? f : null))
+        .catch(() => null),
+    );
+  }
+  return files.get(doc);
+}
+
+const HOMES = 4;
+
+/** A city's duplexes, triplexes and fourplexes with a tax bill we can check, worked out like the app's Listings tab, cheapest to live in first. */
+function workedOut(feed, key) {
+  const market = localMarket(DEFAULT_MARKET, key);
+  const active = dedupeListings(feed.listings).filter((l) => (l.status ?? 'active') === 'active');
+  const homes = active
+    .filter((l) => unitsOf(l) >= 2 && unitsOf(l) <= 4 && listingTaxes(l, market) != null)
+    .map((l) => ({ l, h: homeFor(listingToDeal(l, market, 'own'), { ...SAMPLE, city: key }, market.rate) }))
+    .filter((x) => x.h)
+    .sort((a, b) => a.h.costToLive - b.h.costToLive);
+  return { shown: key, count: active.length, date: feed.lastRun?.date, top: homes.slice(0, HOMES) };
+}
+
+/** Homes in the city picked, or in the nearest one with enough of them to show. Keeps the last city's up while the next one loads. */
+function useHomes(picked) {
+  const [homes, setHomes] = useState(null);
   useEffect(() => {
     let live = true;
-    fetch(`/data/${doc}.json`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((f) => live && setState({ doc, data: isValid(f) ? f : false }))
-      .catch(() => live && setState({ doc, data: false }));
+    (async () => {
+      const index = await load(INDEX_DOC, isIndex);
+      const first = listingCity(null, picked, index);
+      const from = PLACES[picked] ?? PLACES[first];
+      const far = (key) => Math.hypot(PLACES[key][0] - from[0], PLACES[key][1] - from[1]);
+      const others = Object.keys(PLACES)
+        .filter((key) => key !== first && index?.cities[key]?.count >= 20)
+        .sort((a, b) => far(a) - far(b));
+      let best = null;
+      for (const key of [...(PLACES[picked] && first !== picked ? [] : [first]), ...others].slice(0, 6)) {
+        const feed = await load(feedDoc(key), isFeed);
+        if (!live) return;
+        const got = feed && workedOut(feed, key);
+        if (got && got.top.length > (best?.top.length ?? -1)) best = got;
+        if (best?.top.length >= HOMES - 1) break;
+      }
+      if (live) setHomes(best ? { ...best, picked } : { picked, failed: true });
+    })();
     return () => {
       live = false;
     };
-  }, [doc, isValid]);
-  return state.doc === doc ? state.data : null;
-}
-const isFeed = (f) => Array.isArray(f?.listings);
-const isIndex = (f) => !!f?.cities;
-
-function useFeed(city) {
-  const index = useData(INDEX_DOC, isIndex);
-  const shown = listingCity(null, city, index || null);
-  const raw = useData(feedDoc(shown), isFeed);
-  const feed = useMemo(() => (raw ? { ...raw, listings: dedupeListings(raw.listings) } : raw), [raw]);
-  return { feed, shown, index };
+  }, [picked]);
+  return homes;
 }
 
 const longDate = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
@@ -96,19 +128,18 @@ function NumberField({ id, children, value, onChange, suffix, range }) {
         {children}
       </label>
       <div className="relative">
-        <input id={id} type="text" inputMode="decimal" autoComplete="off" value={text} onChange={change} className={`${field} ${suffix ? 'pr-12' : ''}`} />
-        {suffix && <span className="pointer-events-none absolute inset-y-0 right-3.5 grid place-items-center text-sm text-zinc-500">{suffix}</span>}
+        <input id={id} type="text" inputMode="decimal" autoComplete="off" value={text} onChange={change} className={`${field} ${suffix ? 'pr-8' : ''}`} />
+        {suffix && <span className="pointer-events-none absolute inset-y-0 right-0 grid place-items-center text-sm text-zinc-500">{suffix}</span>}
       </div>
       {range && (
         <input
           type="range"
           aria-label={`${children}, slider`}
-          className="nk-range nk-range-day mt-1"
+          className="nk-line -mt-2"
           min={lo}
           max={hi}
           step={step}
           value={at}
-          style={{ '--at': (at - lo) / (hi - lo) }}
           onChange={(e) => {
             const v = Number(e.target.value);
             setText(withCommas(plain(v)));
@@ -123,39 +154,46 @@ const n0 = (v) => (Number.isFinite(v) ? v : 0);
 
 export default function Landing() {
   const [city, setCity] = useState(guessCity);
-  const { feed, shown, index } = useFeed(city);
   return (
-    <div className="min-h-dvh bg-(--page) text-zinc-900 antialiased dark:text-zinc-100">
+    <div className="nk-home min-h-dvh bg-(--page) text-zinc-900 antialiased dark:text-zinc-100">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-(--panel) focus:px-3 focus:py-2">
         Skip to content
       </a>
       <Nav />
       <main id="main">
-        <Hero city={city} onCity={setCity} />
-        <Today feed={feed} shown={shown} picked={city} index={index} />
+        <Opening onCity={setCity} />
+        <Today picked={city} onCity={setCity} />
         <Paths />
         <Inside />
         <Calculators city={city} onCity={setCity} />
         <Pricing />
         <Faq />
       </main>
-      <SiteFooter />
+      <SiteFooter width="nk-foot" />
       <StickyStart />
     </div>
   );
 }
 
 const NAV = [
-  ['Explore homes', '/homes/'],
-  ['Listings', open('listings')],
-  ['Calculators', '#calculator'],
-  ['Find a lender', '/lenders/'],
+  ['Buy', open('home')],
+  ['Sell', '/sell/'],
+  ['Invest', open('analyze')],
+  ['Homes for sale', open('listings')],
   ['Pricing', '#pricing'],
-  ['Ask a question', '/contact/'],
 ];
+// The menu on phones has room for the rest.
+const MORE = [['Calculators', '#calculator'], ['Homes for rent', '/homes/'], ['Find a lender', '/lenders/'], ['Ask a question', '/contact/'], ['My properties', open('portfolio')], ['Sign in or your account', '/account/']];
 
 function Nav() {
   const [menu, setMenu] = useState(false);
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    const on = () => setDown(window.scrollY > 8);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
   useEffect(() => {
     if (!menu) return undefined;
     const close = (e) => e.key === 'Escape' && setMenu(false);
@@ -163,41 +201,46 @@ function Nav() {
     return () => window.removeEventListener('keydown', close);
   }, [menu]);
   return (
-    <header className="sticky top-0 z-30 border-b border-hairline bg-(--page)">
-      <div className={`${shell} flex h-(--hd) items-center justify-between gap-4`}>
+    <header className={`sticky top-0 z-30 border-b bg-(--page) transition-colors duration-300 ${down || menu ? 'border-hairline' : 'border-transparent'}`}>
+      <div className={`${shell} flex h-(--hd) items-center justify-between gap-6`}>
         <a href="/" aria-label="NorthKey home" style={{ viewTransitionName: 'site-logo' }} className="min-w-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)">
           <Logo />
         </a>
-        <nav aria-label="Sections" className="hidden items-center gap-5 text-sm font-semibold text-zinc-600 lg:flex dark:text-zinc-400">
-          {NAV.map(([text, href]) => (
-            <a key={text} className="hover:text-zinc-900 dark:hover:text-white" href={href}>
-              {text}
-            </a>
-          ))}
-        </nav>
-        <div className="flex shrink-0 items-center gap-2">
-          <AccountLink className="max-sm:hidden" />
-          <a href={open('portfolio')} className={`${secondary} max-sm:hidden px-5 py-2.5 text-sm whitespace-nowrap`}>
-            My properties
-          </a>
-          <button
-            type="button"
-            onClick={() => setMenu((m) => !m)}
-            aria-expanded={menu}
-            aria-controls="site-menu"
-            aria-label={menu ? 'Close menu' : 'Menu'}
-            className="grid size-11 place-items-center rounded-[12px] border border-(--line-strong) text-zinc-700 hover:bg-well lg:hidden dark:text-zinc-300"
-          >
-            {menu ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+        <div className="flex shrink-0 items-center gap-9">
+          <nav aria-label="Sections" className="hidden items-center gap-9 text-[15px] font-medium lg:flex">
+            {NAV.map(([text, href]) => (
+              <a key={text} className="nk-nav" href={href}>
+                {text}
+              </a>
+            ))}
+          </nav>
+          <AccountLink className="nk-nav rounded-none! px-0! py-1! text-[15px]! text-zinc-900! max-lg:hidden dark:text-zinc-100! [&_svg]:hidden" />
+          <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-controls="site-menu" aria-label={menu ? 'Close menu' : 'Menu'} className="-mr-2.5 grid size-11 place-items-center lg:hidden">
+            {menu ? (
+              <X className="size-6" strokeWidth={1.6} aria-hidden />
+            ) : (
+              <svg width="24" height="12" viewBox="0 0 24 12" aria-hidden>
+                <path d="M0 1H24M0 11H24" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
+            )}
           </button>
         </div>
       </div>
       {menu && (
-        <nav id="site-menu" aria-label="Menu" className="border-t border-hairline lg:hidden">
-          <ul className={`${shell} divide-y divide-hairline py-2`}>
-            {[...NAV, ['My properties', open('portfolio')], ['Sign in or your account', '/account/']].map(([text, href]) => (
+        <nav id="site-menu" aria-label="Menu" className="nk-menu lg:hidden">
+          <ul className={shell}>
+            {NAV.map(([text, href]) => (
               <li key={text}>
-                <a href={href} onClick={() => setMenu(false)} className="block py-3 text-base font-semibold text-zinc-800 dark:text-zinc-200">
+                <a href={href} onClick={() => setMenu(false)} className="nk-serif block py-2 text-[34px] leading-tight">
+                  {text}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <ul className={`${shell} mt-7 grid grid-cols-2 gap-x-6 border-t border-hairline pt-5`}>
+            {MORE.map(([text, href]) => (
+              <li key={text}>
+                <a href={href} onClick={() => setMenu(false)} className="block py-2.5 text-[15px] font-medium">
                   {text}
                 </a>
               </li>
@@ -221,92 +264,74 @@ function StickyStart() {
   return (
     <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-(--page)/95 p-3 backdrop-blur transition-transform duration-300 lg:hidden ${show ? 'translate-y-0' : 'translate-y-full'}`} style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} aria-hidden={!show}>
       <a href={open('home')} tabIndex={show ? 0 : -1} className={`${primary} w-full`}>
-        See what you can buy
+        Make my plan
       </a>
     </div>
   );
 }
 
-/** The morning run's feed for the city shown, run through the same numbers as the app's Listings tab. */
-function Today({ feed, shown, picked, index }) {
-  const place = cityByKey(shown);
-  const wanted = cityByKey(picked);
-  const covered = index ? Object.values(index.cities).filter((c) => c.count > 0).length : 0;
-  const data = useMemo(() => {
-    if (!feed) return null;
-    const market = localMarket(DEFAULT_MARKET, shown);
-    const active = feed.listings.filter((l) => (l.status ?? 'active') === 'active');
-    const homes = active
-      .filter((l) => unitsOf(l) >= 2 && unitsOf(l) <= 4 && listingTaxes(l, market) != null)
-      .map((l) => ({ l, h: homeFor(listingToDeal(l, market, 'own'), { ...SAMPLE, city: shown }, market.rate) }))
-      .filter((x) => x.h)
-      .sort((a, b) => a.h.costToLive - b.h.costToLive);
-    return { count: active.length, date: feed.lastRun?.date, top: homes.slice(0, 3) };
-  }, [feed, shown]);
+/** A city, chosen right in the heading. */
+function CityInline({ value, onChange }) {
   return (
-    <section id="listings" aria-labelledby="listings-title" className="scroll-mt-24 border-b border-hairline">
+    <span className="nk-city">
+      <select aria-label="City" value={value} onChange={(e) => onChange(e.target.value)}>
+        {PROVINCES.map((p) => (
+          <optgroup key={p.code} label={p.name}>
+            {CITIES.filter((c) => c.province === p.code).map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      <span aria-hidden>{placeName(cityByKey(value))}</span>
+    </span>
+  );
+}
+
+/** Real homes whose other units pay part of the mortgage, in the city picked or the nearest one with enough to show. */
+function Today({ picked, onCity }) {
+  const homes = useHomes(picked);
+  const ready = homes?.picked === picked;
+  const shown = ready && homes.shown ? homes.shown : picked;
+  const place = placeName(cityByKey(shown));
+  const wanted = placeName(cityByKey(picked));
+  return (
+    <section id="listings" aria-labelledby="listings-title" className="scroll-mt-24">
       <div className={`${shell} ${section}`}>
-        <Reveal className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-3xl">
-            <p className={eyebrow}>Daily listings · {covered > 1 ? `${covered} cities` : 'worked out for you'}</p>
-            <h2 id="listings-title" className={`${h2} mt-4`}>
-              Properties worth a closer look, selected for you
-            </h2>
-            <p className={lede}>Live in one unit, rent the others: this is what it would cost you each month, ranked from the lowest.</p>
-            {shown !== picked && (
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                {wanted.key.endsWith('-other')
-                  ? `Here’s ${placeName(place)} to show how it works.`
-                  : `The morning run hasn’t reached ${placeName(wanted)} yet. Here’s ${placeName(place)} meanwhile.`}
-              </p>
-            )}
-          </div>
-          <a href="#calculator" className={`${secondary} shrink-0`}>
-            Run my own numbers
-          </a>
+        <Reveal>
+          <h2 id="listings-title" className={`${h2} max-w-[20ch]`}>
+            Homes that help pay for themselves in <CityInline value={shown} onChange={onCity} />
+          </h2>
+          <p className={lede}>
+            Live in one unit and rent out the others. Here’s what each would cost you a month, lowest first.
+            {shown !== picked && ` Too few homes in ${wanted} list a tax bill we can check, so these are in the nearest city with enough.`}
+          </p>
         </Reveal>
-        <div className="mt-10 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-          <div>
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">Lowest cost to live in right now</h3>
-              <span className="rounded-full bg-(--soft) px-3 py-1 text-xs font-bold text-zinc-700 dark:text-zinc-300" aria-live="polite">
-                {data ? `Updated ${longDate(data.date)}` : feed === false ? 'Couldn’t load listings' : 'Loading…'}
-              </span>
-            </div>
-            <ol className="mt-4 grid gap-3">
-              {(data?.top ?? [null, null, null]).map((x, i) => (
-                <li key={i} className={`${card} flex items-center gap-4 rounded-[18px] p-4 sm:p-5`}>
-                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-(--soft) text-sm font-bold tabular-nums">{i + 1}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold text-zinc-900 dark:text-white">{x ? x.l.address : ' '}</span>
-                    <span className="block truncate text-sm text-zinc-500 dark:text-zinc-400">
-                      {x ? `${['', '', 'Duplex', 'Triplex', 'Fourplex'][unitsOf(x.l)]} · ${placeName(place)} · ${money(x.l.price)}` : ' '}
-                    </span>
-                  </span>
-                  <span className="text-right">
-                    <span className="block font-display text-lg font-semibold text-zinc-900 sm:text-xl dark:text-white">{x ? <Rolling value={x.h.costToLive} format={money} /> : ''}</span>
-                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">{x ? `a month to live in · ${money(x.h.down)} down` : ''}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <a href={`${open('listings')}&city=${shown}`} className={`${textLink} mt-6`}>
-              See all {data ? data.count : ''} worked-out listings <ArrowRight className="size-4" aria-hidden />
-            </a>
-          </div>
-          <aside className="h-max rounded-[24px] border border-hairline bg-(--soft) p-6 sm:p-7">
-            <h3 className="text-[22px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-white">The criteria behind each recommendation</h3>
-            <ul className="mt-5 grid gap-3 text-[15px] text-zinc-600 dark:text-zinc-300">
-              {['Real homes for sale, found this week, each with its real tax bill', 'What you put down, and what stays on the mortgage', 'What it costs you to live in once the other units’ rent comes in'].map((t) => (
-                <li key={t} className="flex gap-2.5">
-                  <Check className="mt-1 size-4 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden /> {t}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 border-t border-(--line-strong) pt-5 text-sm text-zinc-500 dark:text-zinc-400">
-              Worked out for a sample buyer with {money(SAMPLE.income)} a year. Rents are the city’s averages; check your city’s suite rules and what a lender will accept.
-            </p>
-          </aside>
+        {homes?.failed ? (
+          <p className="mt-10 text-[17px] text-zinc-600 dark:text-zinc-400">The listings couldn’t load just now. They’re in the app too.</p>
+        ) : (
+          <ol className="nk-homes" data-waiting={!ready || undefined}>
+            {(homes?.top ?? Array(HOMES).fill(null)).map((x, i) => (
+              <li key={i}>
+                <strong>{x ? x.l.address : ' '}</strong>
+                <span>{x ? `${['', '', 'Duplex', 'Triplex', 'Fourplex'][unitsOf(x.l)]}, ${money(x.l.price)}, ${money(x.h.down)} down` : ' '}</span>
+                <em>
+                  {x && <Rolling value={Math.abs(Math.round(x.h.costToLive))} format={money} />}
+                  {x && <small>{x.h.costToLive < 0 ? ' a month to you' : ' a month'}</small>}
+                </em>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="mt-9 flex flex-wrap items-baseline justify-between gap-x-12 gap-y-5">
+          <a href={`${open('listings')}&city=${shown}`} className={textLink}>
+            See all {ready && homes.count ? `${homes.count} ` : ''}homes in {place}
+          </a>
+          <p className="max-w-[42rem] text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+            {ready && homes.date ? `Listings found ${longDate(homes.date)}. ` : ''}Each uses its real tax bill, the city’s average rents and the least down. Check your city’s suite rules and what a lender will accept.
+          </p>
         </div>
       </div>
     </section>
@@ -454,40 +479,32 @@ function Calculators({ city, onCity }) {
   }[tab];
 
   return (
-    <section id="calculator" aria-labelledby="calc-title" className={`scroll-mt-24 ${soft}`}>
+    <section id="calculator" aria-labelledby="calc-title" className="scroll-mt-24 bg-(--soft)">
       <div className={`${shell} ${section}`}>
-        <Reveal className="max-w-3xl">
-          <p className={eyebrow}>A little clarity goes a long way</p>
-          <h2 id="calc-title" className={`${h2} mt-4`}>
-            Making sense of the numbers that matter.
+        <Reveal>
+          <h2 id="calc-title" className={h2}>
+            Work out the numbers yourself
           </h2>
-          <p className={lede}>Free to try. No commitment. Just a starting point for a more confident conversation.</p>
+          <p className={lede}>The same rules a lender uses, free and without an account.</p>
         </Reveal>
-        <div className="mt-10 flex flex-wrap gap-2" role="tablist" aria-label="Calculators">
+        <div className="nk-tabs" role="tablist" aria-label="Calculators">
           {TABS.map(([key, text]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => withTransition(() => setTab(key))}
-              className={`rounded-[12px] border px-4 py-2.5 text-sm font-bold transition ${tab === key ? 'border-(--accent) bg-(--accent) text-(--accent-ink)' : 'border-(--line-strong) bg-(--panel) text-zinc-700 hover:border-emerald-500 dark:text-zinc-300'}`}
-            >
+            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => withTransition(() => setTab(key))}>
               {text}
             </button>
           ))}
         </div>
-        <div className={`${card} mt-5 grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.2fr_1fr]`} role="tabpanel">
+        <div className="grid gap-10 bg-(--page) p-6 sm:p-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20 lg:p-14" role="tabpanel">
           {/* Phones: the answer stays in view above the sliders while they're dragged. */}
-          <div className="sticky top-(--hd) z-10 -mx-6 -mt-6 -mb-2 rounded-t-[24px] border-b border-hairline bg-(--panel) px-6 pt-5 pb-4 sm:-mx-9 sm:-mt-9 sm:px-9 lg:hidden" aria-hidden>
+          <div className="sticky top-(--hd) z-10 -mx-6 -mt-6 -mb-4 border-b border-hairline bg-(--page) px-6 pt-5 pb-4 sm:-mx-10 sm:-mt-10 sm:px-10 lg:hidden" aria-hidden>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{out.label}</p>
-            <p className="font-display text-[34px] font-semibold leading-tight tracking-[-0.03em] text-zinc-900 dark:text-white">
+            <p className="nk-serif text-[40px] leading-tight">
               <Rolling value={out.value} format={money} />
-              {out.unit && <span className="text-base font-medium tracking-normal text-zinc-500">{out.unit}</span>}
+              {out.unit && <span className="text-xl">{out.unit}</span>}
             </p>
             {out.parts && <PartsBar parts={out.parts} />}
           </div>
-          <div className="grid content-start gap-5 sm:grid-cols-2">
+          <div className="grid content-start gap-x-10 gap-y-7 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <CitySelect id="calc-city" label="Where" value={city} onChange={onCity} />
             </div>
@@ -497,12 +514,11 @@ function Calculators({ city, onCity }) {
               </NumberField>
             ))}
           </div>
-          <div className="flex flex-col rounded-[18px] bg-(--soft) p-6" aria-live="polite">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-300">Your starting point</p>
-            <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">{out.label}</p>
-            <p className="mt-1 font-display text-[40px] font-semibold leading-tight tracking-[-0.03em] text-zinc-900 dark:text-white">
+          <div className="flex flex-col" aria-live="polite">
+            <p className="text-[15px] text-zinc-600 dark:text-zinc-400">{out.label}</p>
+            <p className="nk-serif mt-1 text-[56px] leading-tight sm:text-[72px]">
               <Rolling value={out.value} format={money} />
-              {out.unit && <span className="text-lg font-medium tracking-normal text-zinc-500">{out.unit}</span>}
+              {out.unit && <span className="text-[28px]">{out.unit}</span>}
             </p>
             {out.parts && <Parts parts={out.parts} note={out.partsNote} />}
             <ul className="mt-4 grid gap-1.5 text-sm text-zinc-600 dark:text-zinc-300">
@@ -510,12 +526,14 @@ function Calculators({ city, onCity }) {
                 <li key={t}>{t}</li>
               ))}
             </ul>
-            <a href={open('home')} className={`${textLink} mt-auto pt-6`}>
-              Get the full picture <ArrowRight className="size-4" aria-hidden />
-            </a>
+            <div className="mt-auto pt-8">
+              <a href={open('home')} className={textLink}>
+                Put it in my plan
+              </a>
+            </div>
           </div>
         </div>
-        <p className="mt-5 max-w-3xl text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+        <p className="mt-6 max-w-3xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
           Estimates on the rules checked {longDate(RULES_CHECKED)}, not lending advice or a pre-approval. A lender or licensed broker confirms your real options.
         </p>
       </div>
@@ -524,38 +542,34 @@ function Calculators({ city, onCity }) {
 }
 
 const PATHS = [
-  ['keys', 'Buying', 'From “can I even?” to the keys.', 'What you can buy, the cash to close, and homes that fit you.', 'Start my plan', open('home')],
-  ['house', 'Selling', 'Know your number before an agent does.', 'What it’s likely worth, and what you walk away with.', 'What’s my home worth?', open('sell')],
-  ['townhome', 'Investing', 'Every deal, run the way a lender runs it.', 'Cash flow, the debt cover ratio, and the most to pay.', 'Analyze a deal', open('analyze')],
-  ['owners', 'Owning & renting out', 'Your properties, all in one place.', 'Rent, repairs, work done and tax time, kept together.', 'Open My properties', open('portfolio')],
+  ['keys', 'Buying', 'What you can buy, the cash to close, and homes that fit you.', 'Make my plan', open('home')],
+  ['house', 'Selling', 'What your home is likely worth, and what you walk away with.', 'Find my home’s value', open('sell')],
+  ['townhome', 'Investing', 'Cash flow, what a lender will check, and the most to pay.', 'Analyze a deal', open('analyze')],
+  ['owners', 'Renting out', 'Rent, repairs and tax time for every property, in one place.', 'Open my properties', open('portfolio')],
 ];
 
-/** Four ways in, one card each, so people pick their own path instead of reading about all of them. */
+/** Four ways in, one picture each, so people pick their own path instead of reading about all of them. */
 function Paths() {
   return (
-    <section id="paths" aria-labelledby="paths-title" className="scroll-mt-24 border-b border-hairline">
-      <div className={`${shell} py-14 sm:py-20`}>
-        <Reveal className="max-w-3xl">
-          <p className={eyebrow}>Start wherever you are</p>
-          <h2 id="paths-title" className={`${h2} mt-3`}>
+    <section id="paths" aria-labelledby="paths-title" className="scroll-mt-24">
+      <div className={`${shell} ${section}`}>
+        <Reveal>
+          <h2 id="paths-title" className={h2}>
             What brings you here?
           </h2>
         </Reveal>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PATHS.map(([img, title, lead, body, cta, href], i) => (
-            <Reveal key={title} delay={i * 50}>
-              <a href={href} className={`${card} tile group flex h-full flex-col overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)`}>
-                <img src={`/landing/hw/${img}.webp`} width="1200" height="670" loading="lazy" alt="" className="aspect-[16/10] w-full object-cover" />
-                <span className="flex flex-1 flex-col p-5">
-                  <span className="text-xl font-semibold tracking-tight text-zinc-900 font-display dark:text-white">{title}</span>
-                  <span className="mt-1 text-xs font-bold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-300">{lead}</span>
-                  <span className="mt-3 text-[15px] text-zinc-600 dark:text-zinc-400">{body}</span>
-                  <span className={`${textLink} mt-auto pt-4`}>
-                    {cta} <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden />
-                  </span>
-                </span>
-              </a>
-            </Reveal>
+        <div className="nk-paths">
+          {PATHS.map(([img, title, body, cta, href]) => (
+            <a key={title} href={href}>
+              <span className="nk-photo">
+                <img src={`/landing/hw/${img}.webp`} width="1200" height="670" loading="lazy" alt="" />
+              </span>
+              <span className="nk-serif mt-5 text-[30px] leading-tight">{title}</span>
+              <span className="mt-2 text-[16px] leading-relaxed text-zinc-600 dark:text-zinc-400">{body}</span>
+              <span className="mt-4">
+                <span className={textLink}>{cta}</span>
+              </span>
+            </a>
           ))}
         </div>
       </div>
@@ -564,91 +578,80 @@ function Paths() {
 }
 
 const INSIDE = [
-  [Landmark, 'Money you can get', 'The FHSA, land transfer tax refunds, the buyers’ credit and the RRSP plan, added up for your province.', open('home')],
-  [MapPin, 'Homes for sale by city', 'Every home we found in 27 cities, each worked out: rent, tax, cash flow and the cash to buy.', '/homes-for-sale/'],
-  [ClipboardCheck, 'Suite permit guide', 'What your city allows for a basement or backyard suite, what to submit, and whether the rent pays it back.', open('home')],
-  [Tag, 'Sell without the guesswork', 'What your home is likely worth, what you’d walk away with, and a free listing of your own.', '/sell/'],
-  [Hammer, 'Build or renovate', 'Type in the rooms, or send a blueprint, and get a materials list with prices.', open('build')],
+  ['Money you can get', 'The FHSA, land transfer tax refunds, the buyers’ credit and the RRSP plan, added up for your province.', open('home')],
+  ['Homes for sale by city', 'Every home we found in 27 cities, each worked out: rent, tax, cash flow and the cash to buy.', '/homes-for-sale/'],
+  ['Suite permit guide', 'What your city allows for a basement or backyard suite, what to submit, and whether the rent pays it back.', open('home')],
+  ['Sell without the guesswork', 'What your home is likely worth, what you’d walk away with, and a free listing of your own.', '/sell/'],
+  ['Build or renovate', 'Type in the rooms, or send a blueprint, and get a materials list with prices.', open('build')],
 ];
 
-/** The rest of the toolbox, one short card each, so nothing in the app is hidden behind the four paths. */
+/** The rest of the toolbox, a line each, so nothing in the app is hidden behind the four paths. */
 function Inside() {
   return (
-    <section id="inside" aria-labelledby="inside-title" className="scroll-mt-24 border-b border-hairline">
-      <div className={`${shell} ${section}`}>
-        <Reveal className="max-w-3xl">
-          <p className={eyebrow}>What’s inside</p>
-          <h2 id="inside-title" className={`${h2} mt-3`}>
-            Everything a broker would check, before you call one.
+    <section id="inside" aria-labelledby="inside-title" className="scroll-mt-24">
+      <div className={`${shell} pb-20 sm:pb-28 lg:grid lg:grid-cols-[1fr_1.7fr] lg:gap-20`}>
+        <Reveal>
+          <h2 id="inside-title" className={h2}>
+            Know it before you call a broker
           </h2>
         </Reveal>
-        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {INSIDE.map(([Icon, title, body, href], i) => (
-            <Reveal key={title} delay={i * 40}>
-              <a href={href} className={`${card} tile group flex h-full flex-col p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)`}>
-                <Icon className="size-5 text-emerald-700 dark:text-emerald-300" aria-hidden />
-                <span className="mt-4 font-display text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">{title}</span>
-                <span className="mt-1.5 text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400">{body}</span>
-                <span className="mt-auto pt-4">
-                  <ArrowRight className="size-4 text-emerald-700 transition group-hover:translate-x-0.5 dark:text-emerald-300" aria-hidden />
-                </span>
+        <ul className="nk-lines max-lg:mt-10">
+          {INSIDE.map(([title, body, href]) => (
+            <li key={title}>
+              <a href={href}>
+                <strong>{title}</strong>
+                <span>{body}</span>
               </a>
-            </Reveal>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
 }
 
+const PLANS = [
+  {
+    name: 'Free',
+    price: '$0',
+    unit: 'forever',
+    lead: 'Enough to see exactly where you stand today.',
+    points: ['Your buying plan, checklists and next steps', 'Your first monthly check-in', 'Homes that fit you', 'What your home is worth, and what you’d walk away with', 'Materials lists from the rooms you type in', 'Deal analysis, listings and calculators'],
+    cta: ['Start free', open('home')],
+  },
+  {
+    name: 'Plus',
+    price: '$12',
+    unit: 'a month, or $99 a year',
+    lead: 'For the months between now and your keys. The first 7 days are free.',
+    points: ['A check-in every month: what moved your buying power, and your next three steps', 'The most to pay for any home, with an Offer Pack to back it up', 'One home or three? The best way to invest your savings', 'Homes under market: tax, lender, estate and court sales', 'A pricing report, so you list your own home at the right number', 'A full refund within 30 days if it isn’t worth it'],
+    cta: ['Start with a free check-in', open('checkin')],
+  },
+];
+
 function Pricing() {
-  const plans = [
-    {
-      name: 'Free',
-      price: '$0',
-      unit: 'forever',
-      lead: 'Enough to see exactly where you stand today.',
-      points: ['Your buying plan, checklists and next steps', 'Your first monthly check-in', 'Homes that fit you, every morning', 'What your home is worth, and what you’d walk away with', 'Materials lists from the rooms you type in', 'Deal analysis, listings and calculators'],
-      cta: ['Start free', open('home')],
-    },
-    {
-      name: 'Plus',
-      tag: '7 days free',
-      price: '$12',
-      unit: '/ month, or $99 a year',
-      lead: 'For the months between now and your keys.',
-      points: ['A check-in every month: what moved your buying power, and your next three steps', 'Know the most to pay: an Offer Pack for any home', 'One home or three? See the best way to invest your savings', 'Find homes under market: tax, lender, estate and court sales', 'Price your home right with a pricing report', 'Not worth it? A full refund within 30 days'],
-      cta: ['Start with a free check-in', open('checkin')],
-    },
-  ];
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-24 border-b border-hairline">
+    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-24">
       <div className={`${shell} ${section}`}>
-        <Reveal className="max-w-3xl">
+        <Reveal>
           <h2 id="pricing-title" className={h2}>
-            Free to start.
+            Free to start. Plus for the road to your keys.
           </h2>
-          <p className={lede}>Try the calculators without an account. Plus is there when it saves you time.</p>
         </Reveal>
-        <div className="mt-12 grid max-w-4xl gap-4 md:grid-cols-2">
-          {plans.map((p) => (
-            <div key={p.name} className={`${card} flex flex-col p-7 ${p.tag ? 'border-2 border-emerald-600/70' : ''}`}>
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-[22px] font-semibold tracking-tight text-zinc-900 dark:text-white">{p.name}</h3>
-                {p.tag && <span className="rounded-full bg-(--soft) px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">{p.tag}</span>}
-              </div>
-              <p className="mt-4 font-display text-[40px] font-semibold tracking-[-0.03em] text-zinc-900 dark:text-white">
-                {p.price} <span className="text-base font-medium tracking-normal text-zinc-500">{p.unit}</span>
+        <div className="nk-plans">
+          {PLANS.map((p) => (
+            <div key={p.name} data-plan={p.name}>
+              <h3>{p.name}</h3>
+              <p className="nk-price">
+                {p.price} <span>{p.unit}</span>
               </p>
-              <p className="mt-2 text-[15px] text-zinc-600 dark:text-zinc-400">{p.lead}</p>
-              <ul className="mt-6 grid gap-2.5 border-t border-hairline pt-6 text-[15px] text-zinc-700 dark:text-zinc-300">
-                {p.points.slice(0, 6).map((x) => (
-                  <li key={x} className="flex gap-2.5">
-                    <Check className="mt-1 size-4 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden /> {x}
-                  </li>
+              <p>{p.lead}</p>
+              <ul>
+                {p.points.map((x) => (
+                  <li key={x}>{x}</li>
                 ))}
               </ul>
-              <a href={p.cta[1]} className={`${p.tag ? primary : secondary} mt-8`}>
+              <a href={p.cta[1]} className={primary}>
                 {p.cta[0]}
               </a>
             </div>
@@ -687,28 +690,25 @@ const FAQ = [
 
 function Faq() {
   return (
-    <section id="questions" aria-labelledby="faq-title" className={`scroll-mt-24 ${soft}`}>
-      <div className={`${shell} ${section} grid gap-10 lg:grid-cols-[minmax(0,26rem)_1fr]`}>
+    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-24">
+      <div className={`${shell} pb-24 sm:pb-32 lg:grid lg:grid-cols-[1fr_1.7fr] lg:gap-20`}>
         <div>
-          <p className={eyebrow}>Good to know</p>
-          <h2 id="faq-title" className={`${h2} mt-4`}>
-            Good questions.
-            <br />
-            Clear answers.
+          <h2 id="faq-title" className={h2}>
+            Good questions
           </h2>
-          <p className={lede}>There’s no such thing as being “too early” to ask.</p>
+          <p className={lede}>It’s never too early to ask.</p>
           <a href="/contact/" className={`${secondary} mt-8`}>
-            Ask your own question
+            Ask your own
           </a>
         </div>
-        <div className="grid content-start gap-3">
+        <div className="nk-faq max-lg:mt-12">
           {FAQ.map(([q, a]) => (
-            <details key={q} className="open-smooth group rounded-[18px] border border-hairline bg-(--panel)">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 font-bold text-zinc-900 marker:hidden dark:text-white [&::-webkit-details-marker]:hidden">
+            <details key={q} className="open-smooth group">
+              <summary>
                 {q}
-                <Plus className="size-5 shrink-0 text-emerald-600 transition group-open:rotate-45 dark:text-emerald-300" aria-hidden />
+                <Plus className="size-6 shrink-0 transition-transform duration-300 group-open:rotate-45" strokeWidth={1.3} aria-hidden />
               </summary>
-              <p className="-mt-1 px-5 pb-5 text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400">{a}</p>
+              <p>{a}</p>
             </details>
           ))}
         </div>

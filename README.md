@@ -101,7 +101,7 @@ Additional figures: cap rate (NOI ÷ price), breakeven rent per unit, rent neede
   - **Live in one of your deals**: whether you could buy it and what it would cost to live there once the other units' rent comes in.
   - **Add a suite or backyard home**: what Thunder Bay's zoning allows, the permit steps as a checklist that remembers your progress, the grants and financing, and whether the rent pays the build back. Every rule links to its source.
   - The lending rules (5% down on the first $500,000 and 10% above, 10% on 3–4 units, CMHC premiums with the 30-year surcharge, the 5.25% stress test, 39%/44% debt limits, rent counted in full for a second unit and half on 3–4) live in `src/lib/firstHome.js` with the date they were last checked, shown in the app. Estimates, not advice.
-- **Motion**: numbers roll (`Rolling`), tabs and pages cross-fade (`withTransition`, and the page rule in `vite.config.js`), results land a line at a time, all off under reduced motion. NorthKey's homepage opens on a house that builds from the visitor's own numbers: the photo stages, how they wipe and what lights up are in `brands/real-estate-business/src/landing/House.jsx`, the words and sliders in `Hero.jsx`. Numbers typed there carry into the app's first questions (`src/lib/handover.js`).
+- **Motion**: numbers roll (`Rolling`), tabs and pages cross-fade (`withTransition`, and the page rule in `vite.config.js`), results land a line at a time, all off under reduced motion. NorthKey's homepage opens on a map of Canada: the visitor's income moves along a slider, and cities light up as a typical house there comes within reach (the reach, the gaps and the slider's marks are worked out in `src/lib/reach.js` with the app's own rules; the cities' places are in `brands/real-estate-business/src/landing/CanadaMap.jsx`, the words and sliders in `Hero.jsx`). Numbers typed there carry into the app's first questions (`src/lib/handover.js`).
 - **Check-in (monthly)**: four numbers once a month (savings, monthly savings, debt payments, income), then how far buying power moved, what moved it line by line, the ready month against last time's pace, three next steps with what each is worth, a savings chart and the tax dates coming up (`src/lib/checkin.js`, `src/views/CheckinView.jsx`). Saved with the library, one a month. The first is free in full; after that the headline stays free and the why, the steps and the history are Plus.
 - **Listings for first-time buyers**: a "To live in" column and a "Cheapest to live in" sort show each listing's monthly cost if you live in one unit, and "You qualify" where your numbers would get the mortgage.
 
@@ -232,8 +232,9 @@ same files in `src/`, for a brand's own logo or homepage.
 
 The second Worker, `real-estate-business`, is set up this way and now runs as
 **NorthKey**, the site we grow (it was Homeward until November 2026):
-its name, its brown-square logo and NorthKey wordmark, warm cream and brown colours,
-DM Sans and Manrope, light by default, and its own homepage
+its name, its key logo and NORTHKEY wordmark, warm cream and brown colours,
+Montserrat and Manrope, light by default, and its own homepage in white and sand
+with Newsreader headings
 (`brands/real-estate-business/src/landing/Landing.jsx`). Every tool behind it
 (the app, listings, accounts, landlord tools) is the same as the main site's.
 In Cloudflare (Workers & Pages → Create → Import a repository → this
