@@ -1,19 +1,19 @@
-import { MARK, markSvg } from '../lib/brand.js';
+import { MARK, iconSvg, markSvg } from '../lib/brand.js';
 
-/** The mark alone: the key, earth brown with its tan half. */
+// The dark parts take the text colour: espresso on the light pages, cream on the dark ones.
+const INK = 'text-[#2e1c11] dark:text-[#f6f0e4]';
+
+/** One tree with the slider's diamond, for small square places. */
 export function LogoMark({ className = 'size-8' }) {
-  return <svg viewBox="0 0 48 48" className={className} aria-hidden dangerouslySetInnerHTML={{ __html: markSvg(MARK.color, MARK.accent) }} />;
+  return <svg viewBox="0 0 96 96" className={`${INK} ${className}`} aria-hidden dangerouslySetInnerHTML={{ __html: iconSvg('currentColor', MARK.accent) }} />;
 }
 
-/** The wordmark: NORTHKEY in tracked Montserrat caps, KEY in the brand brown. */
-/** `compact`: on the narrowest phones the name shows on its own, a little smaller, so it fits beside the header buttons. */
-export default function Logo({ compact = false }) {
+/** The logo: the trees on the slider, on their own. The name is for screen readers only. */
+export default function Logo({ className = 'h-9 sm:h-10' }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-      <LogoMark className={`size-8 shrink-0 sm:size-9 ${compact ? 'max-[440px]:hidden' : ''}`} />
-      <span className={`${compact ? 'max-[440px]:text-[16px] max-[380px]:text-[14px]' : ''} font-display -mr-[0.12em] whitespace-nowrap text-[17px] font-semibold tracking-[0.12em] text-zinc-900 sm:text-[19px] dark:text-white`}>
-        NORTH<span className="text-emerald-600 dark:text-emerald-400">KEY</span>
-      </span>
-    </div>
+    <svg viewBox={MARK.viewBox} role="img" aria-label="NorthKey" className={`block w-auto shrink-0 ${INK} ${className}`} dangerouslySetInnerHTML={{ __html: markSvg('currentColor', MARK.accent) }} />
   );
 }
+
+/** The small one at the foot of the app. */
+export const LogoSmall = () => <Logo className="h-7" />;

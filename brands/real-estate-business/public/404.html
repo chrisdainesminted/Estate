@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found · NorthKey</title>
+    <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml" />
+    <style>
+      :root {
+        --page: #f6f0e4;
+        --ink: #2e1c11;
+        --muted: #6b5543;
+        --line: #e2d6bf;
+        --accent: #4a2f1f;
+        --accent-ink: #f6f0e4;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #17110c;
+          --ink: #f6f0e4;
+          --muted: #a38d73;
+          --line: #2e251b;
+          --accent: #ba9160;
+          --accent-ink: #17110c;
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--page);
+        color: var(--ink);
+        font-family: Manrope, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        display: flex;
+        flex-direction: column;
+      }
+      header { border-bottom: 1px solid var(--line); }
+      .wrap { max-width: 42rem; margin: 0 auto; padding: 0 16px; }
+      header .wrap { height: 56px; display: flex; align-items: center; }
+      .brand { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; font-weight: 600; font-size: 22px; letter-spacing: -0.02em; }
+      .brand svg { width: 71px; height: 40px; }
+      main { flex: 1; }
+      main .wrap { padding-top: 64px; padding-bottom: 64px; }
+      .code { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; margin: 0; }
+      h1 { margin: 8px 0 0; font-size: clamp(26px, 5vw, 34px); line-height: 1.15; letter-spacing: -0.02em; }
+      p.lede { margin: 12px 0 0; color: var(--muted); font-size: 16px; line-height: 1.55; }
+      .links { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; }
+      .btn { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border-radius: 6px; font-size: 14px; font-weight: 500; text-decoration: none; color: var(--ink); border: 1px solid var(--line); }
+      .btn:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+      .btn.primary:hover { filter: brightness(1.1); background: var(--accent); }
+      a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+      footer { border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+      footer .wrap { padding-top: 20px; padding-bottom: 28px; }
+      footer a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="NorthKey home">
+          <svg viewBox="3 3 154 87" aria-hidden="true"><path d="M119.7 40.4L114 54.1L117.7 52.6L109.5 65.8L115.6 64.9L108.7 75.3L110.2 76.8L153.6 76.8L147.1 66.2L150.5 66.9L145.2 54.9L147.3 55.9L143 44.6L139 55.5L140.8 54.9L135 67.3L138.9 66.2L134.8 73.3L128.4 64.9L133.8 66.3L126.3 52.6L130.5 53.5L124.3 40.4L126.3 41.8L122 29.6L117.4 41.3Z" fill="#ba9160"/><path d="M64 33.6L68.6 31.3L58.4 47.7L66.1 46.3L56.4 61L49.9 50.5L54.1 51.5L47.6 37.3L50.1 38.8L45 25.6L40.2 38.2L42.4 37.3L35.4 52.1L40.1 50.5L31.7 64.7L37.8 63.8L30 73.9L24.8 65.5L29.4 66.2L22.6 53.5L24.7 54.6L20 42.6L15 54.2L17.4 53.5L11.1 66.6L15.2 65.5L7.2 76.8L3 76.8L3 80.4L91.8 80.4L90 78.6L94.5 74.1L84.4 61.3L94.5 62.7L81.9 46.3L88.7 48.6L79.4 31.3L84.6 32.7L76.9 16.3L79.4 18.6L74 3.6L68.3 17.7L71.1 16.3ZM52.2 63.8L59.1 65.3L57.6 62.9L63.6 61.3L56.2 69.4ZM157 80.4L157 76.8L110.2 76.8L112 78.6L110.2 80.4ZM101 70L109.6 78.6L101 87.2L92.4 78.6Z" fill="var(--ink)" fill-rule="evenodd"/><path d="M20 84.6V89.4M45 84.6V89.4M59 84.6V89.4M74 84.6V89.4" stroke="var(--ink)" stroke-width="2"/><path d="M122 84.6V89.4M132 84.6V89.4M143 84.6V89.4" stroke="#ba9160" stroke-width="2"/></svg>
+        </a>
+      </div>
+    </header>
+    <main>
+      <div class="wrap">
+        <p class="code">Page not found</p>
+        <h1>We couldn’t find that page</h1>
+        <p class="lede">The link may be old or missing a piece. Try one of these instead.</p>
+        <div class="links">
+          <a class="btn primary" href="/">Go to the homepage</a>
+          <a class="btn" href="/app/">Open the calculators</a>
+          <a class="btn" href="/homes/">Browse homes</a>
+          <a class="btn" href="/contact/">Contact us</a>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap">NorthKey · Estimates, not lending, tax or investment advice. <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></div>
+    </footer>
+  </body>
+</html>

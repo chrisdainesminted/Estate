@@ -204,7 +204,7 @@ function Nav() {
     <header className={`sticky top-0 z-30 border-b bg-(--page) transition-colors duration-300 ${down || menu ? 'border-hairline' : 'border-transparent'}`}>
       <div className={`${shell} flex h-(--hd) items-center justify-between gap-6`}>
         <a href="/" aria-label="NorthKey home" style={{ viewTransitionName: 'site-logo' }} className="min-w-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)">
-          <Logo />
+          <Logo className="h-[42px] sm:h-[54px]" />
         </a>
         <div className="flex shrink-0 items-center gap-9">
           <nav aria-label="Sections" className="hidden items-center gap-9 text-[15px] font-medium lg:flex">

@@ -25,6 +25,9 @@ export function markSvg(color = MARK.color) {
     .join('');
 }
 
+/** The mark for a plain-HTML page header, with the name beside it. */
+export const headerMark = (name) => `<svg viewBox="0 0 48 48" aria-hidden="true">${markSvg()}</svg>${name}`;
+
 /** "#73FF6A" as [115, 255, 106]. */
 export const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 

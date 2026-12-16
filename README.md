@@ -232,7 +232,8 @@ same files in `src/`, for a brand's own logo or homepage.
 
 The second Worker, `real-estate-business`, is set up this way and now runs as
 **NorthKey**, the site we grow (it was Homeward until November 2026):
-its name, its key logo and NORTHKEY wordmark, warm cream and brown colours,
+its name, its logo (spruces standing on the income slider, shown without the
+name beside it), warm cream and brown colours,
 Montserrat and Manrope, light by default, and its own homepage in white and sand
 with Newsreader headings
 (`brands/real-estate-business/src/landing/Landing.jsx`). Every tool behind it

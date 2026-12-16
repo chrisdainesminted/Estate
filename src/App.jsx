@@ -71,7 +71,7 @@ import Sheet from './components/Sheet.jsx';
 import Welcome, { welcomeSeen } from './components/Welcome.jsx';
 import { SectionGroup, SectionsContext, useSectionsState } from './components/Section.jsx';
 import Dock from './components/Dock.jsx';
-import Logo, { LogoMark } from './components/Logo.jsx';
+import Logo, { LogoSmall } from './components/Logo.jsx';
 import { useToast } from './components/toast.jsx';
 import { Button, Segmented, SkeletonCard, signedClass } from './components/ui.jsx';
 import { normalizeProfile } from './lib/firstHome.js';
@@ -1448,9 +1448,8 @@ export default function App() {
 
           <footer className="dock-space mt-4 flex flex-col gap-4 border-t border-hairline pt-6 text-xs leading-relaxed text-zinc-500 sm:flex-row sm:items-start dark:text-zinc-400">
             <div className="flex shrink-0 flex-col gap-2">
-              <a href={HOME_PAGE} {...(HOME_PAGE.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} className="flex items-center gap-2 hover:opacity-80">
-                <LogoMark className="size-6" />
-                <span className="font-semibold text-zinc-800 dark:text-zinc-200">Squarely</span>
+              <a href={HOME_PAGE} {...(HOME_PAGE.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} aria-label="Squarely home page" className="w-max hover:opacity-80">
+                <LogoSmall />
               </a>
               <SyncStatus sync={lib.sync} account={lib.account} onOpen={() => openAccount(view)} />
             </div>
