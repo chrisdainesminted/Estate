@@ -775,8 +775,8 @@ html.dark .shot {
   .mp {
     /* As big as fits with the northern cities under the words, and the western ones above the slider or to its right. */
     --panel-end: calc(640px + max(0px, (100cqw - 1280px) / 2));
-    --u: min(100cqw / 1440, (80.2cqh - 33px) / 660, max((80.2cqh - 245px) / 434, min((100cqw - var(--panel-end)) / 1014, (80.2cqh - 247px) / 385)));
-    --lift: max(0px, 214px - 275 * var(--u), min(212px - 226 * var(--u), (1014 * var(--u) + var(--panel-end) - 100cqw) * 99));
+    --u: min(100cqw / 1440, (80.2cqh - 33px) / 660, max((80.2cqh - 253px) / 434, min((100cqw - var(--panel-end)) / 1014, (80.2cqh - 255px) / 385)));
+    --lift: max(0px, 222px - 275 * var(--u), min(220px - 226 * var(--u), (1014 * var(--u) + var(--panel-end) - 100cqw) * 99));
     left: auto;
     right: 0;
     top: calc(100cqh - 888 * var(--u) - var(--lift));
