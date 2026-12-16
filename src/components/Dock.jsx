@@ -66,7 +66,7 @@ export default function Dock({ views, view, onView, result, onEdit }) {
       <nav aria-label="Views" className="grid border-t border-hairline" style={{ gridTemplateColumns: `repeat(${basic.length + (extra.length ? 1 : 0)}, minmax(0, 1fr))` }}>
         {basic.map((v) => (
           <button key={v.value} type="button" aria-current={v.value === view ? 'page' : undefined} onClick={() => onView(v.value)} className={tabClass(v.value === view)}>
-            {v.label}
+            {v.short ?? v.label}
           </button>
         ))}
         {extra.length > 0 && (

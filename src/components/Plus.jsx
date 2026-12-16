@@ -13,6 +13,7 @@ export const PLUS_YEAR = '$99/yr';
 export const TRIAL_DAYS = 7;
 // Each one says what you get, not what the tool is called.
 export const PLUS_FEATURES = [
+  { key: 'checkin', text: 'Get closer every month: what moved your buying power, and the three steps most worth doing next' },
   { key: 'offer', text: 'Know the most to pay: an Offer Pack for any home, to take to your agent or lender' },
   { key: 'split', text: 'Put your savings to work: see whether one home, or two or three, makes you more' },
   { key: 'pro', text: 'Find homes under market: tax, lender, estate and court sales, with the numbers run' },

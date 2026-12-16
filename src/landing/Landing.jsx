@@ -555,8 +555,8 @@ function Paths() {
 }
 
 function Pricing() {
-  const free = ['Your buying plan, checklists and next steps', 'Homes for you, every morning', 'What your home is worth, and what you’d walk away with', 'Materials lists from rooms you type in', 'Deal analysis, listings and calculators'];
-  const plus = ['Pro deals: tax sales and lender, estate and court sales, with the numbers run', 'Blueprints read for you: upload a plan, get the materials list', 'Daily emails when a price drops or a new home fits you', 'Pricing report for your home, as a PDF', 'Deal memos and materials lists as PDFs', 'Ask Squarely: questions answered from your own numbers'];
+  const free = ['Your buying plan, checklists and next steps', 'Your first monthly check-in', 'Homes for you, every morning', 'What your home is worth, and what you’d walk away with', 'Materials lists from rooms you type in', 'Deal analysis, listings and calculators'];
+  const plus = ['A check-in every month: what moved your buying power, and your next three steps', 'Pro deals: tax sales and lender, estate and court sales, with the numbers run', 'Blueprints read for you: upload a plan, get the materials list', 'Daily emails when a price drops or a new home fits you', 'Pricing report for your home, as a PDF', 'Deal memos and materials lists as PDFs', 'Ask Squarely: questions answered from your own numbers'];
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-16 border-b border-hairline">
       <div className={`${shell} ${section}`}>

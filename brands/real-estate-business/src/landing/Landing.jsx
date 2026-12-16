@@ -659,7 +659,7 @@ function Pricing() {
       price: '$0',
       unit: 'forever',
       lead: 'Enough to see exactly where you stand today.',
-      points: ['Your buying plan, checklists and next steps', 'Homes that fit you, every morning', 'What your home is worth, and what you’d walk away with', 'Materials lists from the rooms you type in', 'Deal analysis, listings and calculators'],
+      points: ['Your buying plan, checklists and next steps', 'Your first monthly check-in', 'Homes that fit you, every morning', 'What your home is worth, and what you’d walk away with', 'Materials lists from the rooms you type in', 'Deal analysis, listings and calculators'],
       cta: ['Start free', open('home')],
     },
     {
@@ -667,9 +667,9 @@ function Pricing() {
       tag: '7 days free',
       price: '$12',
       unit: '/ month, or $99 a year',
-      lead: 'For when the numbers start turning into an actual offer.',
-      points: ['Know the most to pay: an Offer Pack for any home', 'One home or three? See the best way to invest your savings', 'Find homes under market: tax, lender, estate and court sales', 'Hear first when a price drops or a new home fits you', 'Price your home right with a pricing report', 'Not worth it? A full refund within 30 days'],
-      cta: ['Try Plus free for 7 days', open('pro')],
+      lead: 'For the months between now and your keys.',
+      points: ['A check-in every month: what moved your buying power, and your next three steps', 'Know the most to pay: an Offer Pack for any home', 'One home or three? See the best way to invest your savings', 'Find homes under market: tax, lender, estate and court sales', 'Price your home right with a pricing report', 'Not worth it? A full refund within 30 days'],
+      cta: ['Start with a free check-in', open('checkin')],
     },
   ];
   return (

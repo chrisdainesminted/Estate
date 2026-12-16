@@ -5,6 +5,7 @@ import {
   Building2,
   Building,
   Calculator,
+  CalendarCheck,
   CircleHelp,
   Cloud,
   CloudOff,
@@ -75,6 +76,8 @@ import { useToast } from './components/toast.jsx';
 import { Button, Segmented, SkeletonCard, signedClass } from './components/ui.jsx';
 import { normalizeProfile } from './lib/firstHome.js';
 import { myPlan, nextStep as nextStepFor } from './lib/journey.js';
+import { checkinStatus, monthOf } from './lib/checkin.js';
+import { monthName } from './lib/journey.js';
 import { sellNextStep } from './lib/selling.js';
 import { distressOf } from './lib/distress.js';
 import { track } from './lib/track.js';
@@ -97,6 +100,7 @@ const CompareView = lazy(() => import('./views/CompareView.jsx'));
 const ListingsView = lazy(() => import('./views/ListingsView.jsx'));
 const CashView = lazy(() => import('./views/CashView.jsx'));
 const HomeView = lazy(() => import('./views/HomeView.jsx'));
+const CheckinView = lazy(() => import('./views/CheckinView.jsx'));
 const HomesForMe = lazy(() => import('./views/HomesForMe.jsx'));
 const GetReady = lazy(() => import('./views/GetReady.jsx'));
 const BuildView = lazy(() => import('./views/BuildView.jsx'));
@@ -130,8 +134,18 @@ const VIEWS = [
     about: 'What you could buy today, the cash it takes, when you’ll be ready for the home you want, and the shortcuts that get you there sooner.',
   },
   {
+    value: 'checkin',
+    label: 'Check-in',
+    icon: CalendarCheck,
+    group: 'buy',
+    basic: true,
+    keywords: 'monthly check in progress savings update history what changed next steps coach',
+    about: 'Two minutes a month: how far your buying power moved, why, and the three steps most worth doing next.',
+  },
+  {
     value: 'homes',
     label: 'Homes for me',
+    short: 'Homes',
     icon: Home,
     group: 'buy',
     basic: true,
@@ -543,6 +557,15 @@ export default function App() {
   );
   const sellStep = useMemo(() => sellNextStep(lib.settings.sell), [lib.settings.sell]);
   const nextStepCard = <NextStep step={step} onGo={goToStep} />;
+  // A new month since the last check-in: it goes first on My plan until it's done.
+  const checkinDue = checkinStatus(lib.settings.checkins.log).key === 'due';
+  const checkinCard = (
+    <NextStep
+      eyebrow="Monthly check-in"
+      step={{ title: `Your ${monthName(monthOf()).split(' ')[0]} check-in is ready`, text: 'Two minutes to see what moved and what to do next.', view: 'checkin', action: 'Check in' }}
+      onGo={goToStep}
+    />
+  );
   const sellStepCard = <NextStep step={sellStep} onGo={goToStep} />;
 
   const newDeal = useCallback(() => {
@@ -1138,7 +1161,23 @@ export default function App() {
                 onAccount={() => openAccount('profile')}
                 onView={setView}
                 ready={lib.settings.ready}
-                nextStep={step?.view === 'home' && step.id !== 'start' && step.anchor === 'plan-gap' ? null : nextStepCard}
+                nextStep={checkinDue ? checkinCard : step?.view === 'home' && step.id !== 'start' && step.anchor === 'plan-gap' ? null : nextStepCard}
+              />
+            )}
+
+            {view === 'checkin' && (
+              <CheckinView
+                profile={lib.settings.home}
+                ready={lib.settings.ready}
+                log={lib.settings.checkins.log}
+                ratePct={homeRate}
+                onSave={({ home, ready, log }) => {
+                  if (home) lib.updateSettings('home', home);
+                  if (Object.keys(ready).length) lib.updateSettings('ready', ready);
+                  lib.updateSettings('checkins', { log });
+                }}
+                onStep={goToStep}
+                onView={setView}
               />
             )}
 
