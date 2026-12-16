@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, ClipboardCheck, Hammer, Landmark, MapPin, Menu, Plus, Share2, Tag, X } from 'lucide-react';
-import { buyShareText, shareResult } from '../lib/shareResult.js';
-import { track } from '../lib/track.js';
+import { ArrowRight, Check, ClipboardCheck, Hammer, Landmark, MapPin, Menu, Plus, Tag, X } from 'lucide-react';
 import Logo from '../components/Logo.jsx';
 import { DEFAULT_PROFILE, RULES_CHECKED, closingCash, homeFor, maxPrice, minDownPayment, mortgagePlan } from '../lib/firstHome.js';
 import { loanRate, monthlyPI } from '../lib/finance.js';
 import { Reveal } from './motion.jsx';
+import Hero from './Hero.jsx';
+import { Rolling, withTransition } from '../components/motion.jsx';
 import { cityByKey, guessCity } from '../lib/canada.js';
 import CitySelect from '../components/CitySelect.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
@@ -79,8 +79,10 @@ const withCommas = (raw) => {
 const plain = (v) => (Number.isFinite(v) ? String(v) : '');
 
 /** A number field that shows commas as you type and hands back a number. */
-function NumberField({ id, children, value, onChange, suffix }) {
+function NumberField({ id, children, value, onChange, suffix, range }) {
   const [text, setText] = useState(() => withCommas(plain(value)));
+  const [lo, hi, step] = range ?? [];
+  const at = Math.min(Math.max(n0(value), lo), hi);
   const change = (e) => {
     // Digits and one decimal point; commas are put back in their places.
     const [whole = '', ...rest] = e.target.value.replace(/[^\d.]/g, '').split('.');
@@ -97,6 +99,23 @@ function NumberField({ id, children, value, onChange, suffix }) {
         <input id={id} type="text" inputMode="decimal" autoComplete="off" value={text} onChange={change} className={`${field} ${suffix ? 'pr-12' : ''}`} />
         {suffix && <span className="pointer-events-none absolute inset-y-0 right-3.5 grid place-items-center text-sm text-zinc-500">{suffix}</span>}
       </div>
+      {range && (
+        <input
+          type="range"
+          aria-label={`${children}, slider`}
+          className="nk-range nk-range-day mt-1"
+          min={lo}
+          max={hi}
+          step={step}
+          value={at}
+          style={{ '--at': (at - lo) / (hi - lo) }}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            setText(withCommas(plain(v)));
+            onChange(v);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -144,9 +163,9 @@ function Nav() {
     return () => window.removeEventListener('keydown', close);
   }, [menu]);
   return (
-    <header className="sticky top-0 z-30 border-b border-hairline bg-(--page)/90 backdrop-blur supports-[backdrop-filter]:bg-(--page)/80">
-      <div className={`${shell} flex h-[84px] items-center justify-between gap-4`}>
-        <a href="/" aria-label="NorthKey home" className="min-w-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)">
+    <header className="sticky top-0 z-30 border-b border-hairline bg-(--page)">
+      <div className={`${shell} flex h-(--hd) items-center justify-between gap-4`}>
+        <a href="/" aria-label="NorthKey home" style={{ viewTransitionName: 'site-logo' }} className="min-w-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)">
           <Logo />
         </a>
         <nav aria-label="Sections" className="hidden items-center gap-5 text-sm font-semibold text-zinc-600 lg:flex dark:text-zinc-400">
@@ -190,138 +209,11 @@ function Nav() {
   );
 }
 
-const PHRASES = [
-  'Let a tenant help pay for it.',
-  'Know your real budget.',
-  'Claim every rebate.',
-  'See the real monthly cost.',
-  'Find a home that fits.',
-  'Add a suite that pays.',
-  'Build it for less.',
-  'Sell for what it’s worth.',
-  'Find your next deal.',
-];
-
-/**
- * The first screen answers the question people come with, "what could I
- * buy?", before they scroll: a short headline on the left and the live
- * estimate on the right (under the headline on phones). The same engine as
- * the app works out the most a lender would let you pay in the picked city,
- * on your own and with a basement suite rented out.
- */
-function Hero({ city, onCity }) {
-  const [income, setIncome] = useState(SAMPLE.income);
-  const [savings, setSavings] = useState(60000);
-  // Someone typed their own numbers in: the first step of the funnel.
-  const [typed, setTyped] = useState(false);
-  useEffect(() => {
-    if (typed) track('quick_check');
-  }, [typed]);
-  const place = cityByKey(city);
-  const result = useMemo(() => {
-    const profile = { ...SAMPLE, income: n0(income), savings: n0(savings), city: place.key, entered: true };
-    const common = { profile, ratePct: DEFAULT_MARKET.rate, taxPct: place.taxPct, city: place.key };
-    return { alone: maxPrice({ ...common, units: 1 }), suite: maxPrice({ ...common, units: 2, rentPerOtherUnit: suiteRent(place) }) };
-  }, [income, savings, place]);
-  const gain = result.suite.price - result.alone.price;
-  const [shared, setShared] = useState('');
-  const share = async () => {
-    const best = Math.max(result.suite.price, result.alone.price);
-    const r = await shareResult({ text: buyShareText(best, { withSuite: result.suite.price > result.alone.price, place: placeName(place) }), url: `${window.location.origin}/`, title: 'What could you buy?' });
-    setShared(r === 'copied' ? 'Copied: paste it anywhere.' : r === 'failed' ? 'Couldn’t share from this browser.' : '');
-  };
-  return (
-    <section id="top" className="border-b border-hairline">
-      <div className={`${shell} pb-12 pt-8 sm:pt-14 lg:pb-16`}>
-        <div className="grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,30rem)] lg:gap-14">
-          <div className="rise">
-            <p className={eyebrow}>For buyers, sellers and investors across Canada</p>
-            <h1 className="mt-4 text-[42px] font-semibold leading-[1.02] tracking-[-0.045em] text-zinc-900 sm:text-[64px] lg:text-[76px] dark:text-white">
-              Real estate shouldn’t be <span className="text-emerald-600 dark:text-emerald-300">scary.</span>
-            </h1>
-            <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-zinc-500 sm:text-lg dark:text-zinc-400">
-              See what you can afford, what a home really costs each month, and the homes that fit, in plain numbers.
-            </p>
-            <ul className="mt-6 flex flex-wrap gap-2 text-sm font-semibold text-zinc-600 max-lg:hidden dark:text-zinc-300">
-              {['Free to use', 'No sign-up', 'Anywhere in Canada'].map((t) => (
-                <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-(--soft) px-3 py-1.5">
-                  <Check className="size-3.5 text-emerald-600 dark:text-emerald-300" aria-hidden /> {t}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-8 flex gap-3 max-lg:hidden">
-              <a href="/homes/" className={secondary}>
-                Find a home to rent or buy
-              </a>
-              <a href={open('portfolio')} className={secondary}>
-                I already own a home
-              </a>
-            </div>
-          </div>
-          <div id="tryit" className={`${card} rise scroll-mt-24 p-5 sm:p-7`} style={{ animationDelay: '80ms' }}>
-            <p className="font-display text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">What could you buy?</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
-              <div className="col-span-2">
-                <CitySelect id="try-city" label="Where" value={city} onChange={onCity} />
-              </div>
-              <NumberField id="try-income" value={income} onChange={(v) => (setIncome(v), setTyped(true))}>
-                Income, before tax
-              </NumberField>
-              <NumberField id="try-savings" value={savings} onChange={(v) => (setSavings(v), setTyped(true))}>
-                Saved for buying
-              </NumberField>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-3" aria-live="polite">
-              <div className="rounded-[14px] bg-(--soft) p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-zinc-600 dark:text-zinc-300">On your own</p>
-                <p className="mt-1 font-display text-[24px] font-semibold tracking-[-0.03em] tabular-nums text-zinc-900 sm:text-[28px] dark:text-white">{money(result.alone.price)}</p>
-              </div>
-              <div className="rounded-[14px] border border-emerald-600/70 bg-(--soft) p-4">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-zinc-600 dark:text-zinc-300">With a suite</p>
-                <p className="mt-1 font-display text-[24px] font-semibold tracking-[-0.03em] tabular-nums text-zinc-900 sm:text-[28px] dark:text-white">{money(result.suite.price)}</p>
-              </div>
-            </div>
-            <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-              {gain > 0 ? `A rented suite adds ${money(gain)}: lenders count its ${money(suiteRent(place))}/mo rent. ` : ''}A typical house in {placeName(place)} is {money(place.price)}.
-            </p>
-            <a href={open('home')} className={`${primary} mt-5 w-full`}>
-              See your full plan <ArrowRight className="size-4" aria-hidden />
-            </a>
-            <p className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
-              <span>Free · Real lending rules at a {DEFAULT_MARKET.rate}% rate</span>
-              {result.alone.price > 0 && (
-                <button type="button" onClick={share} className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
-                  <Share2 className="size-3.5" aria-hidden /> Share your number
-                </button>
-              )}
-            </p>
-            {shared && (
-              <p role="status" className="mt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                {shared}
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="overflow-hidden border-t border-hairline py-4" aria-hidden>
-        <div className="hw-marquee flex w-max gap-10 whitespace-nowrap font-display text-lg font-semibold tracking-[-0.02em] text-zinc-400 sm:text-xl">
-          {[...PHRASES, ...PHRASES].map((p, i) => (
-            <span key={i} className="flex items-center gap-10">
-              {p}
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-            </span>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** On phones, once the first screen has scrolled away, one button back to the answer. */
 function StickyStart() {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const on = () => setShow(window.scrollY > window.innerHeight * 1.2 && window.innerHeight + window.scrollY < document.body.scrollHeight - 400);
+    const on = () => setShow((document.getElementById('top')?.getBoundingClientRect().bottom ?? 0) < 0 && window.innerHeight + window.scrollY < document.body.scrollHeight - 400);
     on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
@@ -383,7 +275,7 @@ function Today({ feed, shown, picked, index }) {
             </div>
             <ol className="mt-4 grid gap-3">
               {(data?.top ?? [null, null, null]).map((x, i) => (
-                <li key={x?.l.id ?? i} className={`${card} flex items-center gap-4 rounded-[18px] p-4 sm:p-5`}>
+                <li key={i} className={`${card} flex items-center gap-4 rounded-[18px] p-4 sm:p-5`}>
                   <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-(--soft) text-sm font-bold tabular-nums">{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold text-zinc-900 dark:text-white">{x ? x.l.address : ' '}</span>
@@ -392,7 +284,7 @@ function Today({ feed, shown, picked, index }) {
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className="block font-display text-lg font-semibold tabular-nums text-zinc-900 sm:text-xl dark:text-white">{x ? money(x.h.costToLive) : ''}</span>
+                    <span className="block font-display text-lg font-semibold text-zinc-900 sm:text-xl dark:text-white">{x ? <Rolling value={x.h.costToLive} format={money} /> : ''}</span>
                     <span className="block text-xs text-zinc-500 dark:text-zinc-400">{x ? `a month to live in · ${money(x.h.down)} down` : ''}</span>
                   </span>
                 </li>
@@ -428,6 +320,38 @@ const TABS = [
   ['rental', 'Rental help'],
 ];
 
+const PART_COLORS = ['bg-[#4a2f1f] dark:bg-[#e9dfce]', 'bg-[#ba9160]', 'bg-[#7a5a40] dark:bg-[#8f6d50]', 'bg-[#d5c3a4] dark:bg-[#5c4a38]'];
+
+const inParts = (parts) => parts.map(([name, v], i) => [name, Math.max(v, 0), PART_COLORS[i]]).filter(([, v]) => v >= 0.5);
+
+const PartsBar = ({ parts }) => (
+  <div className="mt-2 flex h-3 gap-0.5" aria-hidden>
+    {inParts(parts).map(([name, v, color]) => (
+      <span key={name} className={`min-w-1 rounded-[3px] transition-[flex-grow] duration-500 ease-[cubic-bezier(.22,.9,.24,1)] motion-reduce:transition-none ${color}`} style={{ flexGrow: v, flexBasis: 0 }} />
+    ))}
+  </div>
+);
+
+/** What an answer is made of: one bar whose pieces stretch as the sliders move, and each piece named with its amount. */
+function Parts({ parts, note }) {
+  const shown = inParts(parts);
+  return (
+    <div className="mt-4">
+      <PartsBar parts={parts} />
+      <ul className="mt-3 grid gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">
+        {shown.map(([name, v, color]) => (
+          <li key={name} className="flex items-center gap-2">
+            <span className={`size-2.5 shrink-0 rounded-[3px] ${color}`} aria-hidden />
+            <span className="flex-1">{name}</span>
+            <span className="font-semibold text-zinc-900 tabular-nums dark:text-white">{money(v)}</span>
+          </li>
+        ))}
+      </ul>
+      {note && <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{note}</p>}
+    </div>
+  );
+}
+
 /** Four calculators on the real rules: payment, what you can buy, cash to close, and what a suite adds. */
 function Calculators({ city, onCity }) {
   const [tab, setTab] = useState('mortgage');
@@ -450,10 +374,17 @@ function Calculators({ city, onCity }) {
       const plan = mortgagePlan({ price: p, down, ratePct: n0(rate), province: place.province });
       const years = Math.min(Math.max(n0(amort), 1), 30);
       const payment = monthlyPI(plan.loan, loanRate(n0(rate), { country: 'ca' }), years);
+      const interest = Math.min((plan.loan * loanRate(n0(rate), { country: 'ca' })) / 1200, payment);
       const short = down + 0.5 < minDownPayment(p, 1);
       return {
         label: 'Estimated monthly mortgage payment',
-        value: `${money(payment)}/mo`,
+        value: payment,
+        unit: '/mo',
+        parts: [
+          ['Goes to owning your home', payment - interest],
+          ['Goes to interest', interest],
+        ],
+        partsNote: 'In the first month. Each month a little more goes to your home.',
         notes: [
           short ? `The least you can put down on ${money(p)} is ${money(minDownPayment(p, 1))}.` : null,
           plan.insured && plan.insurable ? `Includes ${money(plan.premium)} of mortgage default insurance, added to the loan.` : null,
@@ -465,7 +396,7 @@ function Calculators({ city, onCity }) {
       const r = maxPrice({ ...common, units: 1 });
       return {
         label: 'The most a lender would likely approve',
-        value: money(r.price),
+        value: r.price,
         notes: [r.limit === 'savings' ? 'Your savings set the limit: the down payment and closing costs.' : 'Your income sets the limit, under the stress test.', `Property tax at ${place.taxPct}% of the price a year, typical for ${placeName(place)}.`],
       };
     }
@@ -474,46 +405,51 @@ function Calculators({ city, onCity }) {
       const c = closingCash({ price: p, city: place.key, premiumPst: plan.premiumPst });
       return {
         label: 'Cash you need to close',
-        value: money(down + c.total),
-        notes: [
-          `${money(down)} down payment.`,
-          `${money(c.ltt)} land transfer tax${c.refund > 0 ? `, less ${money(c.refund)} back for a first-time buyer` : ''}.`,
-          c.premiumPst > 0 ? `${money(c.premiumPst)} sales tax on the mortgage insurance, due at closing.` : null,
-          `${money(c.other)} for legal fees, inspection and adjustments (about 1.5%).`,
+        value: down + c.total,
+        parts: [
+          ['Down payment', down],
+          ['Land transfer tax', c.ltt - c.refund],
+          ['Legal, inspection, adjustments', c.other],
+          ['Sales tax on mortgage insurance', c.premiumPst],
         ],
+        notes: [c.refund > 0 ? `After ${money(c.refund)} off the land transfer tax for a first-time buyer.` : null],
       };
     }
     const alone = maxPrice({ ...common, units: 1 });
     const two = maxPrice({ ...common, units: 2, rentPerOtherUnit: n0(suite) });
     return {
       label: 'What you could buy with a suite rented out',
-      value: money(two.price),
-      notes: [`${money(alone.price)} on your own, so the suite adds ${money(Math.max(two.price - alone.price, 0))}.`, 'Insured lenders count the suite’s rent toward your income on a two-unit home you live in.'],
+      value: two.price,
+      parts: [
+        ['On your own', Math.min(alone.price, two.price)],
+        ['Added by the suite', Math.max(two.price - alone.price, 0)],
+      ],
+      notes: ['Insured lenders count the suite’s rent toward your income on a two-unit home you live in.'],
     };
   }, [tab, price, downPct, rate, amort, income, debts, savings, suite, place]);
 
   const inputs = {
     mortgage: [
-      ['price', 'Home price', price, setPrice, 1000],
-      ['down', 'Down payment', downPct, setDownPct, 0.5, '%'],
-      ['rate', 'Interest rate', rate, setRate, 0.01, '%'],
-      ['amort', 'Amortization', amort, setAmort, 1, 'yrs'],
+      ['price', 'Home price', price, setPrice, [100000, 1500000, 5000]],
+      ['down', 'Down payment', downPct, setDownPct, [5, 50, 0.5], '%'],
+      ['rate', 'Interest rate', rate, setRate, [1, 10, 0.05], '%'],
+      ['amort', 'Amortization', amort, setAmort, [5, 30, 1], 'yrs'],
     ],
     afford: [
-      ['income', 'Household income, before tax', income, setIncome, 1000],
-      ['debts', 'Monthly debt payments', debts, setDebts, 50],
-      ['savings', 'Saved for buying', savings, setSavings, 1000],
-      ['rate', 'Interest rate', rate, setRate, 0.01, '%'],
+      ['income', 'Household income, before tax', income, setIncome, [0, 300000, 1000]],
+      ['debts', 'Monthly debt payments', debts, setDebts, [0, 3000, 25]],
+      ['savings', 'Saved for buying', savings, setSavings, [0, 300000, 1000]],
+      ['rate', 'Interest rate', rate, setRate, [1, 10, 0.05], '%'],
     ],
     closing: [
-      ['price', 'Home price', price, setPrice, 1000],
-      ['down', 'Down payment', downPct, setDownPct, 0.5, '%'],
+      ['price', 'Home price', price, setPrice, [100000, 1500000, 5000]],
+      ['down', 'Down payment', downPct, setDownPct, [5, 50, 0.5], '%'],
     ],
     rental: [
-      ['income', 'Household income, before tax', income, setIncome, 1000],
-      ['savings', 'Saved for buying', savings, setSavings, 1000],
-      ['debts', 'Monthly debt payments', debts, setDebts, 50],
-      ['suite', 'Monthly rent the suite could bring', suite, setSuite, 25],
+      ['income', 'Household income, before tax', income, setIncome, [0, 300000, 1000]],
+      ['savings', 'Saved for buying', savings, setSavings, [0, 300000, 1000]],
+      ['debts', 'Monthly debt payments', debts, setDebts, [0, 3000, 25]],
+      ['suite', 'Monthly rent the suite could bring', suite, setSuite, [0, 4000, 25]],
     ],
   }[tab];
 
@@ -534,7 +470,7 @@ function Calculators({ city, onCity }) {
               type="button"
               role="tab"
               aria-selected={tab === key}
-              onClick={() => setTab(key)}
+              onClick={() => withTransition(() => setTab(key))}
               className={`rounded-[12px] border px-4 py-2.5 text-sm font-bold transition ${tab === key ? 'border-(--accent) bg-(--accent) text-(--accent-ink)' : 'border-(--line-strong) bg-(--panel) text-zinc-700 hover:border-emerald-500 dark:text-zinc-300'}`}
             >
               {text}
@@ -542,12 +478,21 @@ function Calculators({ city, onCity }) {
           ))}
         </div>
         <div className={`${card} mt-5 grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.2fr_1fr]`} role="tabpanel">
+          {/* Phones: the answer stays in view above the sliders while they're dragged. */}
+          <div className="sticky top-(--hd) z-10 -mx-6 -mt-6 -mb-2 rounded-t-[24px] border-b border-hairline bg-(--panel) px-6 pt-5 pb-4 sm:-mx-9 sm:-mt-9 sm:px-9 lg:hidden" aria-hidden>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">{out.label}</p>
+            <p className="font-display text-[34px] font-semibold leading-tight tracking-[-0.03em] text-zinc-900 dark:text-white">
+              <Rolling value={out.value} format={money} />
+              {out.unit && <span className="text-base font-medium tracking-normal text-zinc-500">{out.unit}</span>}
+            </p>
+            {out.parts && <PartsBar parts={out.parts} />}
+          </div>
           <div className="grid content-start gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <CitySelect id="calc-city" label="Where" value={city} onChange={onCity} />
             </div>
-            {inputs.map(([id, text, value, set, , suffix]) => (
-              <NumberField key={`${tab}-${id}`} id={`calc-${id}`} value={value} onChange={set} suffix={suffix}>
+            {inputs.map(([id, text, value, set, range, suffix]) => (
+              <NumberField key={`${tab}-${id}`} id={`calc-${id}`} value={value} onChange={set} suffix={suffix} range={range}>
                 {text}
               </NumberField>
             ))}
@@ -555,7 +500,11 @@ function Calculators({ city, onCity }) {
           <div className="flex flex-col rounded-[18px] bg-(--soft) p-6" aria-live="polite">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-300">Your starting point</p>
             <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">{out.label}</p>
-            <p className="mt-1 font-display text-[40px] font-semibold leading-tight tracking-[-0.03em] tabular-nums text-zinc-900 dark:text-white">{out.value}</p>
+            <p className="mt-1 font-display text-[40px] font-semibold leading-tight tracking-[-0.03em] text-zinc-900 dark:text-white">
+              <Rolling value={out.value} format={money} />
+              {out.unit && <span className="text-lg font-medium tracking-normal text-zinc-500">{out.unit}</span>}
+            </p>
+            {out.parts && <Parts parts={out.parts} note={out.partsNote} />}
             <ul className="mt-4 grid gap-1.5 text-sm text-zinc-600 dark:text-zinc-300">
               {out.notes.filter(Boolean).map((t) => (
                 <li key={t}>{t}</li>
@@ -754,7 +703,7 @@ function Faq() {
         </div>
         <div className="grid content-start gap-3">
           {FAQ.map(([q, a]) => (
-            <details key={q} className="group rounded-[18px] border border-hairline bg-(--panel)">
+            <details key={q} className="open-smooth group rounded-[18px] border border-hairline bg-(--panel)">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 font-bold text-zinc-900 marker:hidden dark:text-white [&::-webkit-details-marker]:hidden">
                 {q}
                 <Plus className="size-5 shrink-0 text-emerald-600 transition group-open:rotate-45 dark:text-emerald-300" aria-hidden />

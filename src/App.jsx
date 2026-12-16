@@ -89,6 +89,7 @@ import NextStep from './components/NextStep.jsx';
 import AskSquarely from './components/AskSquarely.jsx';
 import { askContext } from './lib/ask.js';
 import { PlusProvider, usePlusState } from './components/Plus.jsx';
+import { withTransition } from './components/motion.jsx';
 import { guessCity } from './lib/canada.js';
 
 // Views and charts load on demand so the first screen arrives quickly.
@@ -395,8 +396,8 @@ const headerIcon =
   'inline-flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-medium text-zinc-600 transition hover:bg-well hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-emerald-500 dark:text-zinc-300 dark:hover:text-white';
 
 const tabClass = (current) =>
-  `flex shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm whitespace-nowrap transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-500 ${
-    current ? 'border-(--accent) font-semibold text-zinc-950 dark:text-white' : 'border-transparent font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
+  `relative flex shrink-0 items-center gap-1.5 px-3 text-sm whitespace-nowrap transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-500 ${
+    current ? 'font-semibold text-zinc-950 dark:text-white' : 'font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
   }`;
 
 export default function App() {
@@ -542,7 +543,7 @@ export default function App() {
   const step = useMemo(() => nextStepFor({ profile: lib.settings.home, ready: lib.settings.ready, plan: homePlan }), [lib.settings.home, lib.settings.ready, homePlan]);
   const goToStep = useCallback(
     (st) => {
-      setView(st.view);
+      withTransition(() => setView(st.view));
       if (!st.anchor) return window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       // Wait for the view to render, then bring the step into view.
       let tries = 0;
@@ -715,6 +716,11 @@ export default function App() {
       // per-viewer convenience only
     }
   }, [view, mode]);
+  // A tab: the page cross-fades to the new view, from its top.
+  const openView = (v) => {
+    if (v === view) return;
+    withTransition(() => setView(v), () => window.scrollTo(0, 0));
+  };
   const switchMode = (m) => {
     if (m === mode && viewGroup) return;
     let back = MODES.find((x) => x.value === m).first;
@@ -1004,7 +1010,7 @@ export default function App() {
           Skip to content
         </a>
 
-        <header className="relative z-30 border-b border-hairline bg-(--page) lg:sticky lg:top-[env(safe-area-inset-top,0px)]">
+        <header className="vt-header relative z-30 border-b border-hairline bg-(--page) lg:sticky lg:top-[env(safe-area-inset-top,0px)]">
           <div className="gutter mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-5 gap-y-2 py-2 lg:flex-nowrap lg:py-0">
             <h1 className="shrink-0 lg:py-3">
               <a
@@ -1012,6 +1018,7 @@ export default function App() {
                 {...(HOME_PAGE.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
                 aria-label="Squarely home page"
                 title="Squarely home page"
+                style={{ viewTransitionName: 'site-logo' }}
                 className="block rounded-sm transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-500"
               >
                 <Logo compact />
@@ -1021,8 +1028,9 @@ export default function App() {
             {/* From lg up the views are text tabs here; phones and tablets get them along the bottom (Dock). */}
             <nav aria-label="Views" className="thin-scroll hidden min-w-0 flex-1 self-stretch overflow-x-auto lg:flex">
               {tabs.map((v) => (
-                <button key={v.value} type="button" aria-current={v.value === tabView ? 'page' : undefined} onClick={() => setView(v.value)} className={tabClass(v.value === tabView)}>
+                <button key={v.value} type="button" aria-current={v.value === tabView ? 'page' : undefined} onClick={() => openView(v.value)} className={tabClass(v.value === tabView)}>
                   {v.label}
+                  {v.value === tabView && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-(--accent)" style={{ viewTransitionName: 'tab-line' }} />}
                 </button>
               ))}
               {investing && !tabsUnlocked && (
@@ -1047,7 +1055,7 @@ export default function App() {
                     type="button"
                     role="radio"
                     aria-checked={mode === m.value}
-                    onClick={() => switchMode(m.value)}
+                    onClick={() => withTransition(() => switchMode(m.value))}
                     className={`h-8 rounded-full px-2.5 max-[380px]:px-2 text-[13px] font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-emerald-500 sm:px-3 ${mode === m.value ? 'bg-(--panel) text-zinc-950 shadow-sm dark:text-white' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'}`}
                   >
                     {m.label}
@@ -1177,7 +1185,7 @@ export default function App() {
                   lib.updateSettings('checkins', { log });
                 }}
                 onStep={goToStep}
-                onView={setView}
+                onView={openView}
               />
             )}
 
@@ -1472,7 +1480,7 @@ export default function App() {
             sell: lib.settings.sell,
           })}
         />
-        {!isDesktop && <Dock views={groupViews} view={tabView} onView={setView} result={dockResult} onEdit={() => setSheetOpen(true)} />}
+        {!isDesktop && <Dock views={groupViews} view={tabView} onView={openView} result={dockResult} onEdit={() => setSheetOpen(true)} />}
       </div>
 
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} commands={commands} />}

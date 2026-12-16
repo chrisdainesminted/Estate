@@ -5,6 +5,7 @@ import { normalizeProfile } from '../lib/firstHome.js';
 import { monthName } from '../lib/journey.js';
 import { compactMoney, money } from '../lib/format.js';
 import { track } from '../lib/track.js';
+import { Rolling, withTransition } from '../components/motion.jsx';
 import { Button, Card, CardHeader, LedgerHeading, LedgerLine, NumberField, ViewHeader, signedClass } from '../components/ui.jsx';
 import { PlusOffer, PlusTag, usePlus } from '../components/Plus.jsx';
 import AsOf from '../components/AsOf.jsx';
@@ -69,10 +70,14 @@ export default function CheckinView({ profile: raw, ready = {}, log, ratePct, on
     const before = log.map((e) => (e === prev ? { ...e, steps: e.steps.map((s) => ({ ...s, done: s.done || done.includes(s.id) })) } : e));
     // Changing this month's numbers keeps the steps already ticked.
     if (entry) made.steps = made.steps.map((s) => ({ ...s, done: entry.steps.some((x) => x.id === s.id && x.done) }));
-    onSave({ home: { ...patch, entered: true }, ready: ticked, log: withEntry(before, made) });
-    setEditing(false);
+    withTransition(
+      () => {
+        onSave({ home: { ...patch, entered: true }, ready: ticked, log: withEntry(before, made) });
+        setEditing(false);
+      },
+      () => window.scrollTo(0, 0),
+    );
     track('checkin');
-    window.scrollTo({ top: 0 });
   };
 
   const toggle = (id) => {
@@ -214,7 +219,9 @@ function Result({ entry, change, full }) {
       <dl className="grid grid-cols-2 border-t border-hairline">
         <div className="px-5 py-4 sm:px-6">
           <dt className="caption">You could buy up to</dt>
-          <dd className="tabular mt-1 text-xl font-semibold tracking-tight text-zinc-950 sm:text-2xl dark:text-white">{money(entry.best)}</dd>
+          <dd className="tabular mt-1 text-xl font-semibold tracking-tight text-zinc-950 sm:text-2xl dark:text-white">
+            <Rolling value={entry.best} from={change ? entry.best - change.best : undefined} format={money} />
+          </dd>
           <dd className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{entry.best > 0 && (entry.units === 2 ? 'A duplex, renting out one unit.' : 'A home on your own.')}</dd>
         </div>
         <div className="border-l border-hairline px-5 py-4 sm:px-6">
@@ -226,10 +233,15 @@ function Result({ entry, change, full }) {
       {full && change && change.lines.length > 0 && (
         <div className="border-t border-hairline px-5 py-5 text-sm sm:px-6">
           <LedgerHeading>What moved your buying power</LedgerHeading>
-          {change.lines.map((l) => (
-            <LedgerLine key={l.key} label={l.label} value={money(l.value, { signed: true })} valueClass={signedClass(l.value)} />
+          {/* The lines land one by one while the number above rolls, and the total last. */}
+          {change.lines.map((l, i) => (
+            <div key={l.key} className="land" style={{ '--i': i, '--after': '350ms' }}>
+              <LedgerLine label={l.label} value={money(l.value, { signed: true })} valueClass={signedClass(l.value)} />
+            </div>
           ))}
-          <LedgerLine label="Altogether" value={money(change.best, { signed: true })} total />
+          <div className="land" style={{ '--i': change.lines.length, '--after': '350ms' }}>
+            <LedgerLine label="Altogether" value={money(change.best, { signed: true })} total />
+          </div>
         </div>
       )}
     </Card>
@@ -255,7 +267,7 @@ function Steps({ entry, now, onToggle, onStep }) {
               onClick={() => onToggle(s.id)}
               className="grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-emerald-500"
             >
-              <span className={`grid size-6 place-items-center rounded-full ring-2 ring-inset ${s.done ? 'bg-emerald-600 text-white ring-emerald-600' : 'ring-zinc-400'}`}>{s.done && <Check className="size-4" aria-hidden />}</span>
+              <span className={`grid size-6 place-items-center rounded-full ring-2 transition duration-200 ring-inset ${s.done ? 'bg-emerald-600 text-white ring-emerald-600' : 'ring-zinc-400'}`}>{s.done && <Check className="draw size-4" aria-hidden />}</span>
             </button>
             <div className="min-w-0 flex-1 pt-2 pr-2">
               <p className={`text-[15px] font-semibold text-zinc-950 dark:text-white ${s.done ? 'line-through opacity-60' : ''}`}>{s.title}</p>
@@ -304,7 +316,7 @@ function Progress({ log }) {
                 onBlur={() => setOn(null)}
                 className="flex h-full flex-1 items-end justify-center focus-visible:outline-2 focus-visible:outline-emerald-500"
               >
-                <span className={`block w-full max-w-6 rounded-t bg-emerald-600 dark:bg-emerald-400 ${on != null && on !== i ? 'opacity-45' : ''}`} style={{ height: `${Math.max((have(e) / top) * 100, 1)}%` }} />
+                <span className={`grow-up block w-full max-w-6 rounded-t bg-emerald-600 transition-opacity dark:bg-emerald-400 ${on != null && on !== i ? 'opacity-45' : ''}`} style={{ '--i': i, height: `${Math.max((have(e) / top) * 100, 1)}%` }} />
               </button>
             ))}
           </div>
