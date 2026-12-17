@@ -244,6 +244,11 @@ repository and branch):
 - Build command: `node scripts/rebrand.mjs --name "Real Estate Business" --slug real-estate-business --host real-estate-business.signia83.workers.dev --force && npm run build`
 - Deploy command: `npx wrangler deploy`
 
+A pull request gets its own link for each site
+(`https://<branch>-<worker>.signia83.workers.dev`, with empty databases and none
+of the live keys; see `previews` in `wrangler.jsonc`). `npm run build` puts the
+right brand on by itself there (`scripts/brand-build.mjs`).
+
 Its icons and link preview are made with
 `node brands/real-estate-business/icons.cjs`. The homepage there is its own
 file, so a change to the main homepage doesn't reach it on its own.
