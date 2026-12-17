@@ -5,10 +5,11 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LISTING_CITIES } from '../src/lib/market.js';
 import { buildCityPages, feedFile, sitemapLines } from '../src/seo/cityPages.js';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, 'dist');
 if (!existsSync(dist)) {
   console.error('Run `vite build` first: there is no dist/ to add the city pages to.');

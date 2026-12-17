@@ -18,6 +18,14 @@ const NAME = 'Squarely';
 // Under 380px wide it may take two short lines instead.
 const SIZE = NAME.length > 12 ? 'text-[15px] leading-[1.05] max-[379px]:whitespace-normal min-[380px]:text-[16px] min-[380px]:whitespace-nowrap min-[430px]:text-[18px] sm:text-[22px]' : 'text-[22px] whitespace-nowrap';
 
+/** The small one at the foot of the app: the mark with the name beside it. */
+export const LogoSmall = () => (
+  <span className="flex items-center gap-2">
+    <LogoMark className="size-6" />
+    <span className="font-semibold text-zinc-800 dark:text-zinc-200">{NAME}</span>
+  </span>
+);
+
 /** `compact`: on the narrowest phones only the mark shows (the name stays for screen readers). */
 export default function Logo({ compact = false }) {
   return (

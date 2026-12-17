@@ -1,36 +1,43 @@
 // Renders NorthKey's icons and link preview into brands/real-estate-business/public/,
-// which scripts/rebrand.mjs copies over public/. Needs Playwright with Chromium.
+// which scripts/rebrand.mjs copies over public/. The drawing comes from
+// src/lib/brand.js here. Needs Playwright with Chromium (or CHROME_PATH set to a Chrome).
 // Usage: node brands/real-estate-business/icons.cjs
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
 const OUT = path.join(__dirname, 'public');
-const BROWN = '#7A5A3C';
-const LIGHT = '#A3855F';
-const CREAM = '#FAF6EF';
-const INK = '#3A2E22';
-const FONT = '<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">';
-// The same mark as src/lib/brand.js here: a brown rounded square.
-const MARK = `<rect x="2" y="2" width="44" height="44" rx="12" fill="${BROWN}"/>`;
-const markSvg = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48">${MARK}</svg>`;
+const ROOT = path.join(__dirname, '..', '..');
+const b64 = (file) => fs.readFileSync(path.join(OUT, file)).toString('base64');
 
-// App icons: full-bleed brown (the phone rounds the corners) with a lighter dot.
-const icon = (size) =>
-  `<body style="margin:0;width:${size}px;height:${size}px;background:${BROWN};display:grid;place-items:center"><div style="width:${Math.round(size * 0.14)}px;height:${Math.round(size * 0.14)}px;border-radius:50%;background:${LIGHT}"></div></body>`;
-const favicon = (size) => `<body style="margin:0;width:${size}px;height:${size}px;background:transparent">${markSvg(size)}</body>`;
+// The single tree on espresso. `room` is how much of the tile the drawing
+// fills: 0.65 for app icons (inside the maskable safe zone, the middle 80%),
+// more for browser tabs, where every pixel counts.
+const tile = ({ ICON, MARK, iconSvg }, room) => {
+  const [x, y, w, h] = ICON.bounds;
+  const side = w / room;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${+side.toFixed(2)} ${+side.toFixed(2)}"><path d="M0 0H${+side.toFixed(2)}V${+side.toFixed(2)}H0Z" fill="${MARK.color}"/><g transform="translate(${+((side - w) / 2 - x).toFixed(2)} ${+((side - h) / 2 - y).toFixed(2)})">${iconSvg(MARK.light, MARK.accent)}</g></svg>`;
+};
 
-const keys = `data:image/webp;base64,${fs.readFileSync(path.join(OUT, 'landing/hw/keys.webp')).toString('base64')}`;
-const og = () => `<body style="margin:0;width:1200px;height:630px;background:${CREAM};font-family:Manrope,sans-serif;display:flex;box-sizing:border-box;padding:64px 64px 64px 80px;gap:56px">
-  <div style="flex:1 1 0;display:flex;flex-direction:column;justify-content:space-between">
-    <div style="display:flex;align-items:center;gap:16px">${markSvg(52)}<span style="font-family:'DM Sans';font-size:44px;font-weight:600;letter-spacing:-0.03em;color:${INK}">North<span style="color:${BROWN}">Key</span></span></div>
-    <div>
-      <div style="font-family:'DM Sans';font-size:68px;line-height:1.02;font-weight:600;letter-spacing:-0.045em;color:${INK}">Real estate shouldn’t be <span style="color:${BROWN}">scary.</span></div>
-      <div style="margin-top:24px;font-size:23px;color:#7d6a56">Buying, selling, investing and renting · Anywhere in Canada</div>
-    </div>
-  </div>
-  <div style="width:400px;border-radius:28px;background:url(${keys}) center/cover"></div>
+/** The link preview: the logo, the homepage's question, and its map with the sample buyer's cities lit. */
+async function og({ MARK, markSvg }) {
+  const { cityReach } = await import(path.join(ROOT, 'src/lib/reach.js'));
+  const { DEFAULT_MARKET } = await import(path.join(ROOT, 'src/lib/market.js'));
+  const reach = cityReach({ income: 110000, savings: 60000, ratePct: DEFAULT_MARKET.rate });
+  const places = fs.readFileSync(path.join(__dirname, 'src/landing/CanadaMap.jsx'), 'utf8').matchAll(/^ {2}'?([a-z-]+)'?: \[(\d+), (\d+),/gm);
+  const dots = [...places]
+    .map(([, key, x, y]) => ({ x, y, on: reach[key] === 'own' }))
+    .sort((a, b) => a.on - b.on)
+    .map(({ x, y, on }) => (on ? `<path d="M${x} ${y - 17}L${+x + 17} ${y}L${x} ${+y + 17}L${x - 17} ${y}Z" fill="${MARK.color}"/>` : `<path d="M${x} ${y - 9}L${+x + 9} ${y}L${x} ${+y + 9}L${x - 9} ${y}Z" fill="#FFFDF9" stroke="#A98A63" stroke-width="2.4"/>`))
+    .join('');
+  const land = fs.readFileSync(path.join(OUT, 'landing/canada.svg'), 'utf8').match(/<path d="([^"]+)"/)[1];
+  return `<style>@font-face{font-family:N;src:url(data:font/woff2;base64,${b64('fonts/newsreader-display.woff2')});font-weight:300 400}</style>
+<body style="margin:0;width:1200px;height:630px;background:#FFFDF9;position:relative;overflow:hidden">
+  <svg viewBox="-8 -200 1348 1067" width="716" style="position:absolute;right:14px;bottom:24px;overflow:visible"><path d="${land}" fill="#EDE4D3"/>${dots}</svg>
+  <svg viewBox="${MARK.viewBox}" width="230" style="position:absolute;left:72px;top:60px">${markSvg()}</svg>
+  <div style="position:absolute;left:72px;bottom:60px;width:470px;font:300 64px/1.05 N;letter-spacing:-.028em;color:${MARK.color}">Where in Canada could you buy a home?</div>
 </body>`;
+}
 
 function icoFrom(png, size) {
   const head = Buffer.alloc(22);
@@ -47,23 +54,24 @@ function icoFrom(png, size) {
 }
 
 (async () => {
-  const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined;
-  const b = await chromium.launch(proxy ? { proxy } : {});
+  const brand = await import(path.join(__dirname, 'src/lib/brand.js'));
+  const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const shoot = async (html, w, h, file) => {
     const p = await b.newPage({ viewport: { width: w, height: h } });
-    await p.setContent(`<!doctype html><html><head>${FONT}</head>${html}</html>`, { waitUntil: 'networkidle' });
+    await p.setContent(`<!doctype html><html>${html}</html>`);
     await p.evaluate(() => document.fonts.ready);
-    const png = await p.screenshot({ omitBackground: file.startsWith('favicon') });
+    const png = await p.screenshot();
     await p.close();
     fs.writeFileSync(path.join(OUT, file), file.endsWith('.ico') ? icoFrom(png, w) : png);
     console.log(file);
   };
-  await shoot(icon(180), 180, 180, 'apple-touch-icon.png');
-  await shoot(icon(192), 192, 192, 'icon-192.png');
-  await shoot(icon(512), 512, 512, 'icon-512.png');
-  await shoot(favicon(32), 32, 32, 'favicon-32.png');
-  await shoot(favicon(48), 48, 48, 'favicon.ico');
-  await shoot(og(), 1200, 630, 'og.png');
-  fs.writeFileSync(path.join(OUT, 'favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${MARK}</svg>\n`);
+  const icon = (size, room) => `<style>svg{display:block;width:${size}px;height:${size}px}</style><body style="margin:0">${tile(brand, room)}</body>`;
+  await shoot(icon(180, 0.65), 180, 180, 'apple-touch-icon.png');
+  await shoot(icon(192, 0.65), 192, 192, 'icon-192.png');
+  await shoot(icon(512, 0.65), 512, 512, 'icon-512.png');
+  await shoot(icon(32, 0.86), 32, 32, 'favicon-32.png');
+  await shoot(icon(48, 0.86), 48, 48, 'favicon.ico');
+  fs.writeFileSync(path.join(OUT, 'favicon.svg'), `${tile(brand, 0.86)}\n`);
+  await shoot(await og(brand), 1200, 630, 'og.png');
   await b.close();
 })();

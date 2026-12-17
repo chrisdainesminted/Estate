@@ -119,7 +119,7 @@ export const Button = forwardRef(function Button({ variant = 'secondary', classN
     <button
       ref={ref}
       type="button"
-      className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-40 ${styles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 enabled:active:scale-[0.97] motion-reduce:transform-none disabled:cursor-not-allowed disabled:opacity-40 ${styles[variant]} ${className}`}
       {...rest}
     >
       {children}

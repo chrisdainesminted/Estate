@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { Info } from 'lucide-react';
 import { GLOSSARY } from '../lib/glossary.js';
 
@@ -44,6 +44,68 @@ export function useAnimatedNumber(value, duration = 650) {
 export function Num({ value, format }) {
   const v = useAnimatedNumber(value);
   return <span className="tabular">{format(v)}</span>;
+}
+
+/**
+ * A number whose digits roll to their new values, like an odometer, each in
+ * its own column, so only what changed moves. `from` is what it shows first.
+ * Screen readers and reduced motion get the plain number.
+ */
+export function Rolling({ value, from, format = String, className = '' }) {
+  const [shown, setShown] = useState(from ?? value);
+  useEffect(() => {
+    if (from == null) {
+      setShown(value);
+      return undefined;
+    }
+    // Starting from an older number: let it be seen for a moment before it moves.
+    const t = setTimeout(() => setShown(value), prefersReducedMotion() ? 0 : 450);
+    return () => clearTimeout(t);
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const text = Number.isFinite(value) ? format(value) : '—';
+  const chars = [...(Number.isFinite(shown) ? format(shown) : '—')];
+  return (
+    <span className={`roll ${className}`}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden className="whitespace-nowrap">
+        {chars.map((c, i) => {
+          // Counted from the right, so the ones column stays the ones column as the number grows.
+          const key = chars.length - i;
+          return /\d/.test(c) ? (
+            <span key={key} className="roll-digit" style={{ '--d': c }}>
+              {c}
+            </span>
+          ) : (
+            <span key={`${key}${c}`}>{c}</span>
+          );
+        })}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Change the page with a short cross-fade where the browser can, and
+ * straight away where it can't or the person prefers less motion. Things
+ * with the same view-transition-name (the line under the open tab) slide.
+ * `then` runs once the change is on the page (a scroll to its top).
+ */
+export function withTransition(change, then) {
+  if (typeof document === 'undefined' || !document.startViewTransition || prefersReducedMotion()) {
+    change();
+    then?.();
+    return undefined;
+  }
+  const t = document.startViewTransition(async () => {
+    flushSync(change);
+    then?.();
+    // A view still loading its code shows a placeholder: give it a moment, so the fade goes to the real thing.
+    for (let i = 0; i < 15 && document.querySelector('main .skeleton'); i++) await new Promise((r) => setTimeout(r, 16));
+  });
+  // A second change before the first one lands just skips ahead.
+  t.ready?.catch?.(() => {});
+  t.finished?.catch?.(() => {});
+  return undefined;
 }
 
 /**

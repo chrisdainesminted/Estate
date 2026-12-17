@@ -11,10 +11,12 @@ import { dealPlace } from '../lib/finance.js';
 import { money, percent } from '../lib/format.js';
 import { INSURANCE_MIN } from '../lib/market.js';
 import { Button, Card, CardHeader, LedgerHeading, LedgerLine, NumberField, Segmented, SelectField, SummaryCard, ViewHeader, signedClass } from '../components/ui.jsx';
+import { Rolling } from '../components/motion.jsx';
 import { Section, SectionGroup } from '../components/Section.jsx';
 import CitySelect from '../components/CitySelect.jsx';
 import { RentVsBuy } from './HomeExtras.jsx';
 import { sitePage } from '../lib/site.js';
+import { handedOver } from '../lib/handover.js';
 import { accountLink } from '../lib/account.js';
 import AsOf from '../components/AsOf.jsx';
 import { askBroker } from './GetReady.jsx';
@@ -378,9 +380,11 @@ const STEPS = [
 ];
 
 function Start({ onHome, ratePct }) {
-  const [v, setV] = useState({ income: null, savings: null, debts: null, rentNow: null, monthlySave: null });
+  // What they already said on the homepage, in this tab, is filled in.
+  const [told] = useState(handedOver);
+  const [v, setV] = useState({ income: told.income ?? null, savings: told.savings ?? null, debts: null, rentNow: null, monthlySave: null });
   const [lender, setLender] = useState({ credit: null, selfEmployed: false });
-  const [city, setCity] = useState(guessCity);
+  const [city, setCity] = useState(() => told.city ?? guessCity());
   const [missing, setMissing] = useState([]);
   const [step, setStep] = useState(0);
   const set = (key) => (n) => {
@@ -652,15 +656,21 @@ export default function HomeView({ profile: raw, suite, rvb = {}, market, items,
       <Card id="home-summary" className="px-5 py-5 sm:px-6">
             {meter && <ReadyMeter meter={meter} onView={onView} goalPrice={plan.goal.price} />}
             <h2 className="text-xl font-semibold tracking-tight text-zinc-950 sm:text-2xl dark:text-white">
-              {plan.best.price > 0 ? `You could buy up to ${money(plan.best.price)} today` : 'Let’s get you ready to buy'}
+              {plan.best.price > 0 ? (
+                <>
+                  You could buy up to <Rolling value={plan.best.price} format={money} /> today
+                </>
+              ) : (
+                'Let’s get you ready to buy'
+              )}
             </h2>
             {plan.best.price > 0 ? (
               <ul className="mt-3 grid gap-1.5 text-[15px] text-zinc-700 dark:text-zinc-300">
                 <li>
-                  On your own: <strong className="font-semibold text-zinc-950 tabular-nums dark:text-white">{money(solo.price)}</strong>
+                  On your own: <strong className="font-semibold text-zinc-950 dark:text-white"><Rolling value={solo.price} format={money} /></strong>
                 </li>
                 <li>
-                  With a rental unit: <strong className="font-semibold text-zinc-950 tabular-nums dark:text-white">{money(duplex.price)}</strong>
+                  With a rental unit: <strong className="font-semibold text-zinc-950 dark:text-white"><Rolling value={duplex.price} format={money} /></strong>
                   {duplex.price > solo.price && <span className="text-emerald-700 dark:text-emerald-400"> ({money(duplex.price - solo.price)} more)</span>}
                   {plan.duplexHalf.price < duplex.price && (
                     <span className="block text-sm text-zinc-500 dark:text-zinc-400">
@@ -669,7 +679,7 @@ export default function HomeView({ profile: raw, suite, rvb = {}, market, items,
                   )}
                 </li>
                 <li>
-                  You’d need <strong className="font-semibold text-zinc-950 tabular-nums dark:text-white">{money(plan.cashToClose)}</strong> cash to close
+                  You’d need <strong className="font-semibold text-zinc-950 dark:text-white"><Rolling value={plan.cashToClose} format={money} /></strong> cash to close
                 </li>
               </ul>
             ) : (
@@ -791,7 +801,7 @@ function ReadyMeter({ meter, onView, goalPrice = 0 }) {
         aria-valuemax={100}
         className="mt-2 h-2.5 overflow-hidden rounded-full bg-(--track)"
       >
-        <div className="h-full rounded-full bg-emerald-600 transition-[width] duration-700" style={{ width: `${Math.max(meter.pct, 3)}%` }} />
+        <div className="xp-fill h-full rounded-full bg-emerald-600 transition-[width] duration-700" style={{ width: `${Math.max(meter.pct, 3)}%` }} />
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ const INBOX_DAYS = 365;
  * started, a trial begun and the first payment (both from Stripe), and
  * the extras that show interest (an Offer Pack, a share, a price watch).
  */
-export const FUNNEL = ['quick_check', 'plan_done', 'account', 'plus_click', 'trial', 'paid', 'offer_pack', 'share', 'watch'];
+export const FUNNEL = ['quick_check', 'plan_done', 'checkin', 'account', 'plus_click', 'trial', 'paid', 'offer_pack', 'share', 'watch'];
 
 /** Contact and broker forms */
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;

@@ -15,7 +15,7 @@ import { cityByKey, PROVINCES } from '../lib/canada.js';
 import { dealGrade } from '../lib/grade.js';
 import { DEFAULT_MARKET, LISTING_CITIES, MARKET_SOURCES, dedupeListings, feedDoc, localMarket, scoreListing, siteName, unitsOf } from '../lib/market.js';
 import { SITE_URL, shareLink } from '../lib/share.js';
-import { markSvg } from '../lib/brand.js';
+import { headerMark } from '../lib/brand.js';
 import { PAGE_THEME } from './theme.js';
 
 export const ROOT = 'homes-for-sale';
@@ -141,9 +141,9 @@ function layout({ title, description, canonical, crumbs, body, updated }) {
 <meta name="description" content="${esc(description)}" />
 ${PAGE_THEME.index ? '' : '<meta name="robots" content="noindex, follow" />\n'}<link rel="canonical" href="${esc(url)}" />
 <meta name="theme-color" content="${esc(PAGE_THEME.themeColor)}" />
-<link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
+<link rel="icon" href="/favicon.ico?v=4" sizes="48x48" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="${esc(SITE_NAME)}" />
 <meta property="og:title" content="${esc(title)}" />
@@ -155,7 +155,7 @@ ${PAGE_THEME.index ? '' : '<meta name="robots" content="noindex, follow" />\n'}<
 <style>${css()}</style>
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="/"><svg viewBox="0 0 48 48" aria-hidden="true">${markSvg()}</svg>${esc(SITE_NAME)}</a><nav aria-label="Site"><a href="${path()}">Homes by city</a><a class="wide" href="/lenders/">Find a lender</a><a href="/app/">Open the app</a></nav></div></header>
+<header><div class="wrap"><a class="brand" href="/" aria-label="${esc(SITE_NAME)} home">${headerMark(esc(SITE_NAME))}</a><nav aria-label="Site"><a href="${path()}">Homes by city</a><a class="wide" href="/lenders/">Find a lender</a><a href="/app/">Open the app</a></nav></div></header>
 <main><div class="wrap">
 <p class="crumbs">${crumbs.map(([name, href], i) => (i === crumbs.length - 1 ? esc(name) : `<a href="${esc(href)}">${esc(name)}</a>`)).join(' / ')}</p>
 ${body}

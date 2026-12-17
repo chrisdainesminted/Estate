@@ -1,12 +1,14 @@
-/* NorthKey: warm cream pages, brown accents, DM Sans headings over Manrope.
+/* NorthKey: cream pages, earth-brown ink, tan accents, Montserrat headings
+   over Manrope text. The palette is the identity's five colours — Earth
+   #4A2F1F, Walnut #7A5A40, Tan #BA9160, Sand #E9DFCE, Cream #F6F0E4.
    scripts/rebrand.mjs puts the @import lines at the top of src/index.css and
    the rest at the end, so these win over the Squarely look. */
-@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/montserrat';
 @import '@fontsource-variable/manrope';
 
 @theme {
   --font-sans: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'DM Sans Variable', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Montserrat Variable', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 
   /* Softer corners: fields and buttons at 12px, cards at 24px. */
   --radius-md: 12px;
@@ -15,78 +17,80 @@
   --radius-2xl: 24px;
   --radius-3xl: 28px;
 
-  --color-hairline: #ebe1d1;
-  --color-rule: #c9b79c;
-  --color-well: rgb(122 90 60 / 0.06);
+  --color-hairline: #e2d6bf;
+  --color-rule: #c4ac8a;
+  --color-well: rgb(74 47 31 / 0.06);
 
-  /* The brand brown at Tailwind's light-to-dark steps: every emerald-* class in the app takes it. */
-  --color-emerald-50: #faf4ea;
-  --color-emerald-100: #f2e9db;
-  --color-emerald-200: #e7d7bf;
-  --color-emerald-300: #d4bb97;
-  --color-emerald-400: #bd9c72;
-  --color-emerald-500: #a3855f;
-  --color-emerald-600: #7a5a3c;
-  --color-emerald-700: #6a4c31;
-  --color-emerald-800: #563d27;
-  --color-emerald-900: #45311f;
-  --color-emerald-950: #2e2015;
+  /* The brand browns at Tailwind's light-to-dark steps: every emerald-* class
+     in the app takes them. Cream and sand at the top, tan at 400, walnut at
+     600, earth at 800. */
+  --color-emerald-50: #faf5ec;
+  --color-emerald-100: #f6f0e4;
+  --color-emerald-200: #e9dfce;
+  --color-emerald-300: #d5c3a4;
+  --color-emerald-400: #ba9160;
+  --color-emerald-500: #a87f52;
+  --color-emerald-600: #7a5a40;
+  --color-emerald-700: #63462f;
+  --color-emerald-800: #4a2f1f;
+  --color-emerald-900: #3c2518;
+  --color-emerald-950: #261710;
 
   /* Warm greys in place of zinc, so text and lines sit on cream. */
-  --color-zinc-50: #faf6ef;
-  --color-zinc-100: #f2ece2;
-  --color-zinc-200: #e5dac8;
-  --color-zinc-300: #d3c4ad;
-  --color-zinc-400: #a8957d;
-  --color-zinc-600: #66543f;
-  --color-zinc-700: #574735;
-  --color-zinc-800: #463829;
-  --color-zinc-900: #3a2e22;
-  --color-zinc-950: #2b2219;
+  --color-zinc-50: #f6f0e4;
+  --color-zinc-100: #efe7d7;
+  --color-zinc-200: #e9dfce;
+  --color-zinc-300: #d5c3a4;
+  --color-zinc-400: #a38d73;
+  --color-zinc-600: #6b5543;
+  --color-zinc-700: #574333;
+  --color-zinc-800: #4a2f1f;
+  --color-zinc-900: #3c2518;
+  --color-zinc-950: #2a190f;
 }
 
 :root {
-  --page: #faf6ef;
-  --panel: #fffdf8;
-  --raised: #fffdf8;
-  --popover: #fffdf8;
-  --soft: #f2e9db;
-  --line-strong: #e0d3bf;
-  --accent: #7a5a3c;
-  --accent-ink: #fffdf8;
-  --focus-ring: rgb(122 90 60 / 0.22);
-  --track: rgb(58 46 34 / 0.12);
-  --color-zinc-500: #7d6a56;
-  --glow: rgb(163 133 95 / 0.14);
-  --glow-soft: rgb(163 133 95 / 0.06);
+  --page: #f6f0e4;
+  --panel: #fffcf5;
+  --raised: #fffcf5;
+  --popover: #fffcf5;
+  --soft: #efe7d7;
+  --line-strong: #decfb4;
+  --accent: #4a2f1f;
+  --accent-ink: #f6f0e4;
+  --focus-ring: rgb(122 90 64 / 0.22);
+  --track: rgb(74 47 31 / 0.12);
+  --color-zinc-500: #8c7a64;
+  --glow: rgb(186 145 96 / 0.14);
+  --glow-soft: rgb(186 145 96 / 0.06);
 }
 
 /* Evening: the same warmth, dimmed. Light is the default; the toggle still works. */
 html.dark {
-  --page: #1a1511;
-  --panel: #211b16;
-  --raised: #261f19;
-  --popover: #29221b;
-  --soft: #241d17;
-  --line-strong: #3d3329;
-  --accent: #d9b98f;
-  --accent-ink: #1a1511;
-  --focus-ring: rgb(217 185 143 / 0.25);
+  --page: #17110c;
+  --panel: #1e1710;
+  --raised: #241c14;
+  --popover: #271e16;
+  --soft: #221a13;
+  --line-strong: #3e3225;
+  --accent: #ba9160;
+  --accent-ink: #17110c;
+  --focus-ring: rgb(186 145 96 / 0.25);
   --track: rgb(255 240 220 / 0.12);
-  --color-hairline: #2f2720;
-  --color-rule: #574a3c;
+  --color-hairline: #2e251b;
+  --color-rule: #574835;
   --color-well: rgb(255 240 220 / 0.04);
-  --color-zinc-500: #a8957d;
-  --glow: rgb(217 185 143 / 0.1);
-  --glow-soft: rgb(217 185 143 / 0.04);
+  --color-zinc-500: #a38d73;
+  --glow: rgb(186 145 96 / 0.1);
+  --glow-soft: rgb(186 145 96 / 0.04);
 }
 
 body {
   font-family: var(--font-sans);
-  color: #3a2e22;
+  color: #4a2f1f;
 }
 html.dark body {
-  color: #f2ece2;
+  color: #efe7d7;
 }
 
 h1,
@@ -101,18 +105,18 @@ h3,
 }
 
 html.dark .elevated {
-  background: linear-gradient(180deg, #2a221c, var(--panel) 45%);
+  background: linear-gradient(180deg, #26201a, var(--panel) 45%);
   box-shadow:
     0 1px 0 0 rgb(255 255 255 / 0.05) inset,
     0 40px 80px -40px rgb(0 0 0 / 0.8);
 }
 .elevated {
-  box-shadow: 0 30px 60px -36px rgb(58 46 34 / 0.35);
+  box-shadow: 0 30px 60px -36px rgb(74 47 31 / 0.35);
 }
 .shot {
   box-shadow:
     0 0 0 1px var(--line-strong),
-    0 40px 80px -40px rgb(58 46 34 / 0.45);
+    0 40px 80px -40px rgb(74 47 31 / 0.45);
 }
 html.dark .shot {
   box-shadow:
@@ -120,20 +124,1166 @@ html.dark .shot {
     0 60px 120px -40px rgb(0 0 0 / 0.9);
 }
 
-/* The homepage's moving strip of phrases. */
-@keyframes hw-marquee {
+/* ---------- The homepage: one map, a light serif, white and sand (landing/) ---------- */
+
+/* Newsreader at its display size, light to regular (SIL Open Font License, beside the file). */
+@font-face {
+  font-family: 'Newsreader Display';
+  src: url('/fonts/newsreader-display.woff2') format('woff2');
+  font-weight: 300 400;
+  font-display: swap;
+}
+
+:root {
+  --hd: 64px; /* the homepage header */
+  --font-serif: 'Newsreader Display', Georgia, 'Times New Roman', serif;
+}
+@media (min-width: 640px) {
+  :root {
+    --hd: 84px;
+  }
+}
+/* index.html marks itself as the homepage, so the page is white from the first paint. */
+:root[data-page='home']:not(.dark) {
+  --page: #fffdf9;
+  --panel: #fffdf9;
+  --soft: #f4ecde;
+  --accent: #2e1c11;
+  --accent-ink: #fffdf9;
+  --land: #ede4d3;
+  --mark: #a98a63;
+  --quiet: #6a5341;
+  --color-hairline: #e3d7c3;
+  --line-strong: #cdb998;
+  --color-zinc-600: #6a5341;
+  --color-zinc-500: #7a6450;
+  --color-zinc-900: #2e1c11;
+}
+:root[data-page='home'].dark {
+  --land: #2b2118;
+  --mark: #8f7350;
+  --quiet: #b7a48c;
+  --accent: #efe7d7;
+  --color-zinc-900: #efe7d7;
+}
+:root[data-page='home'] body {
+  background: var(--page);
+  color: var(--color-zinc-900);
+}
+
+.nk-shell {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+@media (min-width: 1024px) {
+  .nk-shell {
+    padding-inline: 40px;
+  }
+}
+.nk-foot {
+  max-width: 80rem;
+  padding-inline: 24px !important;
+}
+@media (min-width: 1024px) {
+  .nk-foot {
+    padding-inline: 40px !important;
+  }
+}
+.nk-serif,
+.nk-h2,
+.nh h1 {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+}
+.nk-h2 {
+  font-size: clamp(36px, 4.4vw, 60px);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.nk-home a,
+.nk-home button,
+.nk-home summary {
+  outline-offset: 4px;
+}
+.nk-home :is(a, button, summary):focus-visible {
+  outline: 2px solid #ba9160;
+}
+
+/* Buttons and links. */
+.nh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 30px;
+  border-radius: 27px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent-ink);
+  background: var(--accent);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.2s;
+}
+.nh-btn:hover {
+  background: color-mix(in oklab, var(--accent) 86%, #ba9160);
+}
+.nh-btn:active {
+  transform: scale(0.97);
+}
+.nh-btn-line {
+  color: inherit;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.nh-btn-line:hover {
+  background: none;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+/* Links keep a tan rule under them; it's drawn again, left to right, when they're pointed at. */
+.nk-link,
+.nh-small button {
+  padding-bottom: 3px;
+  font-weight: 600;
+  background: linear-gradient(#ba9160, #ba9160) 0 100% / 100% 1px no-repeat;
+}
+.nk-nav {
+  padding-block: 4px;
+  background: linear-gradient(#ba9160, #ba9160) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nk-nav:hover {
+  background-size: 100% 1px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nk-link:hover,
+  a:hover .nk-link {
+    animation: rule 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes rule {
   from {
-    transform: translateX(0);
+    background-size: 0 1px;
+  }
+}
+.nk-menu {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(100dvh - var(--hd));
+  padding: 18px 0 32px;
+  overflow: auto;
+  background: var(--page);
+  animation: land-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes land-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* The slider: a hairline, with the key's head for a handle. */
+.nk-line {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.nk-line:active {
+  cursor: grabbing;
+}
+.nk-line:focus {
+  outline: none;
+}
+.nk-line::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--accent);
+}
+.nk-line::-moz-range-track {
+  height: 2px;
+  background: var(--accent);
+}
+.nk-line::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -12px;
+  border-radius: 0;
+  background: var(--accent);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.nk-line::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  transition: transform 0.2s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.nk-line:active::-webkit-slider-thumb {
+  transform: scale(1.3);
+}
+.nk-line:active::-moz-range-thumb {
+  transform: scale(1.3);
+}
+.nk-line:focus-visible {
+  outline: 2px solid #ba9160;
+  outline-offset: -4px;
+}
+
+/* The first screen. Phones and tablets: the sentence, the map, the slider, one under the other. */
+.nh {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--hd));
+  overflow: hidden;
+}
+.nh h1 {
+  position: relative;
+  z-index: 1;
+  padding: clamp(6px, 1.6svh, 26px) 24px 14px;
+  font-size: clamp(32px, min(10.3vw, 4.9svh + 1vw), 68px);
+  line-height: 1.07;
+  font-variant-numeric: proportional-nums;
+  pointer-events: none;
+  /* The Arctic fades out before it reaches the words. */
+  background: linear-gradient(var(--page) calc(100% - 46px), transparent);
+}
+.nh h1 .nh-half > span {
+  display: block;
+}
+/* The serif's 5 stands taller than the app's: keep the next digit's tip out of sight. */
+.nk-home .roll-digit {
+  clip-path: inset(0 -0.1em 0.1em);
+}
+/* The map sits in the space that's left: the cities near its foot, the Arctic running up behind the words. */
+.nh-map {
+  position: relative;
+  flex: 1 1 172px;
+  min-height: 172px;
+  container-type: size;
+}
+.mp {
+  --u: calc((100cqw - 36px) / 1261);
+  position: absolute;
+  left: calc(18px - 69 * var(--u));
+  top: min(100cqh - 872 * var(--u), (100cqh - 690 * var(--u)) / 2);
+  width: calc(1440 * var(--u));
+  height: calc(900 * var(--u));
+}
+.mp-land {
+  position: absolute;
+  left: calc(-8 * var(--u));
+  top: calc(-200 * var(--u));
+  width: calc(1348 * var(--u));
+  height: calc(1067 * var(--u));
+  background: var(--land);
+  -webkit-mask: url('/landing/canada.svg') 0 0 / 100% 100% no-repeat;
+  mask: url('/landing/canada.svg') 0 0 / 100% 100% no-repeat;
+}
+.mp-city {
+  --s: 10px;
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+}
+.mp-city i {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2);
+  box-sizing: border-box;
+  border: 2.4px solid var(--mark);
+  background: var(--page);
+  transform: rotate(45deg) scale(0.6);
+  transition:
+    transform 0.5s cubic-bezier(0.2, 1.7, 0.4, 1),
+    border-color 0.25s,
+    background-color 0.25s;
+}
+/* In reach: filled, with a ring that opens out once. */
+.mp-city[data-reach] {
+  z-index: 1;
+}
+.mp-city[data-reach] i {
+  transform: rotate(45deg) scale(1);
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--land);
+}
+.mp-city[data-reach='suite'] i {
+  border: 0;
+  background: linear-gradient(45deg, var(--accent) 50%, #c79a63 50%);
+}
+.mp-city::after {
+  content: '';
+  position: absolute;
+  width: calc(var(--s) * 3.4);
+  height: calc(var(--s) * 3.4);
+  margin: calc(var(--s) * -1.7);
+  border: 1.5px solid #ba9160;
+  opacity: 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.mp-city[data-reach]::after {
+  animation: ring 1.1s cubic-bezier(0.1, 0.7, 0.2, 1);
+}
+.mp-wave .mp-city[data-reach='suite'] i,
+.mp-wave .mp-city[data-reach='suite']::after,
+.mp-wave .mp-city[data-reach='suite'] b {
+  transition-delay: calc(var(--x) * 0.45ms);
+  animation-delay: calc(var(--x) * 0.45ms);
+}
+@keyframes ring {
+  from {
+    opacity: 0.9;
+    transform: rotate(45deg) scale(0.3);
   }
   to {
-    transform: translateX(-50%);
+    opacity: 0;
+    transform: rotate(45deg) scale(1);
   }
 }
-.hw-marquee {
-  animation: hw-marquee 40s linear infinite;
+.mp-city b {
+  display: none;
 }
+.mp-city[data-noted] i {
+  outline: 2px solid #ba9160;
+  outline-offset: 2px;
+}
+/* The note on a city: its name as it lights up, or its numbers when it's tapped. */
+.mp-note {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u) - 15px);
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 250px;
+  padding: 7px 12px 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--accent-ink);
+  background: var(--accent);
+  translate: -50% -100%;
+  animation: note 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.mp-note[data-edge='left'] {
+  translate: -14px -100%;
+}
+.mp-note[data-edge='right'] {
+  translate: calc(-100% + 14px) -100%;
+}
+/* The northern cities sit under the words, so their notes open downwards. */
+.mp-note[data-below] {
+  top: calc(var(--y) * var(--u) + 15px);
+  translate: -14px 0;
+}
+.mp-note strong {
+  font-weight: 600;
+}
+.mp-note:has(a) {
+  padding: 12px 16px 14px;
+}
+.mp-note:has(a) strong {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.mp-note a {
+  width: max-content;
+  margin-top: 5px;
+  padding-bottom: 2px;
+  font-weight: 600;
+  border-bottom: 1px solid #ba9160;
+}
+@keyframes note {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.nh-panel {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 24px max(18px, env(safe-area-inset-bottom));
+}
+.nh-income label {
+  font-size: 16px;
+  font-weight: 500;
+}
+.nh-amount {
+  position: relative;
+  display: inline-block;
+  font-weight: 600;
+  white-space: nowrap;
+  background: linear-gradient(#ba9160, #ba9160) 0 100% / 100% 1px no-repeat;
+}
+.nh-amount > span {
+  visibility: hidden;
+}
+.nh-amount input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: right;
+  color: inherit;
+  background: none;
+  outline: none;
+}
+.nh-amount:focus-within {
+  background-size: 100% 2px;
+}
+.nh-figure {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-variant-numeric: proportional-nums;
+  background-size: 0 1px;
+}
+/* A mark under the line for every city, where it comes into reach. */
+.nh-rail {
+  position: relative;
+}
+.nh-rail > span {
+  position: absolute;
+  inset: 30px 13px auto;
+  height: 8px;
+  pointer-events: none;
+}
+.nh-rail > span i {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  width: 1.5px;
+  height: 6px;
+  margin-left: -0.75px;
+  background: var(--mark);
+  transform-origin: top;
+  transition:
+    transform 0.3s cubic-bezier(0.2, 1.6, 0.4, 1),
+    left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.2s;
+}
+.nh-rail > span i[data-on] {
+  background: var(--accent);
+  transform: scaleY(1.5);
+}
+.nh-suite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.nh-suite input {
+  position: absolute;
+  opacity: 0;
+}
+.nh-suite > i {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1.5px var(--mark);
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.nh-suite > i::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  background: var(--mark);
+  transform: rotate(45deg);
+  transition:
+    translate 0.35s cubic-bezier(0.2, 1.4, 0.4, 1),
+    background 0.25s;
+}
+.nh-suite input:checked + i {
+  background: var(--accent);
+  box-shadow: none;
+}
+.nh-suite input:checked + i::after {
+  translate: 18px 0;
+  background: linear-gradient(45deg, var(--accent-ink) 50%, #c79a63 50%);
+}
+.nh-suite input:focus-visible + i {
+  outline: 2px solid #ba9160;
+  outline-offset: 3px;
+}
+.nh-suite span {
+  white-space: nowrap;
+}
+.nh-suite em > b {
+  font-weight: inherit;
+}
+.nh-suite em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nh-panel .nh-btn {
+  margin-top: 10px;
+}
+.nh-small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 20px;
+  margin-top: 14px;
+}
+.nh-small,
+.nh-fine {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--quiet);
+}
+.nh-fine {
+  font-size: 13px;
+  text-wrap: balance;
+}
+/* 16px: iPhones zoom the page into anything smaller when it's typed in. */
+.nh-small .nh-amount {
+  font-size: 16px;
+  line-height: 1.3;
+}
+.nh-small :is(input, button) {
+  color: var(--color-zinc-900);
+}
+.nh-small button {
+  padding-bottom: 0;
+}
+
+@media (max-width: 639px) {
+  .nh-small button span {
+    display: none;
+  }
+}
+@media (min-width: 640px) {
+  .nh h1,
+  .nh-panel {
+    padding-inline: 40px;
+  }
+  .nh-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 40px;
+    padding-bottom: 32px;
+  }
+  .nh-income,
+  .nh-small,
+  .nh-fine {
+    grid-column: 1 / -1;
+  }
+  .nh-suite em {
+    margin-left: 2px;
+  }
+  .nh-figure {
+    font-size: 34px;
+  }
+  .mp-city {
+    --s: 15px;
+  }
+}
+
+/* Tablets and phones held sideways: the sentence takes two lines, and the map gets the rest. */
+@media (min-width: 560px) and (max-width: 1099px) and (orientation: landscape) {
+  .nh h1 {
+    font-size: 5.5vw;
+  }
+  .nh h1 .nh-half {
+    display: block;
+  }
+  .nh h1 .nh-half > span {
+    display: inline;
+  }
+  .nh-map {
+    min-height: 33vw;
+  }
+}
+/* The narrowest phones. */
+@media (max-width: 359px) {
+  .nh-figure {
+    font-size: 26px;
+  }
+  .nh-income label,
+  .nh-suite {
+    font-size: 15px;
+  }
+  .nh-suite {
+    gap: 8px;
+  }
+  .nh-suite em > b {
+    display: none;
+  }
+}
+
+/* Computers: the map fills the screen, and the slider sits in the open space south of the Prairies. */
+@media (min-width: 1100px) {
+  .nh {
+    min-height: max(540px, calc(100svh - var(--hd)));
+  }
+  .nh h1 {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-top: clamp(10px, 4svh, 44px);
+    background: none;
+    font-size: clamp(44px, min(4.7vw, 7.4svh), 76px);
+    letter-spacing: -0.028em;
+  }
+  .nh h1 .nh-half {
+    display: block;
+  }
+  .nh h1 .nh-half > span {
+    display: inline;
+  }
+  .nh-map {
+    position: absolute;
+    inset: 0;
+  }
+  .mp {
+    /* As big as fits with the northern cities under the words, and the western ones above the slider or to its right. */
+    --panel-end: calc(640px + max(0px, (100cqw - 1280px) / 2));
+    --u: min(100cqw / 1440, (80.2cqh - 33px) / 660, max((80.2cqh - 253px) / 434, min((100cqw - var(--panel-end)) / 1014, (80.2cqh - 255px) / 385)));
+    --lift: max(0px, 222px - 275 * var(--u), min(220px - 226 * var(--u), (1014 * var(--u) + var(--panel-end) - 100cqw) * 99));
+    left: auto;
+    right: 0;
+    top: calc(100cqh - 888 * var(--u) - var(--lift));
+  }
+  .mp-city {
+    --s: 18px;
+  }
+  .mp-city b {
+    position: absolute;
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .mp-city[data-reach] b {
+    opacity: 1;
+  }
+  .mp-city b[data-side='t'] {
+    bottom: 14px;
+    translate: -50% 0;
+  }
+  .mp-city b[data-side='b'] {
+    top: 12px;
+    translate: -50% 0;
+  }
+  .mp-city b[data-side='r'] {
+    left: 15px;
+    top: -12px;
+  }
+  .mp-city b[data-side='r low'] {
+    left: 14px;
+    top: -1px;
+  }
+  .mp-city b[data-side='l'] {
+    right: 14px;
+    top: -18px;
+  }
+  /* Its name is on the map already. */
+  .mp-note[data-named]:not(:has(a)) {
+    display: none;
+  }
+  .nh-panel {
+    width: 100%;
+    max-width: 80rem;
+    margin: auto auto 0;
+    grid-template-columns: 540px;
+    row-gap: 0;
+    padding-bottom: clamp(18px, 3svh, 32px);
+    pointer-events: none;
+  }
+  .nh-panel > * {
+    pointer-events: auto;
+  }
+  .nh-suite {
+    grid-row: 2;
+    grid-column: 1;
+    margin-left: 224px;
+  }
+  .nh-panel .nh-btn {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+    margin-top: 0;
+  }
+  .nh-small {
+    margin-top: 12px;
+  }
+  .nh-fine {
+    grid-column: auto;
+    position: absolute;
+    right: calc(40px - max(0px, (100vw - 80rem) / 2));
+    bottom: clamp(18px, 3svh, 32px);
+  }
+}
+
+/* Closest to reach next. */
+.nh-next {
+  padding-block: 76px;
+  background: var(--soft);
+}
+.nh-next h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(38px, 4.4vw, 60px);
+  font-weight: 300;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.nh-next p {
+  max-width: 28rem;
+  margin: 18px 0 28px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--quiet);
+}
+.nh-next ol {
+  margin-top: 44px;
+}
+.nh-next li + li {
+  border-top: 1px solid var(--line-strong);
+}
+.nh-next li a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 20px;
+  padding: 20px 0;
+}
+.nh-next li strong {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nh-next li span {
+  grid-row: 2;
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--quiet);
+}
+.nh-next li em {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  max-width: 11.5rem;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: right;
+  text-wrap: balance;
+}
+.nh-next li small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+@media (min-width: 1024px) {
+  .nh-next {
+    padding-block: 112px;
+  }
+  .nh-next .nk-shell {
+    display: grid;
+    grid-template-columns: 1fr 1.7fr;
+    gap: 80px;
+  }
+  .nh-next ol {
+    margin-top: -12px;
+  }
+  .nh-next li a {
+    grid-template-columns: 1.2fr 1fr 1.2fr;
+    padding: 26px 0;
+  }
+  .nh-next li span {
+    grid-row: 1;
+    grid-column: 2;
+    font-size: 16px;
+  }
+  .nh-next li em {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: baseline;
+    max-width: none;
+  }
+}
+@media (hover: hover) {
+  .nh-next li a:hover strong {
+    translate: 10px 0;
+  }
+}
+
+/* Homes, as lines in a ledger. */
+.nk-city {
+  position: relative;
+  white-space: nowrap;
+  background: linear-gradient(#ba9160, #ba9160) 0 96% / 100% 2px no-repeat;
+}
+.nk-city select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  font-size: 16px;
+  opacity: 0;
+  cursor: pointer;
+}
+.nk-city:focus-within {
+  outline: 2px solid #ba9160;
+  outline-offset: 4px;
+}
+.nk-homes {
+  transition: opacity 0.3s;
+  margin-top: 44px;
+  border-top: 1px solid var(--line-strong);
+}
+.nk-homes[data-waiting] {
+  opacity: 0.45;
+}
+.nk-homes li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 20px;
+  min-height: 94px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+.nk-homes strong {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nk-homes li > span {
+  grid-row: 2;
+  font-size: 15px;
+  color: var(--quiet);
+}
+.nk-homes em {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-style: normal;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+}
+.nk-homes small {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0;
+  color: var(--quiet);
+}
+@media (max-width: 639px) {
+  .nk-homes small {
+    display: block;
+    text-align: right;
+  }
+}
+@media (min-width: 1024px) {
+  .nk-homes li {
+    grid-template-columns: 1.3fr 1.2fr 15rem;
+    align-items: center;
+  }
+  .nk-homes li > span,
+  .nk-homes em {
+    grid-row: 1;
+  }
+  .nk-homes li > span {
+    grid-column: 2;
+    font-size: 16px;
+  }
+  .nk-homes em {
+    grid-column: 3;
+    text-align: right;
+    font-size: 38px;
+  }
+}
+
+/* Four ways in. */
+.nk-paths {
+  display: grid;
+  gap: 44px 24px;
+  margin-top: 48px;
+}
+.nk-paths a {
+  display: flex;
+  flex-direction: column;
+}
+.nk-photo {
+  overflow: hidden;
+}
+.nk-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nk-paths a:hover img {
+    transform: scale(1.045);
+  }
+}
+@media (min-width: 640px) {
+  .nk-paths {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1024px) {
+  .nk-paths {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .nk-photo img {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+/* The rest of the toolbox, and the questions: a line each. */
+.nk-lines li {
+  border-top: 1px solid var(--color-hairline);
+}
+.nk-lines li:first-child,
+.nk-faq details:first-child {
+  border-top-color: var(--line-strong);
+}
+.nk-lines a {
+  display: grid;
+  gap: 6px 40px;
+  padding: 24px 0;
+}
+.nk-lines strong,
+.nk-faq summary {
+  font-family: var(--font-serif);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.nk-lines strong {
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 0.25s;
+}
+.nk-lines a:hover strong {
+  text-decoration-color: #ba9160;
+}
+.nk-lines span,
+.nk-faq p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--quiet);
+}
+@media (min-width: 768px) {
+  .nk-lines a {
+    grid-template-columns: 1fr 1.3fr;
+    align-items: baseline;
+  }
+}
+.nk-faq details {
+  border-top: 1px solid var(--color-hairline);
+}
+.nk-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.nk-faq summary::-webkit-details-marker {
+  display: none;
+}
+.nk-faq p {
+  max-width: 38rem;
+  padding-bottom: 28px;
+}
+
+/* Calculators. */
+.nk-tabs {
+  display: flex;
+  gap: 28px;
+  margin-top: 40px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nk-tabs button {
+  flex: none;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--quiet);
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat;
+  transition:
+    background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.2s;
+}
+.nk-tabs button[aria-selected='true'] {
+  color: var(--color-zinc-900);
+  background-size: 100% 2px;
+}
+.nk-home .field {
+  padding-inline: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+.nk-home select.field {
+  font-size: 17px;
+  padding-block: 8px;
+}
+.nk-home label[for='calc-city'] {
+  font-size: 14px;
+}
+.nk-home .field:focus,
+.nk-home .field:focus-within {
+  border-color: var(--accent);
+}
+
+/* Plans: Free on the page, Plus in espresso. */
+.nk-plans {
+  display: grid;
+  margin-top: 52px;
+}
+.nk-plans > div {
+  display: flex;
+  flex-direction: column;
+  padding: 36px 0 44px;
+  border-top: 1px solid var(--line-strong);
+}
+.nk-plans > [data-plan='Plus'] {
+  margin-inline: -24px;
+  padding: 44px 24px 48px;
+  color: #f6f0e4;
+  background: #2e1c11;
+  border: 0;
+}
+.nk-plans h3 {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 600;
+}
+.nk-price {
+  margin: 16px 0 14px -0.05em;
+  font-variant-numeric: proportional-nums;
+  font-family: var(--font-serif);
+  font-size: 84px;
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.nk-price span {
+  margin-left: 2px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.nk-plans ul {
+  display: grid;
+  gap: 14px;
+  margin: 28px 0 40px;
+}
+.nk-plans li {
+  position: relative;
+  padding-left: 26px;
+  line-height: 1.5;
+}
+.nk-plans li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  background: #ba9160;
+  transform: rotate(45deg);
+}
+.nk-plans .nh-btn {
+  margin-top: auto;
+}
+.nk-plans [data-plan='Plus'] .nh-btn {
+  color: #2e1c11;
+  background: #f6f0e4;
+}
+.nk-plans [data-plan='Plus'] .nh-btn:hover {
+  background: #fff;
+}
+@media (min-width: 900px) {
+  .nk-plans {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .nk-plans > div {
+    align-items: flex-start;
+    padding: 52px 56px 56px 0;
+  }
+  .nk-plans > [data-plan='Plus'] {
+    margin: 0;
+    padding: 52px 64px 56px;
+  }
+  .nk-price {
+    font-size: 108px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hw-marquee {
+  .mp-city i,
+  .mp-city b,
+  .nh-rail > span i,
+  .nh-suite > i,
+  .nh-suite > i::after,
+  .nh-btn,
+  .nk-line::-webkit-slider-thumb {
+    transition: none;
+  }
+  .mp-city[data-reach]::after,
+  .mp-note,
+  .nk-menu {
     animation: none;
   }
 }
@@ -146,7 +1296,7 @@ html.dark {
   --hud-glow: transparent;
   --hud-glow-strong: transparent;
   --hud-sheen: transparent;
-  --font-hud: 'DM Sans Variable', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-hud: 'Montserrat Variable', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 }
 :where(.hud) :where(.caption) {
   font-family: var(--font-sans);

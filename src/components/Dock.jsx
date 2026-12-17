@@ -4,9 +4,12 @@ import { Pencil } from 'lucide-react';
 import { Button } from './ui.jsx';
 
 const tabClass = (current) =>
-  `flex min-h-12 items-center justify-center px-1 text-[13px] transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-500 ${
-    current ? 'font-semibold text-(--accent) shadow-[inset_0_2px_0_var(--accent)]' : 'font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'
+  `relative flex min-h-12 items-center justify-center px-1 text-[13px] transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-500 ${
+    current ? 'font-semibold text-(--accent)' : 'font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'
   }`;
+
+/** The line over the open tab; it slides to the next one. */
+const DockLine = () => <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-(--accent)" style={{ viewTransitionName: 'dock-line' }} />;
 
 /**
  * Phones and tablets: the tabs along the bottom, with More holding the views
@@ -47,7 +50,7 @@ export default function Dock({ views, view, onView, result, onEdit }) {
   }, [open]);
 
   return (
-    <div ref={root} className="fixed inset-x-0 bottom-0 z-40 bg-(--panel) lg:hidden print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <div ref={root} className="vt-dock fixed inset-x-0 bottom-0 z-40 bg-(--panel) lg:hidden print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       {result && (
         <section aria-label="This deal at a glance" className="gutter flex items-center justify-between gap-3 border-t border-hairline py-2.5">
           {result.a && <GradeBadge a={result.a} size="sm" />}
@@ -66,13 +69,15 @@ export default function Dock({ views, view, onView, result, onEdit }) {
       <nav aria-label="Views" className="grid border-t border-hairline" style={{ gridTemplateColumns: `repeat(${basic.length + (extra.length ? 1 : 0)}, minmax(0, 1fr))` }}>
         {basic.map((v) => (
           <button key={v.value} type="button" aria-current={v.value === view ? 'page' : undefined} onClick={() => onView(v.value)} className={tabClass(v.value === view)}>
-            {v.label}
+            {v.short ?? v.label}
+            {v.value === view && <DockLine />}
           </button>
         ))}
         {extra.length > 0 && (
         <div ref={more} className="relative grid">
           <button type="button" aria-haspopup="menu" aria-expanded={open} aria-current={inMore ? 'page' : undefined} onClick={() => setOpen((o) => !o)} className={tabClass(inMore)}>
             More
+            {inMore && <DockLine />}
           </button>
           {open && (
             <div role="menu" aria-label="More views" className="popover pop absolute right-2 bottom-full mb-2 w-72 rounded-md p-1">

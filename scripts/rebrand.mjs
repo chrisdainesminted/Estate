@@ -28,6 +28,7 @@
 import { cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const args = Object.fromEntries(
   process.argv
@@ -43,7 +44,7 @@ const args = Object.fromEntries(
 const SLUG = args.slug ?? String(args.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const HOST = args.host;
 const OLD_HOST = 'bedrock.signia83.workers.dev';
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const brandDir = join(root, 'brands', SLUG);
 const brand = existsSync(join(brandDir, 'brand.json')) ? JSON.parse(readFileSync(join(brandDir, 'brand.json'), 'utf8')) : {};
 const NAME = brand.name || args.name;
