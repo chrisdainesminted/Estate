@@ -22,6 +22,17 @@
       { "name": "ACCOUNT", "class_name": "Account" }
     ]
   },
+  // A pull request gets its own link, with its own empty databases and none of the
+  // live site's keys: no payments, no emails, no daily jobs. Needs wrangler 4.135+.
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        { "name": "WORKSPACE", "class_name": "Workspace" },
+        { "name": "DIRECTORY", "class_name": "Directory" },
+        { "name": "ACCOUNT", "class_name": "Account" }
+      ]
+    }
+  },
   // Daily: charges landlords not yet billed this month, and emails listing alerts (worker/index.js).
   // Every four hours: MLS® listings from DDF®, once its keys are set (worker/ddf.js).
   "triggers": { "crons": ["17 14 * * *", "41 */4 * * *"] },
