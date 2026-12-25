@@ -2,20 +2,51 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { install } from "../install.mjs";
 import look from "../look/look.js";
+import skills from "../skills/Skills2010.plugin.js";
 
 const PLUGINS = "client/runelite/client/plugins/index.ts";
+const SKILL = "server/src/main/typescript/elvarg/game/model/Skill.ts";
+/** The TSPS code the installer changes, cut down to the lines it looks for. */
+const CODE = {
+  [PLUGINS]: "export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [\n    ConfigPlugin,\n];\n",
+  [SKILL]: `export class Skill {
+    public static HUNTER = new Skill(8267, 18829, 21);
+    // No legacy level-up chatbox or skills tab button; client stat 23 as in OSRS.
+    public static SAILING = new Skill(-1, -1, 23);
+    private static readonly VALUES: Skill[] = [
+        Skill.HUNTER,
+        Skill.SAILING,
+    ];
+    private static readonly NAMES: readonly string[] = [
+        "Hunter",
+        "Sailing",
+    ];
+}
+`,
+  "server/plugins/quests/Quests.plugin.js": "    for (const quest of QUESTS) {\n      require(`./quests/${quest}.Quest`)(questApi);\n    }\n",
+  "server/src/main/typescript/elvarg/net/packet/PacketSender.ts": `    this.player.getSession().sendClientPacket(encodeSkillsSnapshot(
+      Skill.values().map((skill) => this.skillView(skill)),
+      manager.getTotalLevel(),
+      manager.getCombatLevel()
+    ));
+    return this;
+`,
+  "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
+};
 
 function fakeTsps(t) {
   const dir = mkdtempSync(join(tmpdir(), "tsps-"));
   t.after(() => rmSync(dir, { recursive: true }));
   mkdirSync(join(dir, "client/public"), { recursive: true });
   mkdirSync(join(dir, "server/data/definitions"), { recursive: true });
-  mkdirSync(join(dir, "client/runelite/client/plugins"), { recursive: true });
-  writeFileSync(join(dir, PLUGINS), "export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [\n    ConfigPlugin,\n];\n");
+  for (const [file, code] of Object.entries(CODE)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), code);
+  }
   writeFileSync(join(dir, "client/public/index.html"), "<html><head></head><body></body></html>");
   return dir;
 }
@@ -24,12 +55,12 @@ const read = (dir, file) => readFileSync(join(dir, file), "utf8");
 test("puts the settings and look in place, and running it twice changes nothing", (t) => {
   const dir = fakeTsps(t);
   install(dir);
-  const files = ["client/public/index.html", "client/public/look.js", "server/data/definitions/world.local.json", ".env", PLUGINS];
+  const files = ["client/public/index.html", "client/public/look.js", "server/data/definitions/world.local.json", ".env", ...Object.keys(CODE)];
   const first = files.map((file) => read(dir, file));
   assert.equal(first[0].split("look.js").length, 2);
   assert.equal(JSON.parse(first[2]).plugins.TutorialIsland, false);
-  assert.match(first[4], /^import \{ Frame2010Plugin \}/);
-  assert.match(first[4], /= \[\n    Frame2010Plugin,\n    ConfigPlugin,\n\];/);
+  assert.match(first[4], /^import \{ Skills2010Plugin \}.*\nimport \{ Frame2010Plugin \}/);
+  assert.match(first[4], /= \[\n    Skills2010Plugin,\n    Frame2010Plugin,\n    ConfigPlugin,\n\];/);
   assert.match(read(dir, "client/game/plugins/frame2010/Frame2010Plugin.ts"), /class Frame2010Plugin/);
   assert.match(read(dir, "server/plugins/imported/Frame2010.plugin.js"), /name: "Frame2010"/);
   assert.match(first[3], /^HOST=127\.0\.0\.1$/m);
@@ -47,7 +78,7 @@ test("keeps other settings already made on the computer", (t) => {
   const merged = JSON.parse(read(dir, world));
   assert.equal(merged.name, "My world");
   assert.equal(merged.gameframe, "modern-fixed");
-  assert.deepEqual(merged.plugins, { Other: false, TutorialIsland: false });
+  assert.deepEqual(merged.plugins, { Other: false, TutorialIsland: false, Sailing: false });
   assert.equal(read(dir, ".env"), "PORT=4000\n");
 });
 
@@ -78,4 +109,38 @@ test("the look never overrides a player's own choice", () => {
   assert.equal(saved.get("rl.config.pluginHub.hdplugin"), "false");
   assert.equal(saved.get("rl.config.hd.seasonalTheme"), "SUMMER");
   assert.equal(JSON.parse(saved.get("osrs.sidebar.v1")).collapsed, true);
+});
+
+test("Summoning and Dungeoneering join the skills and Sailing leaves", (t) => {
+  const dir = fakeTsps(t);
+  install(dir);
+  const skill = read(dir, SKILL);
+  const list = (name) => skill.split(`readonly ${name}`)[1].split("= [")[1].split("]")[0].match(/[\w.]+/g);
+  assert.deepEqual(list("VALUES"), ["Skill.HUNTER", "Skill.SUMMONING", "Skill.DUNGEONEERING"]);
+  // Names are found by the order the skills are made in, so both orders must match.
+  assert.deepEqual([...skill.matchAll(/static (\w+) = new Skill/g)].map(([, name]) => name.toLowerCase()), list("NAMES").map((name) => name.toLowerCase()));
+  assert.deepEqual(read(dir, "server/plugins/quests/Quests.plugin.js").match(/continue|Pandemonium/g), ["Pandemonium", "continue"]);
+});
+
+test("the game's tables get our skills in Sailing's place", () => {
+  const order = Array.from({ length: 24 }, (_, i) => [i + 1, i]);
+  const ours = skills.changed(681, order);
+  assert.deepEqual(ours.slice(-3), [[23, 22], [24, skills.SUMMONING], [25, skills.DUNGEONEERING]]);
+  assert.deepEqual(skills.changed(681, ours), ours);
+  assert.equal(skills.changed(680, [[22, "Construction"], [23, "Sailing"]]).some(([, name]) => name === "Sailing"), false);
+});
+
+test("Sailing can't be trained and always reads level 1", () => {
+  const Skill = { SAILING: {}, HUNTER: {} };
+  class SkillManager {}
+  const names = ["getCurrentLevel", "getMaxLevel", "getRestingLevel", "getExperience", "canGainExperience", "isBoosted", "addExperience", "addExperiences",
+    "updateSkill", "setLevel", "setMaxLevelCap", "setCurrentLevel", "setCurrentLevels", "setCurrentLevelCombat", "setMaxLevel", "setMaxLevels",
+    "setExperience", "setExperiences", "increaseCurrentLevel", "increaseCurrentLevelMax", "decreaseCurrentLevel", "decreaseLevelMax"];
+  for (const name of names) SkillManager.prototype[name] = (skill, ...rest) => [name, ...rest];
+  skills.forgetSailing({ Skill, SkillManager });
+  const manager = new SkillManager();
+  assert.equal(manager.getMaxLevel(Skill.SAILING), 1);
+  assert.equal(manager.getExperience(Skill.SAILING), 0);
+  assert.equal(manager.addExperience(Skill.SAILING, 50), manager);
+  assert.deepEqual(manager.addExperience(Skill.HUNTER, 50), ["addExperience", 50]);
 });

@@ -22,8 +22,9 @@ is listed below it.
 | Bosses | 53 listed, 195 of 212 parts marked done |
 | The Gauntlet | Marked done |
 | Chambers of Xeric, Theatre of Blood, Tombs of Amascut | Setup and rooms marked done; bosses and loot marked in progress |
-| Summoning | No |
-| Dungeoneering | No |
+| Summoning | No. Ours, in `skills/`: the skill is in, familiars are not yet |
+| Dungeoneering | No. Ours, in `skills/`: the skill is in, dungeons are not yet |
+| No Sailing | It has Sailing. `install.mjs` takes it out |
 | The look | Partly: it has an HD add-on, off until `install.mjs` sets it up. Its frames are the 2005 one and today's; the 2010 one is ours, in `frame/` |
 
 Seen working, on Linux with a test character: logging in, the character creator,
@@ -68,6 +69,7 @@ Run it again whenever this folder or TSPS is updated. It:
   takes a few seconds and only happens once;
 - opens each player in that frame the first time they log in;
 - turns Tutorial Island off;
+- puts Summoning and Dungeoneering among the skills and takes Sailing out;
 - sets each new player's graphics to the look below, leaving alone anything a
   player has already chosen;
 - lets only this computer connect, unless TSPS already has an `.env` file.
@@ -93,6 +95,9 @@ scrollbars and window borders are the 2010 ones too.
 - The account tab had no 2010 picture, so it keeps today's. The fourth orb is special
   attack; in 2010 it was Summoning, and it can be again once we have that skill.
 
+**The skills panel** is 2010's too: Summoning after Hunter, then Dungeoneering and the
+total level in a ninth row.
+
 **The world** gets its look from `look/look.js`, which holds the graphics settings.
 The old plain coloured ground and models stay, and HD adds shadows, lighting, smooth
 edges and a longer view on top. It is always a clear summer day; left alone, HD turns
@@ -107,6 +112,16 @@ the world to snow every winter.
   the game for an arrow that shows it, or press Ctrl+F11.
 - The login screen is already the old stone archway with the two fires.
 
+## The skills
+
+`skills/` puts Summoning and Dungeoneering in as real skills: levels, experience,
+saving, the level-up box and total level all work as they do for the others. Neither has
+a skill guide yet, and experience lamps don't offer them yet.
+
+Sailing is out: the skill, its boats and ports, and the seven quests that need a boat
+(Pandemonium, Prying Times, Current Affairs, Troubled Tortugans, The Red Reef, Crab
+Quest and Fallen From Grace). Lamps still show its picture, and a few drinks still name it.
+
 Tests: `node --test "rsps/test/*.test.mjs"`
 
 ## Build order
@@ -116,11 +131,11 @@ Each step ends with something to play.
 1. **Get it running.** Done here; still to do on the PC it will be played on.
 2. **The look.** 2010 frame over the old plain world with HD light: done here,
    still to be seen on the PC.
-3. **Our world.** Home area, shops, teleports, XP and drop rates.
-4. **Summoning.** A new skill: pouches, familiars that follow and fight, special
-   moves. TSPS already lets add-ons create pets, items and models to build on.
-5. **Dungeoneering.** A new skill: random floors, keys, binding, bosses, rewards.
-   The biggest piece by far.
+3. **Dungeoneering.** Every floor and theme, its monsters and bosses, keys, binding,
+   tokens and rewards. The biggest piece by far.
+4. **Home and teleports.** Our home area, and a teleport window in the magic book for
+   bosses, skilling, training and the Wilderness.
+5. **Summoning.** Pouches, familiars that follow and fight, special moves.
 6. **Raids.** Play each one and fix what is still missing.
 
 Summoning and Dungeoneering were never in Old School, so most of their monsters

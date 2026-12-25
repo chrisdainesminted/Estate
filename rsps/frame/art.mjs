@@ -9,7 +9,7 @@ import { crc32, deflateSync, gunzipSync } from "node:zlib";
 /** RuneScape 2 as it was on 31 December 2010, revision 634. */
 const CACHE = "https://archive.openrs2.org/caches/runescape/1192/archives/8/groups/";
 /** Raise this when the recipe below changes, so installs make the file again. */
-export const VERSION = 2;
+export const VERSION = 3;
 
 // ---- reading ----
 
@@ -225,10 +225,46 @@ export function recipe(rs) {
   return out;
 }
 
-/** The numbers of every 2010 picture the recipe draws with. */
+/** A one pixel wide line, given by its two ends. */
+function line(base, x1, y1, x2, y2, colour) {
+  const steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+  for (let i = 0; i <= steps; i++) {
+    const x = Math.round(x1 + ((x2 - x1) * i) / steps);
+    const y = Math.round(y1 + ((y2 - y1) * i) / steps);
+    base.data.set([...colour, 255], (y * base.width + x) * 4);
+  }
+  return base;
+}
+
+/** The skills panel, with the two skills today's game does not have. Drawn in every frame. */
+export function skillsRecipe(rs) {
+  const cell = draw(image(60, 27), rs(3030));
+  const groove = [0x37, 0x32, 0x28];
+  line(line(cell, 30, 22, 50, 3, groove), 31, 22, 50, 4, groove);
+  return {
+    [-20111]: cell,
+    [-20112]: rs(222), // Summoning
+    [-20113]: rs(3028), // Dungeoneering
+    [-20114]: draw(image(55, 55), grow(rs(222), 2), 2, 2),
+    [-20115]: rs(3032),
+  };
+}
+
+/** The same picture, each pixel `n` by `n`. */
+function grow(source, n) {
+  const out = image(source.width * n, source.height * n);
+  for (let y = 0; y < out.height; y++)
+    for (let x = 0; x < out.width; x++) {
+      const from = (Math.floor(y / n) * source.width + Math.floor(x / n)) * 4;
+      source.data.copy(out.data, (y * out.width + x) * 4, from, from + 4);
+    }
+  return out;
+}
+
+/** The numbers of every 2010 picture the recipes draw with. */
 export function ingredients() {
   const ids = new Set();
-  recipe((id) => (ids.add(id), image(200, 271)));
+  for (const make of [recipe, skillsRecipe]) make((id) => (ids.add(id), image(200, 271)));
   return [...ids];
 }
 
@@ -260,8 +296,7 @@ export async function makeArt(tsps, { get = download, bzip2 = bzip2From(tsps) } 
   await Promise.all(Array.from({ length: 8 }, async () => {
     for (const id of next) sprites.set(id, decodeSprite(unpack(await get(id), bzip2)));
   }));
-  const pictures = recipe((id) => sprites.get(id));
-  const images = {};
-  for (const [id, picture] of Object.entries(pictures)) images[id] = "data:image/png;base64," + png(picture).toString("base64");
-  return { version: VERSION, images };
+  const made = (make) => Object.fromEntries(Object.entries(make((id) => sprites.get(id)))
+    .map(([id, picture]) => [id, "data:image/png;base64," + png(picture).toString("base64")]));
+  return { version: VERSION, images: made(recipe), skills: made(skillsRecipe) };
 }

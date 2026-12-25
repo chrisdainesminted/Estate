@@ -1,8 +1,11 @@
 {
   "clientProfile": {
-    "required": ["animation-smoothing"]
+    "required": [
+      "animation-smoothing"
+    ]
   },
   "plugins": {
-    "TutorialIsland": false
+    "TutorialIsland": false,
+    "Sailing": false
   }
 }

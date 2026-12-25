@@ -13,15 +13,58 @@ function copy(from, to) {
   copyFileSync(join(here, from), to);
 }
 
-/** Adds our frame to the client's own list of built-in plugins. */
-function addFrame(tsps) {
-  const list = join(tsps, "client/runelite/client/plugins/index.ts");
-  const code = readFileSync(list, "utf8");
-  if (code.includes("Frame2010Plugin")) return;
+/** Changes a TSPS file in place. Each edit is [text it has, text it gets]; one already made is left alone. */
+function edit(tsps, file, what, edits) {
+  const path = join(tsps, file);
+  const before = existsSync(path) ? readFileSync(path, "utf8") : "";
+  let code = before;
+  for (const [from, to] of edits) {
+    if (code.includes(to)) continue;
+    if (code.split(from).length !== 2) throw new Error(`TSPS has changed: ${file} is not as it was, so ${what} can't be added.`);
+    code = code.replace(from, () => to);
+  }
+  if (code !== before) writeFileSync(path, code);
+}
+
+/** Adds one of our plugins to the client's own list of built-in ones. */
+function addClientPlugin(tsps, name, folder, what) {
+  copy(`${folder}/${name}.ts`, join(tsps, `client/game/plugins/${folder}2010/${name}.ts`));
+  const file = "client/runelite/client/plugins/index.ts";
+  if (existsSync(join(tsps, file)) && readFileSync(join(tsps, file), "utf8").includes(`import { ${name} }`)) return;
   const start = "export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [";
-  if (!code.includes(start)) throw new Error("TSPS has changed: its plugin list is not where it was, so the 2010 frame can't be added.");
-  const line = 'import { Frame2010Plugin } from "../../../game/plugins/frame2010/Frame2010Plugin";\n';
-  writeFileSync(list, line + code.replace(start, `${start}\n    Frame2010Plugin,`));
+  edit(tsps, file, what, [[start, `${start}\n    ${name},`]]);
+  const path = join(tsps, file);
+  writeFileSync(path, `import { ${name} } from "../../../game/plugins/${folder}2010/${name}";\n` + readFileSync(path, "utf8"));
+}
+
+/** Quests that can't be done without a boat. */
+const SAILING_QUESTS = ["Pandemonium", "PryingTimes", "CurrentAffairs", "TroubledTortugans", "RedReef", "CrabQuest", "FallenFromGrace"];
+
+/**
+ * Summoning and Dungeoneering in the server's own list of skills. Sailing leaves it: nothing
+ * counts it any more, and it keeps a number only because other code still asks for its level.
+ */
+function addSkills(tsps) {
+  edit(tsps, "server/src/main/typescript/elvarg/game/model/Skill.ts", "the two skills", [
+    ["    // No legacy level-up chatbox or skills tab button; client stat 23 as in OSRS.\n    public static SAILING",
+      "    public static SUMMONING = new Skill(-1, -1, 24);\n    public static DUNGEONEERING = new Skill(-1, -1, 25);\n    // Not in VALUES: this world has no Sailing.\n    public static SAILING"],
+    ["        Skill.SAILING,\n    ];", "        Skill.SUMMONING,\n        Skill.DUNGEONEERING,\n    ];"],
+    ['        "Sailing",\n    ];', '        "Summoning",\n        "Dungeoneering",\n        "Sailing",\n    ];'],
+  ]);
+  edit(tsps, "server/plugins/quests/Quests.plugin.js", "the world without Sailing", [
+    ["      require(`./quests/${quest}.Quest`)(questApi);",
+      `      if (${JSON.stringify(SAILING_QUESTS)}.includes(quest)) continue;\n      require(\`./quests/\${quest}.Quest\`)(questApi);`],
+  ]);
+  // The message with every level has room for 25 skills, so ours follow in messages of their own.
+  edit(tsps, "server/src/main/typescript/elvarg/net/packet/PacketSender.ts", "the two skills", [
+    ["      Skill.values().map((skill) => this.skillView(skill)),\n      manager.getTotalLevel(),\n      manager.getCombatLevel()\n    ));\n",
+      "      Skill.values().slice(0, 24).map((skill) => this.skillView(skill)),\n      manager.getTotalLevel(),\n      manager.getCombatLevel()\n    ));\n    for (const skill of Skill.values().slice(24)) this.sendSkill(skill);\n"],
+  ]);
+  // The level-up box: which part of it holds each skill's icon, and the tune it plays.
+  edit(tsps, "server/plugins/interface/SkillLevelUp.plugin.js", "the two skills' level-ups", [
+    ["  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];", "  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 60, 61, 57];"],
+    ["Sailing: [831, 832],\n", "Sailing: [831, 832],\n  Summoning: [61, 62], Dungeoneering: [35, 36],\n"],
+  ]);
 }
 
 export function install(tsps) {
@@ -48,10 +91,14 @@ export function install(tsps) {
   }
   done.push("look");
 
-  copy("frame/Frame2010Plugin.ts", join(tsps, "client/game/plugins/frame2010/Frame2010Plugin.ts"));
   copy("frame/Frame2010.plugin.js", join(tsps, "server/plugins/imported/Frame2010.plugin.js"));
-  addFrame(tsps);
+  addClientPlugin(tsps, "Frame2010Plugin", "frame", "the 2010 frame");
   done.push("2010 frame");
+
+  addSkills(tsps);
+  copy("skills/Skills2010.plugin.js", join(tsps, "server/plugins/imported/Skills2010.plugin.js"));
+  addClientPlugin(tsps, "Skills2010Plugin", "skills", "the 2010 skills panel");
+  done.push("Summoning and Dungeoneering");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices
   // on the same network can connect.
