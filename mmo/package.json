@@ -1,0 +1,15 @@
+{
+  "name": "little-realm",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test test/zone.mjs",
+    "test:live": "node test/live.mjs",
+    "build:solo": "node scripts/solo.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.45.0"
+  }
+}

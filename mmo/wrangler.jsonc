@@ -1,0 +1,11 @@
+// The game's own Worker, separate from the Squarely site in the parent folder.
+{
+  "name": "little-realm",
+  "compatibility_date": "2025-10-01",
+  "main": "src/server.js",
+  "assets": { "directory": "./public", "run_worker_first": ["/ws"] },
+  "durable_objects": {
+    "bindings": [{ "name": "ZONE", "class_name": "ZoneServer" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ZoneServer"] }]
+}

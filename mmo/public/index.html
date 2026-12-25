@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Little Realm</title>
+<meta name="claude:search" content="A small top-down pixel-art fantasy town you can walk around in, the starting point of a browser MMORPG. Pick a name and a character, move with the keyboard or by dragging, and talk in the chat.">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--panel:#173b3a;--deep:#0e2828;--ink:#f3f7e9;--soft:#b9d0bf;--gold:#ffd15c;--edge:#2f6660}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#24523a;color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+h1,button,.place{font-family:"Pixelify Sans",ui-monospace,monospace}
+button,input{font-size:16px;min-height:44px;border-radius:6px;border:2px solid var(--edge);color:var(--ink);background:var(--deep)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+#join{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#0b1f1f70}
+#join form{width:min(380px,100%);background:var(--panel);border:4px solid var(--deep);border-radius:10px;padding:22px;display:grid;gap:14px;box-shadow:0 8px 0 #0006}
+h1{margin:0;font-size:44px;line-height:1.05}
+#join p{margin:0;color:var(--soft)}
+#join input{width:100%;padding:0 12px}
+#looks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#looks button{padding:4px 0;cursor:pointer}
+#looks button[aria-pressed=true]{border-color:var(--gold);background:#255350}
+#looks canvas{width:32px;height:40px;image-rendering:pixelated;display:block;margin:auto}
+.go{background:var(--gold);color:#2b2205;border-color:#a87a16;font-size:20px;font-weight:700;cursor:pointer}
+#problem{color:#ffb8a8!important;min-height:1.4em}
+.place{position:fixed;top:12px;left:12px;background:var(--panel);border:2px solid var(--deep);border-radius:6px;padding:6px 12px;font-size:18px}
+#talk{position:fixed;left:12px;bottom:12px;width:min(420px,calc(100% - 24px))}
+#log{margin:0 0 8px;padding:0;list-style:none;max-height:152px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+#log li{background:#0e2828c8;padding:3px 10px;overflow-wrap:anywhere;width:fit-content;max-width:100%;border-radius:4px;margin-top:2px}
+#log b{color:var(--gold)}#log .note{color:var(--soft)}
+#say{display:flex;gap:6px}#say input{flex:1;padding:0 12px}#say button{padding:0 16px;cursor:pointer}
+#status{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:var(--deep);padding:8px 16px;border-radius:6px;max-width:90%}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="The game world. Move with the arrow keys or W A S D, or by dragging."></canvas>
+<div id="hud" hidden>
+  <div class="place">Town square · <span id="count">1</span> here</div>
+  <div id="talk">
+    <ul id="log" aria-live="polite"></ul>
+    <form id="say"><input id="text" maxlength="160" autocomplete="off" aria-label="Chat message" placeholder="Say something"><button>Send</button></form>
+  </div>
+</div>
+<div id="status" role="status" hidden></div>
+<div id="join">
+  <form id="enter">
+    <h1>Little Realm</h1>
+    <p id="how">Move with the arrow keys or WASD, or drag anywhere on a phone. Press Enter to chat.</p>
+    <div id="looks" role="group" aria-label="Choose a character"></div>
+    <input id="name" maxlength="16" autocomplete="off" aria-label="Character name" placeholder="Character name">
+    <button class="go">Enter town</button>
+    <p id="problem" role="alert"></p>
+  </form>
+</div>
+<script type="module" src="./client.js"></script>
+</body>
+</html>
