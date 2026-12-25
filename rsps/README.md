@@ -12,8 +12,9 @@ here, put online or sold.
 
 We build on [TSPS](https://github.com/RSPSApp/tsps), the project that took over
 from Elvarg. Its code is open (BSD 2-Clause), it is actively maintained, and it is
-played in a web browser. Checked on 25 December 2026 at commit `c6eb235`, by
-reading its code and its own progress record, not by playing it:
+played in a web browser. Checked on 25 December 2026 at commit `c6eb235`. The
+table comes from its code and its own progress record; what we have seen working
+is listed below it.
 
 | Wanted | In TSPS already? |
 | --- | --- |
@@ -25,12 +26,18 @@ reading its code and its own progress record, not by playing it:
 | Dungeoneering | No |
 | The 317 / Simplicity look | No, it is made to look like today's Old School |
 
+Seen working, on Linux with a test character: logging in, the character creator,
+Lumbridge, spawning and wearing gear, General Graardor fighting back, the scythe
+landing three hits on him, and the Gauntlet up to its boss. The entrances to all
+three raids load; nobody has gone inside one yet. The bow and the fang spawn but
+have not been used in a fight.
+
 `src/combat` holds our own version of the three weapons, written before we found
 TSPS. TSPS has its own, so ours is not needed there.
 
 ## Running it on a PC
 
-From TSPS's own instructions, not yet tried by us:
+Tried on Linux, not yet on Windows:
 
 1. Install [Node.js](https://nodejs.org/en/download) 22.16 or later, and Git.
 2. In a terminal:
@@ -39,10 +46,16 @@ From TSPS's own instructions, not yet tried by us:
    git clone https://github.com/RSPSApp/tsps
    cd tsps
    npm run setup
-   yarn start
+   npm exec --yes --package @yarnpkg/cli-dist@4.12.0 -- yarn start
    ```
 
+   TSPS says `yarn start`, but a new PC has no `yarn` command. The long line does
+   the same without it.
+
 3. Open <http://localhost:3000>. The first start downloads the game files.
+
+To use our settings, copy `world/world.local.json` from this folder into
+`server/data/definitions/` in TSPS. So far it only turns Tutorial Island off.
 
 Don't add a `WEBRTC_WORLD_TOKEN`: that token is what lists a world publicly. The
 server also answers other devices on the same network unless `WEBSOCKET_BIND_HOST`
@@ -52,7 +65,7 @@ is set in `.env`.
 
 Each step ends with something to play.
 
-1. **Get it running.** Log in, walk around, fight something.
+1. **Get it running.** Done here; still to do on the PC it will be played on.
 2. **The look.** 317 interface, login screen and colours, with the detail kept.
 3. **Our world.** Home area, shops, teleports, XP and drop rates.
 4. **Summoning.** A new skill: pouches, familiars that follow and fight, special
