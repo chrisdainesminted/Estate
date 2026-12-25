@@ -6,5 +6,4 @@ rmSync(at('dist'), { recursive: true, force: true });
 cpSync(at('public'), at('dist'), { recursive: true });
 writeFileSync(at('dist/solo.js'), readFileSync(at('src/solo.js'), 'utf8').replace('../public/zone.js', './zone.js'));
 writeFileSync(at('dist/index.html'), readFileSync(at('public/index.html'), 'utf8')
-  .replace('<script type="module" src="./client.js">', '<script type="module">import "./solo.js"; import "./client.js";')
-  .replace('right thumb looks.', 'right thumb looks. This is a solo preview: the other villagers are computer-controlled.'));
+  .replace('<script type="module" src="./client.js">', '<script type="module">import "./solo.js"; import "./client.js";'));

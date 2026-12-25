@@ -9,11 +9,11 @@ export default {
     if (new URL(req.url).pathname !== '/ws') return env.ASSETS?.fetch(req) ?? new Response('Not found', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     // One object per zone. The town and dungeon will get names of their own.
-    return env.ZONE.getByName('forest').fetch(req);
+    return env.ZONE.getByName('floor').fetch(req);
   },
 };
 
-// One zone, live. It ticks only while someone is walking; the rest of the time
+// One zone, live. It ticks only while someone is moving; the rest of the time
 // Cloudflare can put it to sleep with the connections open, so each player's
 // state is also kept on their socket and read back on waking.
 export class ZoneServer extends DurableObject {
@@ -47,7 +47,7 @@ export class ZoneServer extends DurableObject {
       this.dropGone();
       const old = this.zone.players.has(id) ? null : this.zone.byKey(m.key);
       if (old) this.remove(this.socketOf(old.id), 4001);
-      const p = this.zone.join(id, m.name, m.look);
+      const p = this.zone.join(id, m.name);
       if (p.error) return this.send(ws, { t: 'error', text: p.error });
       if (old) Object.assign(p, { x: old.x, z: old.z, a: old.a });
       if (typeof m.key === 'string') p.key = m.key.slice(0, 64);
@@ -55,7 +55,7 @@ export class ZoneServer extends DurableObject {
       this.send(ws, { t: 'welcome', id, players: this.zone.everyone() });
       this.broadcast({ t: 'joined', p: this.zone.pub(id) }, ws);
     } else if (m.t === 'move') {
-      this.zone.move(id, m.dx, m.dz, m.run);
+      this.zone.move(id, m.dx, m.dz, m.sprint);
       if (this.zone.moving) this.startTicking();
     } else if (m.t === 'chat') {
       const text = this.zone.chat(id, m.text, Date.now());
