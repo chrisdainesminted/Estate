@@ -6,15 +6,18 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import { Reader, readTable, split, unpack } from "./store.mjs";
 
-const SITE = "https://archive.openrs2.org/caches/runescape/1192";
-const META = 255;
+const SITE = "https://archive.openrs2.org/caches/runescape";
+const NOW = 1192;
+/** The game of May 2013. It no longer locked its maps, and for a few squares nobody kept the key of 2010. */
+const LATER = 553;
+const META = 255, MAPS = 5;
 /** Requests at a time. The archive is run by volunteers. */
 const LANES = 12;
 
-export async function download(path) {
+export async function download(path, cache = NOW) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const answer = await fetch(`${SITE}/${path}`, { signal: AbortSignal.timeout(30_000) });
+      const answer = await fetch(`${SITE}/${cache}/${path}`, { signal: AbortSignal.timeout(30_000) });
       if (!answer.ok) throw new Error(`the archive answered ${answer.status}`);
       return Buffer.from(await answer.arrayBuffer());
     } catch (error) {
@@ -52,6 +55,7 @@ export class Archive2010 {
   #groups = new Map();
   #keys;
   #names;
+  #later;
 
   constructor(folder, { bzip2, get = download, log = () => {} } = {}) {
     mkdirSync(folder, { recursive: true });
@@ -59,10 +63,10 @@ export class Archive2010 {
   }
 
   /** Something from the archive, from this computer if it was fetched before. */
-  async #file(path, name) {
+  async #file(path, name, cache) {
     const file = join(this.folder, name);
     if (existsSync(file)) return readFileSync(file);
-    const data = await this.get(path);
+    const data = await this.get(path, cache);
     writeFileSync(`${file}.part`, data);
     renameSync(`${file}.part`, file); // never half a file, even if the PC is switched off
     return data;
@@ -104,14 +108,23 @@ export class Archive2010 {
 
   /** The ground and the objects of a map square, or null where there was none. */
   async map(x, y) {
-    if (!this.#names) this.#names = new Map([...(await this.table(5)).groups.values()].map((group) => [group.name, group.id]));
+    if (!this.#names) this.#names = new Map([...(await this.table(MAPS)).groups.values()].map((group) => [group.name, group.id]));
     if (!this.#keys) this.#keys = new Map(JSON.parse(await this.#file("keys.json", "keys.json")).map((entry) => [entry.name, entry.key]));
     const ground = this.#names.get(hash(`m${x}_${y}`));
     const objects = this.#names.get(hash(`l${x}_${y}`));
     const key = this.#keys.get(`l${x}_${y}`);
-    if (ground === undefined || objects === undefined || !key) return null;
-    const only = async (group, lock) => [...(await this.files(5, group, lock)).values()][0];
-    return { ground: await only(ground), objects: await only(objects, key) };
+    if (ground === undefined || objects === undefined) return null;
+    const only = async (group, lock) => [...(await this.files(MAPS, group, lock)).values()][0];
+    const placed = key ? await only(objects, key) : await this.#laterObjects(x, y);
+    return placed ? { ground: await only(ground), objects: placed } : null;
+  }
+
+  /** The objects of a square as they stood in 2013, when a square's files sat together under its own number. */
+  async #laterObjects(x, y) {
+    const read = async (index, group) => unpack(await this.#file(`archives/${index}/groups/${group}.dat`, `${LATER}_${index}_${group}.dat`, LATER), this.bzip2);
+    this.#later ??= readTable(await read(META, MAPS));
+    const group = x | (y << 7), entry = this.#later.groups.get(group);
+    return entry ? split(await read(MAPS, group), entry.files).get(0) : null;
   }
 
   mapGroups(x, y) {
@@ -233,7 +246,8 @@ export const readMonster = (data, id) => settings(data, (o, code, r) => {
   else if (code === 99) o.drawnFirst = true;
   else if (code === 100) o.ambient = r.s8();
   else if (code === 101) o.contrast = r.s8();
-  else if (code === 102 || code === 122 || code === 123 || code === 137 || code === 138 || code === 139 || code === 142) r.u16();
+  else if (code === 102) o.icon = r.u16();
+  else if (code === 122 || code === 123 || code === 137 || code === 138 || code === 139 || code === 142) r.u16();
   else if (code === 103) o.turn = r.u16();
   else if (code === 106 || code === 118) { r.u16(); r.u16(); if (code === 118) r.u16(); for (let i = r.u8(); i >= 0; i--) r.u16(); }
   else if (code === 107) o.untouchable = true;

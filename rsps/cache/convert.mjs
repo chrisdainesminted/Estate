@@ -63,6 +63,10 @@ export function writeObject(o, shapes, ids) {
   return w.u8(0).done();
 }
 
+/** Icons over a head: Old School keeps them in one set of pictures, and has the same pairs elsewhere in it. */
+const ICONS = 440;
+const ICON = { 0: 0, 1: 1, 2: 2, 6: 6, 22: 7, 23: 8, 24: 9 };
+
 export function writeMonster(o, stance, ids) {
   const w = new Writer();
   if (o.models?.length) { w.u8(61, o.models.length); w.s32(...o.models.map(ids.model)); }
@@ -80,6 +84,7 @@ export function writeMonster(o, stance, ids) {
   if (o.drawnFirst) w.u8(99);
   if (o.ambient) w.u8(100, o.ambient);
   if (o.contrast) w.u8(101, o.contrast);
+  if (o.icon in ICON) w.u8(102, 1).u16(ICONS).u8(ICON[o.icon] + 1);
   if (o.turn !== undefined) w.u8(103).u16(o.turn);
   if (o.untouchable) w.u8(107);
   return w.u8(0).done();

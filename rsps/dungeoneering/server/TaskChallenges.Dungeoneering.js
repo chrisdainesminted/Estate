@@ -2,7 +2,7 @@
 const Common = require("./Common.Dungeoneering");
 const Things = require("./Things.Dungeoneering");
 const Work = require("./Work.Dungeoneering");
-const { Challenge, walk, FLOORING } = require("./Challenge.Dungeoneering");
+const { Challenge, FLOORING } = require("./Challenge.Dungeoneering");
 const { turnTile, STEP } = require("./Rooms.Dungeoneering");
 
 const SMITHING = 898, TAKING = 832, REPAIRING = 14566, REACHING = 833;
@@ -88,7 +88,7 @@ class Poltergeist extends Challenge {
     if (this.lit >= 4) return;
     const corners = [[5, 5], [5, 10], [10, 10], [10, 5]], to = this.tile(...corners[this.corner]), at = this.ghost.getLocation();
     if (at.equals(to)) { this.corner = (this.corner + 1) % 4; return; }
-    walk(this.ghost, Math.sign(to.getX() - at.getX()), Math.sign(to.getY() - at.getY()));
+    Common.walk(this.ghost, Math.sign(to.getX() - at.getX()), Math.sign(to.getY() - at.getY()));
   }
   click(player, id, object, option) {
     const here = (row) => row[this.theme] === id;
@@ -347,7 +347,7 @@ class ToxinMaze extends Challenge {
     this.clock--;
     if ([60, 40, 20].includes(this.clock)) this.tell(`The ticking goes on. You have about ${Math.round(this.clock * 0.6)} seconds left.`);
     if (this.clock === 0) this.tell("A toxin starts to fill the room...");
-    if (this.clock <= 0 && this.clock % TOXIN_EVERY === 0) for (const player of this.players) { Common.message(player, "The air hurts your lungs."); Common.hurt(player, Math.ceil(player.getMaxHitpoints() * 0.1)); }
+    if (this.clock <= 0 && this.clock % TOXIN_EVERY === 0) for (const player of this.players) { Common.message(player, "The air hurts your lungs."); Common.hurt(player, Math.ceil(Common.fullHealth(player) * 0.1)); }
   }
 }
 

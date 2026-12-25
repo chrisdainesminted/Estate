@@ -65,6 +65,15 @@ function shoot(attacker, target, { style, flies, lands, height = 28, end = 16, d
   return new PendingHit(attacker, target, styleOf(style), Projectile.ticksToLand(arrives));
 }
 
+/** Throws something from somebody or somewhere at a tile. Answers how many ticks it takes to get there. */
+function throwAt(attacker, tile, { flies, area, height = 40, end = 0, delay = 35, pace = 5 }) {
+  const { Projectile } = core;
+  const from = attacker.getLocation ? Projectile.centreOf(attacker) : attacker;
+  const arrives = delay + pace * Math.max(1, gap(from, 1, tile, 1)) + 10;
+  new Projectile(from, tile, null, Things.gfx(flies), delay, arrives, height, end, area).sendProjectile();
+  return Projectile.ticksToLand(arrives);
+}
+
 /** The game asks an attack for its style through an object; these stand for a plain one of each. */
 const styles = {};
 function styleOf(style) {
@@ -75,6 +84,19 @@ function styleOf(style) {
 }
 const strike = (attacker, target, delay = 0) => new core.PendingHit(attacker, target, styleOf("melee"), delay);
 
+/** Sends somebody a few tiles in one direction. */
+function walk(mobile, dx, dy, steps = 1) {
+  const queue = mobile.getMovementQueue();
+  queue.setBlockMovement(false);
+  queue.reset();
+  for (let step = 1; step <= steps; step++) queue.walkStep(dx * step, dy * step);
+}
+/** Which option of a creature was clicked. */
+const optionOf = (event) => core.CacheDefinitions.getNpc(event.npcId)?.getActions?.()?.[event.clickType - 1] ?? null;
+
+/** A player's health when nothing has hurt them. */
+const fullHealth = (player) => level(player, "HITPOINTS");
+
 /** Damage that no roll decides. */
 function hurt(mobile, amount) {
   if (amount > 0 && mobile.getHitpoints() > 0) mobile.getCombat().getHitQueue().addPendingDamage([new core.HitDamage(Math.min(amount, mobile.getHitpoints()), core.HitMask.RED)]);
@@ -84,7 +106,7 @@ const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 module.exports = {
   init, below, between, chance, oneIn, pick, later, everyTick, skill, level, levelNow, xp, animate, show, showAt, message, newItem,
-  gap, gapBetween, sizeOf, shoot, strike, styleOf, hurt, capital,
+  gap, gapBetween, sizeOf, shoot, throwAt, strike, styleOf, hurt, fullHealth, capital, walk, optionOf,
   get api() { return api; },
   get core() { return core; },
 };

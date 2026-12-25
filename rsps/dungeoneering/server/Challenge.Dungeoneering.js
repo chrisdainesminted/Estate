@@ -10,14 +10,6 @@ const LOCKED = "The door is locked. You can't see any obvious keyhole or mechani
 const PAID_GOES = 4;
 const busy = new WeakSet();
 
-/** Sends somebody a few tiles in one direction. */
-function walk(mobile, dx, dy, steps = 1) {
-  const queue = mobile.getMovementQueue();
-  queue.setBlockMovement(false);
-  queue.reset();
-  for (let step = 1; step <= steps; step++) queue.walkStep(dx * step, dy * step);
-}
-
 class Challenge {
   constructor(floor, room) {
     Object.assign(this, { floor, room, theme: floor.theme, solved: false, levels: {}, goes: {} });
@@ -35,12 +27,7 @@ class Challenge {
   /** Where something is in the unturned room. */
   spot(location, size = 1) { return this.floor.inRoom(this.room, location, size, size); }
   objectAt(x, y, type = SCENERY, size = 1) { return this.floor.objectAt(this.tile(x, y, size), type); }
-  /** Everything of a kind that the room came with. */
-  find(id, type = SCENERY) {
-    const wanted = Things.object(id), { area } = this.floor, found = [];
-    for (const x of [0, 1]) for (const y of [0, 1]) found.push(...area.getChunkObjects(0, this.room.x * 2 + x, this.room.y * 2 + y).filter((object) => object.getId() === wanted && object.getType() === type));
-    return found;
-  }
+  find(id, type = SCENERY) { return this.floor.find(this.room, id, type); }
   put(id, x, y, face = 0, type = SCENERY) {
     const definition = Common.core.CacheDefinitions.getObject(Things.object(id));
     return this.floor.place(this.room, id, x, y, face, { width: definition?.sizeX ?? 1, height: definition?.sizeY ?? 1, type });
@@ -88,7 +75,7 @@ class Challenge {
   }
   busy(player) { return busy.has(player); }
   /** Costs a share of a player's health, never the last of it. */
-  sting(player, share) { Common.hurt(player, Math.min(player.getHitpoints() - 1, Math.ceil(player.getMaxHitpoints() * share))); }
+  sting(player, share) { Common.hurt(player, Math.min(player.getHitpoints() - 1, Math.ceil(Common.fullHealth(player) * share))); }
   tell(text) { for (const player of this.players) Common.message(player, text); }
   say(player, npc, text) {
     const { DialogueChainBuilder, NpcDialogue, EndDialogue } = Common.core;
@@ -109,8 +96,8 @@ class Challenge {
     if (this.players.some((other) => other !== player && other.getLocation().equals(pull ? walksTo : to))) return Common.message(player, "Somebody is in the way.");
     npc.dungeonMoving = true;
     busy.add(player);
-    walk(npc, dx, dy);
-    walk(player, dx, dy);
+    Common.walk(npc, dx, dy);
+    Common.walk(player, dx, dy);
     Common.later(2, () => { busy.delete(player); npc.dungeonMoving = false; if (!this.floor.ended) this.moved?.(npc); });
   }
 
@@ -122,15 +109,12 @@ class Challenge {
   }
 }
 
-/** Which option of a creature was clicked. */
-const optionOf = (event) => Common.core.CacheDefinitions.getNpc(event.npcId)?.getActions?.()?.[event.clickType - 1] ?? null;
-
 /** Ties a room to its challenge. */
 function hold(floor, room, Kind) {
   const challenge = room.challenge = new Kind(floor, room);
   Object.defineProperty(room, "lockedText", { get: () => challenge.lockedText, configurable: true });
   room.click = (player, id, object, option) => challenge.click?.(player, id, object, option) ?? false;
-  room.clickNpc = (player, id, npc, event) => challenge.clickNpc?.(player, id, npc, optionOf(event)) ?? false;
+  room.clickNpc = (player, id, npc, event) => challenge.clickNpc?.(player, id, npc, Common.optionOf(event)) ?? false;
   room.useItem = (player, item, id, object) => challenge.useItem?.(player, item, id, object) ?? false;
   room.useItemOnNpc = (player, item, npc) => challenge.useItemOnNpc?.(player, item, npc) ?? false;
   room.useItems = (player, item, other) => challenge.useItems?.(player, item, other) ?? false;
@@ -138,4 +122,4 @@ function hold(floor, room, Kind) {
   challenge.arrive();
 }
 
-module.exports = { Challenge, hold, walk, STEP, SCENERY, FLOORING };
+module.exports = { Challenge, hold, STEP, SCENERY, FLOORING };

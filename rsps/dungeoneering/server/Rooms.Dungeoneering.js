@@ -84,7 +84,7 @@ const BOSS_ROOMS = {
     lexicus: [20, 26, 658, 8, 7], sagittare: [23, 24, 658, 6, 6], nightGazer: [26, 24, 656, 6, 6],
   },
   [OCCULT]: {
-    trio: [36, 24, 672, 7, 8], runebound: [36, 26, 674, 6, 8], gravecreeper: [36, 28, 672, 5, 5],
+    trio: [36, 24, 672, 5, 6], runebound: [36, 26, 674, 6, 8], gravecreeper: [36, 28, 672, 5, 5],
     necrolord: [39, 30, 672, 7, 10], fleshSpoiler: [42, 24, 674, 8, 7], thunderous: [45, 26, 672, 5, 5],
   },
   [WARPED]: {

@@ -2,7 +2,7 @@
 const Common = require("./Common.Dungeoneering");
 const Things = require("./Things.Dungeoneering");
 const Work = require("./Work.Dungeoneering");
-const { Challenge, walk, FLOORING } = require("./Challenge.Dungeoneering");
+const { Challenge, FLOORING } = require("./Challenge.Dungeoneering");
 
 const around = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -184,7 +184,7 @@ class SlidingTiles extends Challenge {
       if (this.pieces[place] !== npc) return;
       if (place !== this.way.at(-1)) { Common.message(player, "You try with all your mind, but the tile doesn't want to go there."); return this.sting(player, 0.2); }
       const [x, y] = PLACES[this.gap], to = this.tile(x, y, 2), at = npc.getLocation();
-      walk(npc, Math.sign(to.getX() - at.getX()), Math.sign(to.getY() - at.getY()), 2);
+      Common.walk(npc, Math.sign(to.getX() - at.getX()), Math.sign(to.getY() - at.getY()), 2);
       this.pieces[this.gap] = npc;
       this.pieces[place] = null;
       this.gap = this.way.pop();
@@ -314,7 +314,7 @@ class FishingFerret extends Challenge {
       if (here.join() === this.plate.join()) this.solve();
       return;
     }
-    walk(this.ferret, Math.sign(to.getX() - at.getX()), Math.sign(to.getY() - at.getY()));
+    Common.walk(this.ferret, Math.sign(to.getX() - at.getX()), Math.sign(to.getY() - at.getY()));
   }
   clearFish(count = this.fish.length) {
     const { World, ItemOnGroundManager } = Common.core;

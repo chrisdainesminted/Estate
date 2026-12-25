@@ -130,6 +130,12 @@ class Floor {
       ?? this.area.getObjects().find((one) => one.getType() === type && one.getLocation().equals(location))
       ?? this.area.getTemplateObject(location, type);
   }
+  /** Everything of a kind that a room came with. */
+  find(room, id, type = SCENERY) {
+    const wanted = Things.object(id), found = [];
+    for (const x of [0, 1]) for (const y of [0, 1]) found.push(...this.area.getChunkObjects(0, room.x * 2 + x, room.y * 2 + y).filter((object) => object.getId() === wanted && object.getType() === type));
+    return found;
+  }
   randomTile(room, size = 1, { from = 2, to = 13, near = null, within = 3 } = {}) {
     for (let attempt = 0; attempt < 300; attempt++) {
       const tile = near
@@ -189,6 +195,12 @@ class Floor {
     for (let i = 0; i < count; i++) {
       ItemOnGroundManager.register(new ItemOnGround(State.SEEN_BY_EVERYONE, undefined, location.clone(), Common.newItem(id, count === 1 ? amount : 1), false, -1, this.area));
     }
+  }
+
+  /** Takes everything of some kinds off the ground. */
+  sweep(ids) {
+    const { World, ItemOnGroundManager } = Common.core, wanted = ids.map(Things.item);
+    for (const item of [...World.getItems()]) if (item?.getPrivateArea?.() === this.area && wanted.includes(item.getItem().getId())) ItemOnGroundManager.deregister(item);
   }
 
   tell(text) { for (const player of this.players) Common.message(player, text); }
@@ -362,12 +374,16 @@ class Floor {
 
   playerDied(player) {
     this.deaths.set(player, (this.deaths.get(player) ?? 0) + 1);
+    this.release(player);
     player.resetAttributes();
     player.moveTo(this.homeTile());
     Common.message(player, "You have died, and find yourself back at the start of the floor.");
   }
 
+  /** Ends whatever a boss had going with a player who is out of its room for good. */
+  release(player) { for (const { fight } of this.opened) fight?.boss.left?.(fight, player); }
   left(player, logout) {
+    this.release(player);
     require("./Party.Dungeoneering").leftFloor(this, player, logout);
     if (!this.players.length) this.close();
   }

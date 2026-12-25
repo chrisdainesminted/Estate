@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { SPECIES, SLAYER, range } = require("./server/Monsters.Dungeoneering.js");
 const { gear, storeStats, plain } = require("./server/Gear.Dungeoneering.js");
+const { BOSSES } = require("./server/Bosses.Dungeoneering.js");
 const { objectsUsed } = require("./server/Things.Dungeoneering.js");
 // Each part says which scenery it puts down as it loads.
 for (const file of readdirSync(new URL("./server/", import.meta.url))) if (file.endsWith(".Dungeoneering.js")) require(`./server/${file}`);
@@ -22,8 +23,8 @@ const ITEMS = [...range(15700, 18420), ...range(18508, 18510), ...range(18819, 1
 const ANIMATIONS = [...range(12980, 13800), ...range(14200, 15010)];
 const EFFECTS = range(2360, 2900);
 
-const OTHER_ANIMATIONS = [185, 186, 188, 383, 389, 391, 645, 712, 725, 729, 791, 866, 896, 4411, 5319, 6752, 7270, 7271, 8939, 8941, 9464, 10070, 10815, 10818, 11044, 11045, 11097, 11119, 11124, 12310, 13038, 16700];
-const OTHER_EFFECTS = [93, 94, 102, 103, 104, 105, 106, 107, 108, 109, 110, 167, 168, 169, 170, 171, 172, 173, 174, 177, 178, 179, 180, 181, 186, 369, 393, 1207, 1489, 1576, 1577, 1650, 1651, 1677, 1832, 1889, 2147, 2267, 2268, 2320];
+const OTHER_ANIMATIONS = [185, 186, 188, 383, 389, 391, 645, 710, 712, 725, 729, 791, 866, 896, 4411, 5319, 6752, 7270, 7271, 8939, 8941, 9464, 10070, 10815, 10818, 11044, 11045, 11097, 11119, 11124, 12310, 13038, 16700];
+const OTHER_EFFECTS = [93, 94, 102, 103, 104, 105, 106, 107, 108, 109, 110, 133, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 177, 178, 179, 180, 181, 186, 369, 393, 1207, 1489, 1551, 1576, 1577, 1650, 1651, 1677, 1832, 1889, 2147, 2267, 2268, 2320];
 
 const numbers = (value) => (typeof value === "number" ? [value] : Array.isArray(value) ? value.flatMap(numbers) : []);
 
@@ -33,6 +34,10 @@ export function content() {
   for (const { anims, breath, also, shoots } of [...Object.values(SPECIES), ...Object.values(SLAYER)]) {
     for (const id of numbers([anims, breath?.anim ?? [], breath?.close?.[0] ?? [], also?.anim ?? []])) animations.add(id);
     for (const id of numbers([shoots ?? [], also?.shoots ?? [], breath?.flies ?? [], breath?.close?.[1] ?? []])) if (id) effects.add(id);
+  }
+  for (const { anims, otherAnims = [], attacks } of Object.values(BOSSES).flatMap((boss) => [boss, ...(boss.helpers ?? [])])) {
+    for (const id of numbers([anims, otherAnims, attacks.map(({ anim }) => anim ?? [])])) animations.add(id);
+    for (const id of numbers(attacks.map(({ starts, flies, lands }) => [starts ?? [], flies ?? [], lands ?? []]))) if (id) effects.add(id);
   }
   return { maps: MAPS, npcs: NPCS, items: ITEMS, objects: objectsUsed(), animations: [...animations], effects: [...effects], itemExtras };
 }
