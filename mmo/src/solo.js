@@ -4,13 +4,13 @@ import { Zone, TICK_MS } from '../public/zone.js';
 
 globalThis.makeLink = ({ open, message, close }) => {
   const zone = new Zone();
-  const lines = ['Lovely day by the fountain.', 'They say the forest is opening soon.', 'Mind the river!', 'Have you seen the bridge?'];
+  const lines = ['Good light for a walk.', 'That house will be up before winter.', 'The trail goes on past the hill.', 'Mind the oven, it is hot.'];
   const folk = [['Maren', 1], ['Tobin', 2], ['Isolde', 3]].map(([name, look], i) => { zone.join(`v${i}`, name, look); return `v${i}`; });
   const later = (m) => setTimeout(() => message(m), 0);
   const timer = setInterval(() => {
     for (const id of folk) {
-      if (Math.random() < 0.02) { const a = Math.floor(Math.random() * 8) * Math.PI / 4; zone.move(id, Math.cos(a) * 0.6, Math.sin(a) * 0.6); }
-      else if (Math.random() < 0.03) zone.move(id, 0, 0);
+      if (Math.random() < 0.02) { const a = Math.floor(Math.random() * 16) * Math.PI / 8; zone.move(id, Math.cos(a), Math.sin(a), Math.random() < 0.15); }
+      else if (Math.random() < 0.03) zone.move(id, 0, 0, false);
       if (Math.random() < 0.0012) talk(id, lines[Math.floor(Math.random() * lines.length)]);
     }
     zone.tick(Date.now());
@@ -21,7 +21,7 @@ globalThis.makeLink = ({ open, message, close }) => {
   return {
     send(m) {
       if (m.t === 'join') { const p = zone.join('me', m.name, m.look); later(p.error ? { t: 'error', text: p.error } : { t: 'welcome', id: 'me', players: zone.everyone() }); }
-      if (m.t === 'move') zone.move('me', m.dx, m.dy);
+      if (m.t === 'move') zone.move('me', m.dx, m.dz, m.run);
       if (m.t === 'chat') talk('me', m.text);
     },
     close() { clearInterval(timer); setTimeout(close, 0, 1000); },

@@ -3,58 +3,68 @@
 <head>
 <meta charset="utf-8">
 <title>Little Realm</title>
-<meta name="claude:search" content="A small top-down pixel-art fantasy town you can walk around in, the starting point of a browser MMORPG. Pick a name and a character, move with the keyboard or by dragging, and talk in the chat.">
+<meta name="claude:search" content="A third-person 3D medieval valley you can walk and run around in, the starting point of a browser MMORPG. Pick a character and a name, explore a sunlit homestead with a timber house going up, a clay oven, fences and meadows, and talk in the chat.">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cormorant+SC:wght@600&display=swap">
 <style>
-:root{color-scheme:dark;--panel:#173b3a;--deep:#0e2828;--ink:#f3f7e9;--soft:#b9d0bf;--gold:#ffd15c;--edge:#2f6660}
+:root{color-scheme:dark;--ink:#f4f1e8;--soft:#cdd3c4;--deep:#141a14d9;--edge:#f4f1e840;--sun:#f0c878}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden;background:#24523a;color:var(--ink);font:16px/1.4 system-ui,sans-serif}
-canvas#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-h1,button,.place{font-family:"Pixelify Sans",ui-monospace,monospace}
-button,input{font-size:16px;min-height:44px;border-radius:6px;border:2px solid var(--edge);color:var(--ink);background:var(--deep)}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+html,body{height:100%;margin:0;overflow:hidden;background:#2b352b;color:var(--ink);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif}
+#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0;filter:saturate(1.18) contrast(1.05)}
+#edge{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#0008 125%)}
 [hidden]{display:none!important}
-#join{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#0b1f1f70}
-#join form{width:min(380px,100%);background:var(--panel);border:4px solid var(--deep);border-radius:10px;padding:22px;display:grid;gap:14px;box-shadow:0 8px 0 #0006}
-h1{margin:0;font-size:44px;line-height:1.05}
-#join p{margin:0;color:var(--soft)}
-#join input{width:100%;padding:0 12px}
-#looks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-#looks button{padding:4px 0;cursor:pointer}
-#looks button[aria-pressed=true]{border-color:var(--gold);background:#255350}
-#looks canvas{width:32px;height:40px;image-rendering:pixelated;display:block;margin:auto}
-.go{background:var(--gold);color:#2b2205;border-color:#a87a16;font-size:20px;font-weight:700;cursor:pointer}
-#problem{color:#ffb8a8!important;min-height:1.4em}
-.place{position:fixed;top:12px;left:12px;background:var(--panel);border:2px solid var(--deep);border-radius:6px;padding:6px 12px;font-size:18px}
-#talk{position:fixed;left:12px;bottom:12px;width:min(420px,calc(100% - 24px))}
-#log{margin:0 0 8px;padding:0;list-style:none;max-height:152px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
-#log li{background:#0e2828c8;padding:3px 10px;overflow-wrap:anywhere;width:fit-content;max-width:100%;border-radius:4px;margin-top:2px}
-#log b{color:var(--gold)}#log .note{color:var(--soft)}
-#say{display:flex;gap:6px}#say input{flex:1;padding:0 12px}#say button{padding:0 16px;cursor:pointer}
-#status{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:var(--deep);padding:8px 16px;border-radius:6px;max-width:90%}
+button,input{font:inherit;font-size:17px;min-height:46px;border-radius:4px;border:1px solid var(--edge);color:var(--ink);background:var(--deep)}
+button{cursor:pointer}button:disabled{opacity:.6}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+#join{position:fixed;inset:0;display:flex;align-items:center;padding:16px 6vw;pointer-events:none;visibility:hidden;background:linear-gradient(90deg,#10160cd9,#10160c00 58%)}
+#join.ready{visibility:visible}
+#join form{pointer-events:auto;width:min(350px,100%);display:grid;gap:12px}
+h1{font:600 clamp(42px,7vw,64px)/1 "Cormorant SC",Georgia,serif;margin:0;text-shadow:0 2px 18px #000a}
+#join p{margin:0;text-shadow:0 1px 6px #000c;color:var(--soft)}
+#who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input{width:100%;padding:0 14px}
+.go{background:var(--sun);color:#231a08;border:0;font-weight:700;font-size:19px}
+#problem{color:#ffc4b0!important;min-height:1.4em}
+@media(orientation:portrait){#join{align-items:flex-end;padding:16px;background:linear-gradient(#10160c00 48%,#10160ce0 68%)}#join form{width:100%;gap:9px}#join h1{position:fixed;top:20px;left:18px}#problem{min-height:0}}
+.place{position:fixed;top:14px;left:16px;text-shadow:0 1px 6px #000c;font-size:18px}
+#talk{position:fixed;left:14px;bottom:14px;width:min(400px,calc(100% - 28px))}
+#log{margin:0 0 8px;padding:0;list-style:none;max-height:146px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+#log li{background:#0f140fa8;padding:2px 10px;overflow-wrap:anywhere;width:fit-content;max-width:100%;border-radius:3px;margin-top:2px}
+#log b{color:var(--sun)}#log .note{color:var(--soft)}
+#say{display:flex;gap:6px;opacity:.85}#say input{flex:1}#say button{padding:0 16px}
+#status{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--deep);padding:12px 22px;border-radius:4px;max-width:90%;text-align:center}
+#tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.tag{position:absolute;left:0;top:0;text-align:center;width:max-content;max-width:220px;text-shadow:0 1px 5px #000}
+.tag b{display:block;font-weight:500;font-size:16px}
+.say{display:block;background:#f6f2e6;color:#20241d;text-shadow:none;border-radius:5px;padding:5px 11px;margin-bottom:5px;overflow-wrap:anywhere;font-size:16px;line-height:1.25}
+#stick{position:fixed;left:-62px;top:-62px;width:124px;height:124px;border:2px solid #fff7;border-radius:50%;pointer-events:none}
+#stick i{position:absolute;inset:38px;border-radius:50%;background:#fffa}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body>
-<canvas id="game" aria-label="The game world. Move with the arrow keys or W A S D, or by dragging."></canvas>
+<canvas id="game" aria-label="The game world. Move with W A S D or the arrow keys, hold Shift to run, and move the mouse to look."></canvas>
+<div id="edge"></div>
+<div id="tags"></div>
+<div id="stick" hidden><i></i></div>
 <div id="hud" hidden>
-  <div class="place">Town square · <span id="count">1</span> here</div>
+  <div class="place">The Homestead · <span id="count">1</span> here</div>
   <div id="talk">
     <ul id="log" aria-live="polite"></ul>
     <form id="say"><input id="text" maxlength="160" autocomplete="off" aria-label="Chat message" placeholder="Say something"><button>Send</button></form>
   </div>
 </div>
-<div id="status" role="status" hidden></div>
 <div id="join">
   <form id="enter">
     <h1>Little Realm</h1>
-    <p id="how">Move with the arrow keys or WASD, or drag anywhere on a phone. Press Enter to chat.</p>
-    <div id="looks" role="group" aria-label="Choose a character"></div>
+    <p id="how">On a PC: WASD to walk, Shift to run, click and move the mouse to look, Enter to chat. On a phone: left thumb walks, push further to run, right thumb looks.</p>
+    <div id="who"><button type="button" id="prev">Previous person</button><button type="button" id="next">Next person</button></div>
     <input id="name" maxlength="16" autocomplete="off" aria-label="Character name" placeholder="Character name">
-    <button class="go">Enter town</button>
+    <button class="go" disabled>Enter the valley</button>
     <p id="problem" role="alert"></p>
   </form>
 </div>
+<div id="status" role="status">Loading the valley…</div>
 <script type="module" src="./client.js"></script>
 </body>
 </html>

@@ -10,6 +10,10 @@
     "build:solo": "node scripts/solo.mjs"
   },
   "devDependencies": {
+    "meshoptimizer": "^1.3.0",
     "wrangler": "4.45.0"
+  },
+  "dependencies": {
+    "three": "0.187.0"
   }
 }

@@ -4,23 +4,24 @@ Each step ends with something you can play. Later steps can change as we learn
 what's fun.
 
 ## 1. Skeleton (built)
-One town. Pick a name and a look, walk around, see others move, chat.
-PC keyboard and phone touch.
+A 3D homestead seen from behind your character, in the look of a modern survival
+game: rich sunlight, tall grass, timber and stone. Pick a name and a person, walk
+and run, see others move, chat. PC keyboard and mouse, and phone touch.
 **Not in yet:** accounts, saving, combat. Not online yet either.
 
 ## 2. Put it online
 A real link that friends can open. Limits on connections and a way to
 remove or mute people, since strangers may find it.
-**Done when:** you and a friend meet in town from two different homes.
+**Done when:** you and a friend meet at the homestead from two different homes.
 
 ## 3. Characters that last
 Log in, and your name, look and position are kept.
 **Done when:** you close the game on the PC and carry on from your phone.
 
 ## 4. First fight
-A forest zone next to town, with one kind of monster. Health, attacking, dying
-and coming back in town, experience and levels 1 to 5.
-**Done when:** killing slimes is fun for ten minutes. This is the step to linger
+A forest zone next to the homestead, with one kind of monster. Health, attacking, dying
+and coming back home, experience and levels 1 to 5.
+**Done when:** fighting it is fun for ten minutes. This is the step to linger
 on: if fighting isn't fun, nothing after it will be.
 
 ## 5. Loot and gear
@@ -36,14 +37,16 @@ fought as a group.
 **Done when:** three friends beat it together. This is version 1.0.
 
 ## After 1.0, pick by what players ask for
-Quests, more zones, crafting, trading, guilds, player-vs-player, sound and music.
+Building houses piece by piece, quests, more zones, crafting, trading, guilds, player-vs-player, sound and music.
 
 ## Decided
-- Browser game, top-down 2D pixel art, up to 50 players in a zone.
+- Browser game, 3D third person, realistic people and light with rich colours, up to 50 players in a zone.
 - Each zone is its own server object, so more zones means more room for players.
 - Nothing that involves real money.
 
 ## Still open
+- Building and gathering: the look we're after comes from games where players build
+  the village themselves. If that is the heart of the game, it moves up to step 4.
 - The game's name and its story.
 - What it should feel like: loot grind, playing with friends, or living in a world.
 - Hosting account and budget (needed for step 2).

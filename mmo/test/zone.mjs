@@ -2,56 +2,53 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Zone, MAX_PLAYERS, MAX_CHAT } from '../public/zone.js';
-import { SPAWN, SPEED, W, H, TILE, MAP, blocked, step } from '../public/world.js';
+import { SPAWN, EDGE, WALK, RUN, HOUSE, OVEN, TREES, pathX, blocked, step } from '../public/world.js';
 
 const start = (name = 'Ada') => { const z = new Zone(); z.join('a', name); z.last = 1000; return z; };
 
-test('every walkable tile can be reached from the spawn', () => {
-  const key = (x, y) => y * W + x;
-  const todo = [[SPAWN.x / TILE, SPAWN.y / TILE]];
-  const seen = new Set([key(...todo[0])]);
-  while (todo.length) {
-    const [x, y] = todo.pop();
-    for (const [i, j] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-      if ('.*,='.includes(MAP[j]?.[i] ?? 'T') && !seen.has(key(i, j))) { seen.add(key(i, j)); todo.push([i, j]); }
-    }
-  }
-  assert.ok(seen.has(key(44, 17)), 'the bridge leads across the river');
-  assert.ok(seen.size > 700, `only ${seen.size} tiles reachable`);
+test('the trail is clear from end to end, past the homestead', () => {
+  for (let z = -EDGE + 14; z < EDGE - 14; z += 0.5) assert.ok(!blocked(pathX(z), z), `blocked at ${z}`);
+  assert.ok(blocked(HOUSE.x, HOUSE.z) && blocked(OVEN.x, OVEN.z), 'house and oven are solid');
 });
 
-test('everyone spawns on open ground', () => {
+test('everyone starts on open ground', () => {
   const z = new Zone();
-  for (let i = 0; i < 14; i++) { const p = z.join(`p${i}`, `player${i}`); assert.ok(!blocked(p.x, p.y)); }
+  for (let i = 0; i < 14; i++) { const p = z.join(`p${i}`, `player${i}`); assert.ok(!blocked(p.x, p.z)); }
 });
 
-test('walking covers the right distance, and diagonals are no faster', () => {
-  const a = { x: 21 * TILE, y: 15.5 * TILE }, b = { ...a };
-  step(a, 1, 0, 0.2);
-  step(b, 1, 1, 0.2);
-  assert.ok(Math.abs(a.x - 21 * TILE - SPEED * 0.2) < 0.01);
-  assert.ok(Math.abs(Math.hypot(b.x - 21 * TILE, b.y - 15.5 * TILE) - SPEED * 0.2) < 0.01);
+test('walking and running cover the right distance, and diagonals are no faster', () => {
+  for (const [dx, dz, run, v] of [[1, 0, false, WALK], [1, 1, false, WALK], [0, 1, true, RUN]]) {
+    const p = { ...SPAWN };
+    step(p, dx, dz, run, 0.2);
+    assert.ok(Math.abs(Math.hypot(p.x - SPAWN.x, p.z - SPAWN.z) - v * 0.2) < 0.001);
+  }
 });
 
-test('nobody can walk through walls or off the map', () => {
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) {
-    const z = start();
-    z.move('a', dx, dy);
-    for (let t = 1; t < 400; t++) {
+test('nobody can run through trees, rocks, fences or the house, or leave the valley', () => {
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2, z = start();
+    z.move('a', Math.cos(a), Math.sin(a), true);
+    for (let t = 1; t < 160; t++) {
       z.tick(1000 + t * 250);
       const p = z.players.get('a');
-      assert.ok(!blocked(p.x, p.y) && p.x > 0 && p.y > 0 && p.x < W * TILE && p.y < H * TILE);
+      assert.ok(!blocked(p.x, p.z) && Math.hypot(p.x, p.z) <= EDGE + 0.01);
     }
   }
+});
+
+test('you slide around a tree and do not stick to it', () => {
+  const t = TREES.find((o) => Math.hypot(o.x, o.z) < 40), p = { x: t.x + 0.1, z: t.z - 2 };
+  for (let i = 0; i < 40; i++) step(p, 0, 1, false, 0.1);
+  assert.ok(p.z > t.z + 1, `stuck at ${p.z - t.z}`);
 });
 
 test('bad movement input is harmless', () => {
   const z = start();
   const from = { ...z.players.get('a') };
-  for (const v of [NaN, Infinity, '1', null, undefined, {}, 1e9]) z.move('a', v, v);
+  for (const v of [NaN, Infinity, '1', null, undefined, {}, 1e9]) z.move('a', v, v, v);
   z.tick(1066);
   const p = z.players.get('a');
-  assert.ok(Number.isFinite(p.x) && Math.hypot(p.x - from.x, p.y - from.y) < 10);
+  assert.ok(Number.isFinite(p.x) && Math.hypot(p.x - from.x, p.z - from.z) < 1);
 });
 
 test('names are cleaned, unique and required', () => {
