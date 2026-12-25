@@ -253,7 +253,7 @@ export const readMonster = (data, id) => settings(data, (o, code, r) => {
 
 /** How something stands and walks: monsters share these. */
 export const readStance = (data, id) => settings(data, (o, code, r) => {
-  if (code === 1) { o.stand = none(r.u16()); o.walk = none(r.u16()); }
+  if (code === 1) { const stand = none(r.u16()); if (stand >= 0) o.stand = stand; o.walk = none(r.u16()); }
   else if (code === 6) o.run = none(r.u16());
   else if (code >= 2 && code <= 5) r.u16();
   else if (code >= 7 && code <= 9) r.u16();
@@ -266,7 +266,11 @@ export const readStance = (data, id) => settings(data, (o, code, r) => {
   else if (code === 41) o.left = none(r.u16());
   else if (code === 42) o.right = none(r.u16());
   else if (code >= 38 && code <= 51) r.u16();
-  else if (code === 52) r.bytes(3 * r.u8());
+  else if (code === 52) {
+    // Several ways to stand, each with how often it's used. Old School knows one: the usual one.
+    const ways = Array.from({ length: r.u8() }, () => ({ stand: r.u16(), often: r.u8() }));
+    if (!(o.stand >= 0)) o.stand = ways.reduce((a, b) => (b.often > a.often ? b : a)).stand;
+  }
   else if (code === 55) r.bytes(3);
   else if (code === 56) r.bytes(7);
   else return false;

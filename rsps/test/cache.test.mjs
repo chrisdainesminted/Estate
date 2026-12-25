@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { readGround, readObject, readPlacements, unlock } from "../cache/archive2010.mjs";
+import { readGround, readObject, readPlacements, readStance, unlock } from "../cache/archive2010.mjs";
 import { toRgb, writeFrame, writeGround, writeItem, writeObject, writePlacements, writeRig } from "../cache/convert.mjs";
 import { joinModels, readModel, writeModel } from "../cache/model.mjs";
 import { Reader, Store, Writer, pack, readTable, writeTable } from "../cache/store.mjs";
@@ -131,4 +131,11 @@ test("the game's colours become ordinary ones", () => {
   assert.equal(toRgb(0) >> 16, 0);
   const red = toRgb((0 << 10) | (7 << 7) | 64);
   assert.ok(red >> 16 > 200 && (red & 255) < 40);
+});
+
+test("a monster with several ways to stand gets the usual one", () => {
+  const ways = new Writer().u8(52, 2).u16(700).u8(10).u16(701).u8(90).u8(0);
+  assert.equal(readStance(ways.done(), 1).stand, 701);
+  const plain = new Writer().u8(1).u16(600).u16(601).u8(52, 1).u16(700).u8(90).u8(0);
+  assert.deepEqual([readStance(plain.done(), 1).stand, readStance(plain.done(), 1).walk], [600, 601]);
 });
