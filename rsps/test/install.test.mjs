@@ -24,7 +24,8 @@ test("puts the settings and look in place, and running it twice changes nothing"
   const first = files.map((file) => read(dir, file));
   assert.equal(first[0].split("look.js").length, 2);
   assert.equal(JSON.parse(first[2]).gameframe, "317-resizable");
-  assert.match(first[3], /WEBSOCKET_BIND_HOST=127\.0\.0\.1/);
+  assert.match(first[3], /^HOST=127\.0\.0\.1$/m);
+  assert.match(first[3], /^WEBSOCKET_BIND_HOST=127\.0\.0\.1$/m);
   install(dir);
   assert.deepEqual(files.map((file) => read(dir, file)), first);
 });

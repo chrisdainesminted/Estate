@@ -29,10 +29,11 @@ export function install(tsps) {
   }
   done.push("look");
 
-  // Only this computer can connect until someone chooses otherwise.
+  // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices
+  // on the same network can connect.
   const env = join(tsps, ".env");
   if (!existsSync(env)) {
-    writeFileSync(env, "PORT=3000\nWEBSOCKET_BIND_HOST=127.0.0.1\n");
+    writeFileSync(env, "PORT=3000\nHOST=127.0.0.1\nWEBSOCKET_BIND_HOST=127.0.0.1\n");
     done.push("private to this computer");
   }
   return done;

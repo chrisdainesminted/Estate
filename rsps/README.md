@@ -24,7 +24,7 @@ is listed below it.
 | Chambers of Xeric, Theatre of Blood, Tombs of Amascut | Setup and rooms marked done; bosses and loot marked in progress |
 | Summoning | No |
 | Dungeoneering | No |
-| The 317 / Simplicity look | No, it is made to look like today's Old School |
+| The 317 / Simplicity look | Partly: it has a 317 frame and an HD add-on, both off until `install.mjs` sets them up |
 
 Seen working, on Linux with a test character: logging in, the character creator,
 Lumbridge, spawning and wearing gear, General Graardor fighting back, the scythe
@@ -54,19 +54,44 @@ Tried on Linux, not yet on Windows:
 
 3. Open <http://localhost:3000>. The first start downloads the game files.
 
-To use our settings, copy `world/world.local.json` from this folder into
-`server/data/definitions/` in TSPS. So far it only turns Tutorial Island off.
+Before starting it, put our settings and look in place. From the folder that holds
+`tsps`:
 
-Don't add a `WEBRTC_WORLD_TOKEN`: that token is what lists a world publicly. The
-server also answers other devices on the same network unless `WEBSOCKET_BIND_HOST`
-is set in `.env`.
+```
+git clone -b claude/inspiring-ptolemy-3cmzpg https://github.com/chrisdainesminted/estate
+node estate/rsps/install.mjs tsps
+```
+
+Run it again whenever this folder or TSPS is updated. It:
+
+- opens the world in the resizable 317 frame, with Tutorial Island off;
+- sets each new player's graphics to the look below, leaving alone anything a
+  player has already chosen;
+- lets only this computer connect, unless TSPS already has an `.env` file.
+
+Don't add a `WEBRTC_WORLD_TOKEN`: that token is what lists a world publicly.
+
+## The look
+
+`look/look.js` holds the graphics settings. 317's plain coloured ground and models
+stay, and HD adds shadows, lighting, smooth edges and a longer view on top. It is
+always a clear summer day; left alone, HD turns the world to snow every winter.
+
+- A world can't switch HD on by itself. TSPS lets a world require add-ons, but that
+  applies at login and HD has to be on before the game starts drawing. That is why
+  the settings load with the page.
+- How far you can see depends on the PC. TSPS rates the graphics card at start-up
+  and limits a slow one to 12 or 20 tiles.
+- The login screen is already the old stone archway with the two fires.
+- Type `::317` or `::osrs` in the game to swap frames.
 
 ## Build order
 
 Each step ends with something to play.
 
 1. **Get it running.** Done here; still to do on the PC it will be played on.
-2. **The look.** 317 interface, login screen and colours, with the detail kept.
+2. **The look.** 317 frame and colours with HD light: done, still to be matched
+   against a picture of Simplicity.
 3. **Our world.** Home area, shops, teleports, XP and drop rates.
 4. **Summoning.** A new skill: pouches, familiars that follow and fight, special
    moves. TSPS already lets add-ons create pets, items and models to build on.
