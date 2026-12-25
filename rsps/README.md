@@ -1,8 +1,8 @@
 # RSPS
 
-A private server for playing on your own PC: the simple 317 look with sharper,
-more detailed models, old school's newest gear and raids, and the Summoning and
-Dungeoneering skills from the 2010 era. The look to aim for is Simplicity.
+A private server for playing on your own PC: old RuneScape's simple world with
+sharper light and models, the 2010 game frame, old school's newest gear and raids,
+and the Summoning and Dungeoneering skills from the 2010 era.
 
 This folder holds only our own work. RuneScape's models, maps, music and client
 belong to Jagex: they stay on the PC that plays the game, and are never added
@@ -24,7 +24,7 @@ is listed below it.
 | Chambers of Xeric, Theatre of Blood, Tombs of Amascut | Setup and rooms marked done; bosses and loot marked in progress |
 | Summoning | No |
 | Dungeoneering | No |
-| The 317 / Simplicity look | Partly: it has a 317 frame and an HD add-on, both off until `install.mjs` sets them up |
+| The look | Partly: it has an HD add-on, off until `install.mjs` sets it up. Its frames are the 2005 one and today's; the 2010 one is ours, in `frame/` |
 
 Seen working, on Linux with a test character: logging in, the character creator,
 Lumbridge, spawning and wearing gear, General Graardor fighting back, the scythe
@@ -64,7 +64,10 @@ node estate/rsps/install.mjs tsps
 
 Run it again whenever this folder or TSPS is updated. It:
 
-- opens the world in the resizable 317 frame, with Tutorial Island off;
+- adds the 2010 frame and fetches its pictures from the OpenRS2 archive, which
+  takes a few seconds and only happens once;
+- opens each player in that frame the first time they log in;
+- turns Tutorial Island off;
 - sets each new player's graphics to the look below, leaving alone anything a
   player has already chosen;
 - lets only this computer connect, unless TSPS already has an `.env` file.
@@ -73,25 +76,46 @@ Don't add a `WEBRTC_WORLD_TOKEN`: that token is what lists a world publicly.
 
 ## The look
 
-`look/look.js` holds the graphics settings. 317's plain coloured ground and models
-stay, and HD adds shadows, lighting, smooth edges and a longer view on top. It is
-always a clear summer day; left alone, HD turns the world to snow every winter.
+**The frame** is RuneScape's from December 2010: bronze rings around the minimap,
+round hitpoints, prayer and run orbs, a slim-edged side panel over one row of
+square tabs, and a plain parchment chatbox. Spell, prayer, skill and emote pictures,
+scrollbars and window borders are the 2010 ones too.
+
+- `frame/art.mjs` fetches the 2010 pictures and puts them together. They belong to
+  Jagex, so the result stays in the TSPS folder on the PC and is never added here.
+- `frame/Frame2010Plugin.ts` is the part inside the game. It takes today's
+  "Resizable - Modern" layout, moves each part to its 2010 place and swaps the
+  pictures. Everything keeps working because it is still the same layout underneath.
+- `frame/Frame2010.plugin.js` is the part on the server. It opens the frame the first
+  time a player logs in.
+- Type `::2010` to come back to it from another layout. Other layouts are in the
+  game's display settings, and look as they normally do.
+- The account tab had no 2010 picture, so it keeps today's. The fourth orb is special
+  attack; in 2010 it was Summoning, and it can be again once we have that skill.
+
+**The world** gets its look from `look/look.js`, which holds the graphics settings.
+The old plain coloured ground and models stay, and HD adds shadows, lighting, smooth
+edges and a longer view on top. It is always a clear summer day; left alone, HD turns
+the world to snow every winter.
 
 - A world can't switch HD on by itself. TSPS lets a world require add-ons, but that
   applies at login and HD has to be on before the game starts drawing. That is why
   the settings load with the page.
 - How far you can see depends on the PC. TSPS rates the graphics card at start-up
   and limits a slow one to 12 or 20 tiles.
+- The strip of add-on buttons on the right starts hidden. Point at the right edge of
+  the game for an arrow that shows it, or press Ctrl+F11.
 - The login screen is already the old stone archway with the two fires.
-- Type `::317` or `::osrs` in the game to swap frames.
+
+Tests: `node --test "rsps/test/*.test.mjs"`
 
 ## Build order
 
 Each step ends with something to play.
 
 1. **Get it running.** Done here; still to do on the PC it will be played on.
-2. **The look.** 317 frame and colours with HD light: done, still to be matched
-   against a picture of Simplicity.
+2. **The look.** 2010 frame over the old plain world with HD light: done here,
+   still to be seen on the PC.
 3. **Our world.** Home area, shops, teleports, XP and drop rates.
 4. **Summoning.** A new skill: pouches, familiars that follow and fight, special
    moves. TSPS already lets add-ons create pets, items and models to build on.

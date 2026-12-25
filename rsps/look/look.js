@@ -1,4 +1,4 @@
-// The look of our world: 317's plain surfaces and frame, drawn with modern light.
+// The look of our world: old RuneScape's plain surfaces, drawn with modern light.
 //
 // TSPS keeps each player's graphics settings in their browser and has no way for a
 // world to set them. HD also has to be on before the game starts drawing, so the
@@ -16,7 +16,7 @@
     "hd.drawDistance": 90,
     "hd.detailDistance": 90,
 
-    // What stays as it was in 317: plain coloured ground and models, clear daylight
+    // What stays as it was: plain coloured ground and models, clear daylight
     "hd.groundTextures": false,
     "hd.objectTextures": false,
     "hd.normalMapping": false,
@@ -34,11 +34,16 @@
     "hd.seasonalFoliage": false,
   };
 
+  // The strip of add-on buttons down the right side starts hidden, for a clean 2010 frame.
+  // Pointing at the right edge of the game shows an arrow that brings it back.
+  var sidebar = { key: "osrs.sidebar.v1", value: '{"open":false,"selectedId":null,"collapsed":true}' };
+
   function apply(storage) {
-    for (var name in settings) {
-      var key = "rl.config." + name;
-      if (storage.getItem(key) === null) storage.setItem(key, String(settings[name]));
+    function fill(key, value) {
+      if (storage.getItem(key) === null) storage.setItem(key, value);
     }
+    for (var name in settings) fill("rl.config." + name, String(settings[name]));
+    fill(sidebar.key, sidebar.value);
   }
 
   if (typeof module !== "undefined") module.exports = { settings: settings, apply: apply };

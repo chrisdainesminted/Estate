@@ -1,0 +1,182 @@
+import { Plugin, type PluginDescriptor } from "@runelite/client/plugins/Plugin";
+import { CLIENT_TOKEN, inject } from "@runelite/client/plugins/PluginInjector";
+import type { OsrsClient } from "../../OsrsClient";
+import type { ClientPlugin } from "../ClientPluginManager";
+import { addSpriteOverride, onSpriteOverridesChanged, removeSpriteOverride } from "../../../widgets/gl/spriteOverrides";
+import { GAMEFRAME_LAYOUT_DROPDOWN } from "../../../common/ui/gameframeLayout";
+
+/**
+ * The 2010 game frame. It keeps today's "Resizable - Modern" layout with everything in it
+ * working, moves the parts to where they were in 2010, and draws them with the pictures
+ * that frame/art.mjs made on this PC.
+ */
+
+const MODERN = 164;
+const MODERN_DROPDOWN_ROW = 3;
+/** Pictures only this frame uses; the same numbers as in art.mjs. */
+const PANEL = -20101;
+const RINGS = -20102;
+
+type Widget = Record<string, any>;
+/** What a property should be, or how to work it out from what the game set. */
+type Change = Record<string, number | boolean | ((stock: number) => number)>;
+
+const box = (rawX: number, rawY: number, rawWidth: number, rawHeight: number): Change => ({ rawX, rawY, rawWidth, rawHeight });
+
+function layout(): [number, number, Change][] {
+    const parts: [number, number, Change][] = [
+        // Minimap corner. x counts from the right edge for the parts that hang there.
+        [MODERN, 92, { rawWidth: 222 }],
+        [MODERN, 30, { rawX: 10, rawY: 5 }],
+        [MODERN, 32, { ...box(3, 0, 172, 164), spriteId: RINGS }],
+        [MODERN, 29, { rawX: 54, rawY: 4 }],
+        [MODERN, 31, { rawX: 53, rawY: 3 }],
+        [MODERN, 34, box(1, 0, 21, 21)],
+        [MODERN, 35, box(1, 0, 21, 21)],
+        [MODERN, 33, box(0, 0, 222, 207)],
+        [160, 6, box(3, 3, 34, 34)], // XP
+        [160, 7, { rawX: 10, rawY: 38 }], // hitpoints
+        [160, 18, { rawX: 7, rawY: 72 }], // prayer
+        [160, 26, { rawX: 19, rawY: 106 }], // run
+        [160, 34, { rawX: 42, rawY: 140 }], // special attack
+        [160, 49, box(4, 129, 43, 43)], // world map
+        [160, 54, { rawWidth: 43, rawHeight: 43 }],
+        [160, 55, { rawWidth: 34, rawHeight: 34 }],
+        [160, 56, { rawWidth: 34, rawHeight: 34 }],
+        [160, 50, { hidden: true }], // the wiki banner came later
+
+        // Side panel, above one row of tabs or two
+        [MODERN, 96, { rawWidth: 200, rawHeight: 271, rawY: (y) => (y > 40 ? 74 : 37) }],
+        [MODERN, 70, { rawWidth: 0, rawHeight: 0, spriteId: PANEL, spriteTiling: false }],
+
+        // The two halves of the tab row, side by side or stacked in a narrow window
+        [MODERN, 94, { rawWidth: 210, rawHeight: 37 }],
+        [MODERN, 95, { rawWidth: 210, rawHeight: 37, rawX: (x) => (x ? 180 : 0), rawY: (y) => (y ? 37 : 0) }],
+        [MODERN, 36, { rawWidth: 210, rawHeight: 37 }],
+        [MODERN, 50, { rawWidth: 210, rawHeight: 37 }],
+        [MODERN, 37, { rawWidth: 180, rawHeight: 37 }],
+        [MODERN, 51, { rawWidth: 210, rawHeight: 37 }],
+    ];
+    // Stones and their icons: 33 wide today, 30 in 2010
+    for (const [from, to] of [[38, 49], [52, 65]]) {
+        for (let child = from; child <= to; child++) {
+            parts.push([MODERN, child, { rawWidth: 30, rawHeight: 37, rawX: (x) => Math.round(x / 33) * 30 }]);
+        }
+    }
+    // Orbs: the coloured disc, and the dark one that covers what has run out
+    for (const [disc, cover, dark] of [[11, 14, 15], [22, 23, 24], [30, 31, 32], [38, 39, 40]]) {
+        parts.push([160, disc, box(27, 3, 27, 27)]);
+        parts.push([160, cover, { rawX: 27, rawY: 3, rawWidth: 27 }]);
+        parts.push([160, dark, { rawWidth: 27, rawHeight: 27 }]);
+    }
+    parts.push([160, 13, { rawWidth: 27, rawHeight: 27 }]);
+    // Chatbox buttons: seven of 56, 57 apart, then a long Report
+    [4, 7, 11, 15, 19, 23, 27].forEach((child, i) => parts.push([162, child, { rawX: 458 - i * 57 }]));
+    parts.push([162, 31, { rawX: 4, rawWidth: 111 }]);
+    return parts;
+}
+
+export class Frame2010Plugin extends Plugin implements ClientPlugin {
+    static descriptor: PluginDescriptor = {
+        name: "Gameframe 2010",
+        description: "The game frame as it was in 2010. Type ::2010 to switch to it.",
+        tags: ["gameframe"],
+        configKey: "gameframe2010plugin",
+    };
+
+    private readonly client = inject<OsrsClient>(CLIENT_TOKEN);
+    private readonly parts = layout();
+    /** What the game had set on each part we changed, to put back. */
+    private readonly changed = new Map<Widget, Record<string, { stock: any; ours: any }>>();
+    private images?: Record<string, string>;
+    private loading?: Promise<void>;
+    private shown = false;
+    private stopListening?: () => void;
+
+    protected async startUp(): Promise<void> {
+        // The game only redraws parts that change, and a picture loading is not such a change.
+        this.stopListening = onSpriteOverridesChanged(() => {
+            if (this.shown) this.client.widgetManager?.invalidateAll();
+        });
+    }
+
+    protected async shutDown(): Promise<void> {
+        this.stopListening?.();
+        this.hide();
+    }
+
+    handleClientCommand(command: string): boolean {
+        if (command.trim().toLowerCase() !== "2010") return false;
+        this.client.handleWidgetAction({
+            widget: this.client.widgetManager.getWidgetByUid(GAMEFRAME_LAYOUT_DROPDOWN),
+            option: "Select",
+            source: "primary",
+            slot: MODERN_DROPDOWN_ROW,
+        });
+        return true;
+    }
+
+    updateWidgetLayout(): void {
+        const manager = this.client.widgetManager;
+        if (!this.isEnabled() || manager?.rootInterface !== MODERN) return this.hide();
+        // Today's frame stays until the pictures are in.
+        if (!this.images) {
+            this.loading ??= this.load();
+            return;
+        }
+        if (!this.shown) {
+            this.shown = true;
+            for (const [id, url] of Object.entries(this.images)) addSpriteOverride(Number(id), url);
+        }
+        for (const [group, child, change] of this.parts) {
+            this.change(manager.getWidgetByUid((group << 16) | child), change);
+        }
+        // The thick stone border around the side panel; ours is part of its picture.
+        for (const edge of (manager.getWidgetByUid((MODERN << 16) | 96) as Widget | undefined)?.children ?? []) {
+            if (edge?.spriteId >= 820 && edge.spriteId <= 827) this.change(edge, { hidden: true });
+        }
+    }
+
+    private async load(): Promise<void> {
+        const base = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
+        try {
+            const answer = await fetch(`${base}/frame2010.json`);
+            if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+            this.images = (await answer.json()).images;
+            const root = this.client.widgetManager?.getWidgetByUid(MODERN << 16);
+            if (root) this.client.widgetManager.invalidateWidget(root);
+        } catch (error) {
+            console.warn("[frame2010] No 2010 pictures. Run rsps/install.mjs again.", error);
+        }
+    }
+
+    private change(widget: Widget | undefined, change: Change): void {
+        if (!widget) return;
+        const known = this.changed.get(widget) ?? {};
+        let moved = false;
+        for (const [key, wanted] of Object.entries(change)) {
+            // Still as we left it. Anything else is the game's own new value.
+            if (known[key] && widget[key] === known[key].ours) continue;
+            const stock = widget[key];
+            const ours = typeof wanted === "function" ? wanted(stock) : wanted;
+            known[key] = { stock, ours };
+            if (ours === stock) continue;
+            widget[key] = ours;
+            moved = true;
+        }
+        this.changed.set(widget, known);
+        if (moved) this.client.widgetManager.invalidateWidget(widget as any);
+    }
+
+    private hide(): void {
+        if (!this.shown) return;
+        this.shown = false;
+        for (const id of Object.keys(this.images ?? {})) removeSpriteOverride(Number(id));
+        for (const [widget, known] of this.changed) {
+            for (const [key, { stock, ours }] of Object.entries(known)) if (widget[key] === ours) widget[key] = stock;
+            this.client.widgetManager?.invalidateWidget(widget as any);
+        }
+        this.changed.clear();
+        this.client.widgetManager?.invalidateAll();
+    }
+}
