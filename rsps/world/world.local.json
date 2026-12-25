@@ -1,3 +1,5 @@
 {
+  "gameframe": "317-resizable",
+  "clientProfile": { "required": ["game-frame317", "animation-smoothing"] },
   "plugins": { "TutorialIsland": false }
 }
