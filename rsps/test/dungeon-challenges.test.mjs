@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { drawChannel } = require("../dungeoneering/server/TaskChallenges.Dungeoneering.js");
+const { READY, KINDS } = require("../dungeoneering/server/Puzzles.Dungeoneering.js");
+const { PUZZLES } = require("../dungeoneering/server/Rooms.Dungeoneering.js");
+const Things = require("../dungeoneering/server/Things.Dungeoneering.js");
+
+const STEP = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+
+test("a channel runs from its pillar to the fountain without a break", () => {
+  for (let i = 0; i < 300; i++) {
+    const pieces = drawChannel();
+    assert.deepEqual([pieces[0].x, pieces[0].y, pieces[0].joins[0]], [5, 6, 3]);
+    pieces.forEach(({ x, y, joins: [from, to] }, at) => {
+      assert.ok(x >= 5 && x <= 6 && y >= 6 && y <= 8);
+      const next = pieces[at + 1] ?? { x: 7, y, joins: [0] };
+      assert.deepEqual([x + STEP[to][0], y + STEP[to][1]], [next.x, next.y]);
+      assert.equal(next.joins[0], (to + 2) & 3);
+      assert.notEqual(from, to);
+    });
+    assert.ok([7, 8].includes(pieces.at(-1).y));
+    assert.equal(new Set(pieces.map(({ x, y }) => `${x},${y}`)).size, pieces.length);
+  }
+});
+
+test("floors only hold challenge rooms that can be played", () => {
+  assert.ok(READY.length);
+  for (const name of READY) {
+    assert.ok(PUZZLES[name], `${name} has no room`);
+    assert.equal(typeof KINDS[name], "function");
+  }
+});
+
+test("scenery that looks the same is known by one number", () => {
+  const list = Things.table([[101, 102], [103]]);
+  Things.useObjects([[101, 9], [102, 9], [103, 10]]);
+  assert.deepEqual(list, [[101, 101], [103]]);
+  assert.equal(Things.object(102), 9);
+  assert.equal(Things.oldObject(9), 101);
+  assert.equal(Things.idOf({ dungeonId: 102, getId: () => 9 }), 102);
+  assert.equal(Things.idOf({ getId: () => 9 }), 101);
+});

@@ -20,27 +20,28 @@ const Consuming = require("./Consuming.Dungeoneering");
 const Travel = require("./Travel.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
-const EXITS = new Set([51156, 50604, 51704, 54675, 56149]);
-const doors = new Set([
+const EXITS = Things.table([51156, 50604, 51704, 54675, 56149]);
+let doorIds = null;
+const doors = () => doorIds ??= new Set([
   ...Things.DOOR, ...Things.BOSS_DOOR, ...Things.GUARDIAN_DOOR, ...Things.KEY_DOOR.flatMap((base) => Array.from({ length: 64 }, (_, i) => base + i)),
   ...Array.from({ length: 64 }, (_, i) => Things.LOCK + i), ...Object.values(Things.SKILL_DOORS).flatMap(({ closed, open = [] }) => [...closed, ...open]),
 ].filter(Boolean));
-const ladders = new Set(Things.LADDER);
 
 /** Anything clicked on a floor. */
 function clickObject(event) {
   const { player, object } = event;
   const floor = floorOf(player);
   if (!floor || event.handled) return;
-  const id = Things.oldObject(event.objectId);
+  const id = Things.idOf(object);
   const done = () => { event.handled = true; };
-  if (doors.has(id)) { if (floor.useDoor(player, object)) done(); return; }
-  if (ladders.has(id)) { floor.vote(player); return done(); }
-  if (EXITS.has(id)) { askToLeave(player); return done(); }
-  if (Travel.PORTALS.has(id)) { Travel.portal(player, floor, event.option); return done(); }
+  if (doors().has(id)) { if (floor.useDoor(player, object)) done(); return; }
+  if (Things.LADDER.includes(id)) { floor.vote(player); return done(); }
+  if (EXITS.includes(id)) { askToLeave(player); return done(); }
+  if (Travel.PORTALS.includes(id)) { Travel.portal(player, floor, event.option); return done(); }
   if (floor.roomOf(player)?.click?.(player, id, object, event.option)) return done();
   if (Gathering.gather(player, floor, object) || Gathering.tend(player, floor, object, event.option)) return done();
   const name = nameOf(event.objectId);
+  if (/door$/i.test(name)) { if (floor.useDoor(player, object)) done(); return; }
   if (name === "Altar") { pray(player); return done(); }
   if (Making.useStation(player, floor, name, event.option)) return done();
 }
@@ -59,11 +60,13 @@ function useOnObject(event) {
   const floor = floorOf(player);
   if (!floor || event.handled) return;
   const item = Things.oldItem(itemId);
-  event.handled = !!floor.roomOf(player)?.useItem?.(player, item, Things.oldObject(event.objectId), object) || Making.useOnObject(player, floor, item, object, nameOf(event.objectId));
+  event.handled = !!floor.roomOf(player)?.useItem?.(player, item, Things.idOf(object), object) || Making.useOnObject(player, floor, item, object, nameOf(event.objectId));
 }
 function useOnItem(event) {
   const floor = floorOf(event.player);
-  if (floor && !event.handled) event.handled = Making.useOnItem(event.player, floor, Things.oldItem(event.usedItemId), Things.oldItem(event.usedWithItemId));
+  if (!floor || event.handled) return;
+  const [used, other] = [event.usedItemId, event.usedWithItemId].map(Things.oldItem);
+  event.handled = !!floor.roomOf(event.player)?.useItems?.(event.player, used, other) || Making.useOnItem(event.player, floor, used, other);
 }
 function useOnNpc(event) {
   const floor = floorOf(event.player);
@@ -114,6 +117,7 @@ function clickItem(event) {
     event.handled = true;
     return;
   }
+  if (floor.roomOf(event.player)?.challenge?.item?.(event.player, id, event.option)) { event.handled = true; return; }
   const act = { Eat: Consuming.eat, Drink: Consuming.drink, Bury: Consuming.bury, Clean: Making.cleanHerb }[event.option];
   if (act?.(event.player, id, event.slot)) event.handled = true;
 }

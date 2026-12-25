@@ -144,7 +144,7 @@ function cook(player, raw, onRange) {
 
 /** Something from the pack used on something in the room. Answers whether that did anything. */
 function useOnObject(player, floor, itemId, object, name) {
-  const id = Things.oldObject(object.getId());
+  const id = Things.idOf(object);
   if (name === "Farming patch" || /^Farming patch/.test(name)) return require("./Gathering.Dungeoneering").plant(player, floor, object, itemId);
   if (name === "Fire") { if (!Recipes.COOK.has(itemId)) return false; cook(player, itemId, false); return true; }
   const stove = rangeOf(id);

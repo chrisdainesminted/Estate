@@ -149,6 +149,10 @@ class Floor {
   placeAt(id, location, face = 0, type = SCENERY) {
     const { GameObject, ObjectManager } = Common.core;
     const object = new GameObject(Things.object(id), location, type, face, this.area);
+    object.dungeonId = id;
+    // What the map had here has to go for good, or it would be found again once ours is taken away.
+    const before = this.area.getTemplateObject(location, type);
+    if (before) ObjectManager.deregister(before, true);
     ObjectManager.register(object, true);
     return object;
   }

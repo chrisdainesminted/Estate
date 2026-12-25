@@ -40,7 +40,7 @@ function gather(player, floor, object) {
       if (!resource.left) {
         // Every resource has its emptied self as the next number.
         const spot = placed.getLocation(), face = placed.getFace();
-        floor.placeAt(Things.oldObject(placed.getId()) + 1, spot, face);
+        floor.placeAt(Things.idOf(placed) + 1, spot, face);
         return false;
       }
       return player.getInventory().getFreeSlots() > 0;
@@ -74,6 +74,15 @@ function fish(player, floor, npc) {
   return true;
 }
 
+/** What a chest of a tier holds. */
+function lootChest(player, floor, tier) {
+  Work.give(player, TOOLS.coins, 1 + Common.below((tier + 1) * 10000));
+  if (Common.oneIn(2)) Work.give(player, Common.pick(Goods.CHARMS), Common.between(1, 5));
+  if (Common.oneIn(3)) Work.give(player, Goods.grimy(Math.min(8, tier)));
+  if (Common.oneIn(4)) Work.give(player, Goods.arrows(tier), Common.between(1, 100));
+  if (Common.oneIn(5)) Work.give(player, Common.pick(Object.values(Goods.GEAR))(tier));
+}
+
 function openChest(player, floor, object, chest) {
   if (!chest.left) return Common.message(player, "There's nothing left in this chest.");
   const { tier } = chest;
@@ -90,11 +99,7 @@ function openChest(player, floor, object, chest) {
       chest.left = 0;
       floor.placeAt(Things.OPEN_CHEST[floor.theme], object.getLocation(), object.getFace());
       Common.message(player, "You pick the lock and look through the chest.");
-      Work.give(player, TOOLS.coins, 1 + Common.below((tier + 1) * 10000));
-      if (Common.oneIn(2)) Work.give(player, Common.pick(Goods.CHARMS), Common.between(1, 5));
-      if (Common.oneIn(3)) Work.give(player, Goods.grimy(Math.min(8, tier)));
-      if (Common.oneIn(4)) Work.give(player, Goods.arrows(tier), Common.between(1, 100));
-      if (Common.oneIn(5)) Work.give(player, Common.pick(Object.values(Goods.GEAR))(tier));
+      lootChest(player, floor, tier);
       Work.earn(player, "THIEVING", CHEST_XP[tier]);
       return false;
     },
@@ -110,7 +115,7 @@ Things.alsoUses(PATCHES.map((first) => range(first, PATCH_LOOKS)));
 const keyOf = (location) => `${location.getX()},${location.getY()}`;
 /** A patch as clicked: { first, at, face } and what grows on it. */
 function patchAt(floor, object) {
-  const id = Things.oldObject(object.getId());
+  const id = Things.idOf(object);
   const first = PATCHES.find((one) => id >= one && id < one + PATCH_LOOKS);
   if (first === undefined) return null;
   const location = object.getLocation();
@@ -172,4 +177,4 @@ function tend(player, floor, object, option) {
   return true;
 }
 
-module.exports = { gather, fish, plant, tend };
+module.exports = { lootChest, gather, fish, plant, tend };

@@ -15,9 +15,22 @@ const oldNpc = (id) => id - SHIFT.npc;
 const oldItem = (id) => id - SHIFT.item;
 let placedBack = new Map();
 const oldObject = (id) => placedBack.get(id) ?? -1;
+/** What something is: what we put down says so itself, what the map came with goes by its number. */
+const idOf = (object) => object.dungeonId ?? oldObject(object.getId());
+
+/** Lists of scenery that gets looked up by what was clicked. */
+const tables = [];
+function table(list) {
+  if (list.every((one) => typeof one === "number")) tables.push(list);
+  else list.filter(Array.isArray).forEach(table);
+  return list;
+}
+/** Things that look the same share a number in the store, so every list settles on the first of them. */
 function useObjects(entries) {
   placed = new Map(entries);
-  placedBack = new Map([...placed].map(([from, to]) => [to, from]));
+  placedBack = new Map();
+  for (const [from, to] of placed) if (!placedBack.has(to)) placedBack.set(to, from);
+  for (const list of tables) list.forEach((id, i) => { if (placed.has(id)) list[i] = placedBack.get(placed.get(id)); });
 }
 
 // Rows are Frozen, Abandoned, Furnished, Occult, Warped.
@@ -71,7 +84,8 @@ const FIXTURES = {
 const range = (from, count) => Array.from({ length: count }, (_, i) => from + i);
 let extra = [];
 /** Other files add the scenery they put down, so the installer brings it along. */
-const alsoUses = (...ids) => { extra = extra.concat(ids.flat(3)); };
+const alsoUses = (...ids) => { table(ids); extra = extra.concat(ids.flat(3)); };
+for (const list of [DOOR, BOSS_DOOR, GUARDIAN_DOOR, LADDER, CHEST, OPEN_CHEST, ...Object.values(SKILL_DOORS).flatMap(({ closed, open = [] }) => [closed, open])]) table(list);
 function objectsUsed() {
   const used = [
     DOOR, BOSS_DOOR, GUARDIAN_DOOR, LADDER, CHEST, OPEN_CHEST, ENTRANCES, range(LOCK, 64), KEY_DOOR.map((base) => range(base, 64)),
@@ -82,6 +96,6 @@ function objectsUsed() {
 }
 
 module.exports = {
-  npc, item, anim, gfx, object, oldNpc, oldItem, oldObject, useObjects, objectsUsed, alsoUses,
+  npc, item, anim, gfx, object, oldNpc, oldItem, oldObject, idOf, table, useObjects, objectsUsed, alsoUses,
   DOOR, BOSS_DOOR, GUARDIAN_DOOR, KEY_DOOR, LOCK, LADDER, ORE, TREE, PLANT, CHEST, OPEN_CHEST, ENTRANCES, KEY, keyName, SKILL_DOORS, FIXTURES, SHIFT,
 };

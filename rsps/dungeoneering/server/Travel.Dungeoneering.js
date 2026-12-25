@@ -6,7 +6,7 @@ const Work = require("./Work.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
 const { GATESTONE, GROUP_GATESTONE, RUNES } = Goods;
-const PORTALS = new Set([53124, 53125, 53126, 7528, 56146, 55606]);
+const PORTALS = Things.table([53124, 53125, 53126, 7528, 56146, 55606]);
 const CREATE = { level: 32, runes: ["cosmic", 3], xp: 43.5 }, OWN = { level: 32 }, GROUP = { level: 64, runes: ["law", 3], xp: 70 }, HOME_TAKES = 5;
 
 /** Whether a player has the Magic level and the runes for one of these spells. */

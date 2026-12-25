@@ -18,7 +18,7 @@ export const MAPS = [
 /** The dungeons came in one update, so nearly everything they use sits together. */
 const FISHING_SPOT = 2859;
 const NPCS = [FISHING_SPOT, ...range(9707, 12970)];
-const ITEMS = [...range(15700, 18420), ...range(18508, 18510), ...range(18819, 18830), 19669, ...range(19846, 19896)];
+const ITEMS = [...range(15700, 18420), ...range(18508, 18510), ...range(18819, 18830), ...range(19651, 19669), ...range(19846, 19896)];
 const ANIMATIONS = [...range(12980, 13800), ...range(14200, 15010)];
 const EFFECTS = range(2360, 2900);
 

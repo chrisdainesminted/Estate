@@ -66,17 +66,21 @@ export class Merge {
 
   /**
    * Gives every object its new number. Whatever the server puts down, takes away or lets someone
-   * click has to fit in a game message, and there are only about 1,600 such numbers free. The
-   * rest is scenery, which only a map mentions.
+   * click has to fit in a game message, and there are only about 1,600 such numbers free, so
+   * things that are the same in every way share one. The rest is scenery, which only a map mentions.
    */
   #placeObjects(settings, sendable) {
     const taken = this.settings.get(SETTINGS.object);
     let free = Math.max(...taken.keys()) + 1;
     this.objects = new Map();
+    const same = new Map();
     for (const id of [...settings.keys()].sort((a, b) => a - b)) {
       const send = sendable.has(id) || settings.get(id).options?.some(Boolean);
+      const look = send ? JSON.stringify(settings.get(id)) : null;
+      if (same.has(look)) { this.objects.set(id, same.get(look)); continue; }
       if (send && free > LAST_SENDABLE_OBJECT) throw new Error("Too many objects need a number that fits in a game message.");
       this.objects.set(id, send ? free++ : id + SHIFT.scenery);
+      if (send) same.set(look, this.objects.get(id));
     }
   }
 
@@ -114,7 +118,12 @@ export class Merge {
     for (const { places } of squares) for (const [id] of places) wanted.add(id);
     const objectSettings = await this.#read(OLD.objects, [...wanted], readObject, "objects");
     this.#placeObjects(objectSettings, new Set(objects));
-    for (const [id, object] of objectSettings) this.#put("object", ids.object(id), writeObject(object, this.#shapes(object), ids));
+    const written = new Set();
+    for (const [id, object] of objectSettings) {
+      if (written.has(ids.object(id))) continue;
+      written.add(ids.object(id));
+      this.#put("object", ids.object(id), writeObject(object, this.#shapes(object), ids));
+    }
 
     const underlays = new Set(), overlays = new Set();
     for (const { to, ground, places } of squares) {

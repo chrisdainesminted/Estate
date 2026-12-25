@@ -9,7 +9,7 @@ import { bzip2From } from "../frame/art.mjs";
 import { content } from "./content.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 2;
+export const VERSION = 5;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 
