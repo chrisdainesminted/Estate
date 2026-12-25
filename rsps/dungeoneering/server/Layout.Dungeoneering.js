@@ -203,7 +203,7 @@ function drawFloor({ floor, size, complexity, seed, skillDoors = [], puzzles = O
       else if (child.lock !== null) Object.assign(door, { kind: "key", key: child.lock });
       else if (skillDoors.length && complexity >= SKILL_DOOR.from && random.chance(SKILL_DOOR.chance)) {
         const { skill, most } = random.pick(skillDoors);
-        const level = child.critical ? most - random.below(10) : 1 + random.below(["Prayer", "Summoning"].includes(skill) ? 99 : 105);
+        const level = child.critical ? most - random.below(10) : 1 + random.below(["prayer", "summoning"].includes(skill) ? 99 : 105);
         Object.assign(door, { kind: "skill", skill, level: Math.max(1, level) });
       } else if (from.kind === "normal" && complexity >= GUARDIAN_DOOR.from && random.chance(GUARDIAN_DOOR.chance)) door.kind = "guardian";
       room.doors.push(door);

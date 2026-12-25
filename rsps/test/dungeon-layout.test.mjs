@@ -5,7 +5,7 @@ import rooms from "../dungeoneering/server/Rooms.Dungeoneering.js";
 
 const { SIZES, drawFloor, reachable, pathToBase } = layout;
 const { STEP, chunkOf, fitting, turnTile, themeOf } = rooms;
-const skillDoors = [{ skill: "Mining", most: 60 }, { skill: "Prayer", most: 45 }];
+const skillDoors = [{ skill: "mining", most: 60 }, { skill: "prayer", most: 45 }];
 
 /** Many floors of every size and complexity. */
 function* floors() {
@@ -50,7 +50,7 @@ test("doors on the critical way never ask for more than the group has", () => {
     if (door.kind !== "skill") continue;
     seen++;
     assert.ok(f.complexity >= 5 && door.level >= 1);
-    if (door.to.critical) assert.ok(door.level <= (door.skill === "Mining" ? 60 : 45));
+    if (door.to.critical) assert.ok(door.level <= (door.skill === "mining" ? 60 : 45));
   }
   assert.ok(seen > 100);
 });

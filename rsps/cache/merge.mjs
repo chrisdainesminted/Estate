@@ -25,6 +25,9 @@ const PACKED = { [OLD.objects]: 8, [OLD.npcs]: 7, [OLD.items]: 8, [OLD.animation
 const STANCES = 32;
 
 const shift = (kind) => (id) => id + SHIFT[kind];
+/** Items this old, such as a heap of coins, are the same in both games, so Old School's own serve. */
+const SHARED_ITEMS = 10_000;
+const sharedOr = (moved) => (id) => (id < SHARED_ITEMS ? id : moved(id));
 
 export class Merge {
   #log;
@@ -36,7 +39,7 @@ export class Merge {
     this.animations = new Set();
     this.joined = new Map(); // "12+34" -> the number of the model that joins 12 and 34
     this.ids = {
-      npc: shift("npc"), item: shift("item"), heldItem: shift("item"), effect: shift("effect"), frames: shift("frames"), rig: shift("rig"),
+      npc: shift("npc"), item: sharedOr(shift("item")), heldItem: sharedOr(shift("item")), effect: shift("effect"), frames: shift("frames"), rig: shift("rig"),
       underlay: shift("underlay"), overlay: shift("overlay"),
       model: (id) => { this.models.add(id); return id + SHIFT.model; },
       animation: (id) => { this.animations.add(id); return id + SHIFT.animation; },
@@ -144,7 +147,7 @@ export class Merge {
       const read = await this.#read(OLD.items, more, readItem, "items");
       for (const [id, item] of read) this.items.set(id, item);
       more = [...new Set([...read.values()].flatMap((item) => [item.note, ...(item.piles ?? []).map(([pile]) => pile)]))]
-        .filter((id) => id !== undefined && !this.items.has(id));
+        .filter((id) => id >= SHARED_ITEMS && !this.items.has(id));
     }
     for (const [id, item] of this.items) this.#put("item", ids.item(id), writeItem(item, ids, itemExtras(id, item)));
 

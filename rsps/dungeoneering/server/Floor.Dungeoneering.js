@@ -1,0 +1,378 @@
+/**
+ * One floor while a party is on it. The rooms are copies of the real ones, joined the way Layout drew
+ * them; a room is only put in place, and filled, when somebody first opens a door to it.
+ */
+const Common = require("./Common.Dungeoneering");
+const Things = require("./Things.Dungeoneering");
+const Rooms = require("./Rooms.Dungeoneering");
+const { drawFloor } = require("./Layout.Dungeoneering");
+const Fighting = require("./Fighting.Dungeoneering");
+
+const { STEP, turnTile } = Rooms;
+const ROOM = 16;
+const SCENERY = 10;
+/** How hard the monsters are at each complexity. */
+const TOUGHNESS = [0.7, 0.75, 0.8, 0.85, 0.95, 1];
+const FISHING_SPOT = 2859, FISHING_SPOT_TILE = 49922;
+
+let AreaClass = null;
+function areaClass() {
+  return AreaClass ??= class DungeonFloor extends Common.core.TemplatedInstanceArea {
+    pluginName = "Dungeoneering";
+    constructor(floor, width, height) {
+      super(width * 2, height * 2);
+      this.floor = floor;
+    }
+    getName() { return "Daemonheim"; }
+    isMulti() { return true; }
+    groundItemDespawnDelay() { return 1_000_000; }
+    allowSummonPet() { return false; }
+    canTrade() { return true; }
+    canTeleport(player) {
+      Common.message(player, "You can't teleport out of the dungeon. Use the way out in the first room.");
+      return false;
+    }
+    canAttack(attacker, target) {
+      if (attacker.isPlayer?.() && target.isPlayer?.()) return false;
+      return this.floor.sameRoom(attacker, target) ? null : false;
+    }
+    /** Monsters stay in the room they live in. */
+    canNpcStep(npc, from, to) {
+      const room = npc.dungeonRoom;
+      if (!room) return null;
+      const size = npc.getSize?.() ?? 1;
+      const x = to.getX() - this.getBaseX() - room.x * ROOM, y = to.getY() - this.getBaseY() - room.y * ROOM;
+      return x >= 1 && y >= 1 && x + size <= ROOM - 1 && y + size <= ROOM - 1 ? null : false;
+    }
+    npcAggression(player, npc) {
+      if (!this.floor.sameRoom(player, npc) || npc.dungeonCalm) return false;
+      return this.floor.hidden?.(player, npc) ? false : true;
+    }
+    destroy() {
+      if (this.isDestroyed()) return;
+      for (const entity of [...this.entities]) {
+        if (!entity.isNpc?.()) continue;
+        this.detach(entity);
+        Common.api.removeNpc(entity);
+      }
+      super.destroy();
+    }
+    postLeave(mobile, logout) {
+      const player = mobile.isPlayer?.() ? mobile.getAsPlayer() : null;
+      super.postLeave(mobile, logout);
+      if (player) this.floor.left(player, logout);
+    }
+  };
+}
+
+class Floor {
+  /** `party`: { members, floor, complexity, size }. */
+  constructor(party, { seed = Common.below(2 ** 31), lastBoss = null } = {}) {
+    this.party = party;
+    const { floor, complexity, size } = party;
+    const most = (name) => Math.max(...party.members.map((player) => Common.level(player, name)));
+    const theme = Rooms.themeOf(floor);
+    const skillDoors = Object.entries(Things.SKILL_DOORS).filter(([, door]) => door.closed[theme]).map(([name, door]) => ({ skill: name, most: most(door.skill) }));
+    this.plan = drawFloor({ floor, size, complexity, seed, skillDoors, puzzles: require("./Puzzles.Dungeoneering").READY, lastBoss });
+    this.theme = this.plan.theme;
+    this.area = new (areaClass())(this, this.plan.width, this.plan.height);
+    this.combat = party.members.map((player) => player.getSkillManager().getCombatLevel());
+    this.most = most;
+    this.opened = new Set();
+    this.keys = new Set();
+    this.deaths = new Map();
+    this.guardians = { killed: 0, all: 0 };
+    this.ticks = 0;
+    this.won = false;
+    this.ended = false;
+    this.voted = new Set();
+    /** What each player did, for the titles at the end. */
+    this.deeds = new Map(party.members.map((player) => [player, { damage: 0, taken: 0, kills: 0, healed: 0, skilling: 0 }]));
+  }
+
+  get complexity() { return this.plan.complexity; }
+  get players() { return this.area.getPlayers(); }
+  get averageCombat() { return this.combat.reduce((sum, one) => sum + one, 0) / this.combat.length; }
+  get totalCombat() { return this.combat.reduce((sum, one) => sum + one, 0); }
+
+  // ---- places ----
+
+  /** A tile of a room, by where it is before the room is turned. */
+  tile(room, x, y, width = 1, height = 1) {
+    const [tx, ty] = turnTile(x, y, room.turn, width, height);
+    return this.area.tile(room.x * ROOM + tx, room.y * ROOM + ty, 0);
+  }
+  /** The other way round: which tile of the unturned room this is. */
+  inRoom(room, location, width = 1, height = 1) {
+    const x = location.getX() - this.area.getBaseX() - room.x * ROOM, y = location.getY() - this.area.getBaseY() - room.y * ROOM;
+    return turnTile(x, y, 4 - room.turn, width, height);
+  }
+  roomAt(location) {
+    if (!this.area.contains(location)) return null;
+    const x = Math.floor((location.getX() - this.area.getBaseX()) / ROOM), y = Math.floor((location.getY() - this.area.getBaseY()) / ROOM);
+    return this.plan.rooms.find((room) => room.x === x && room.y === y) ?? null;
+  }
+  roomOf(mobile) { return this.roomAt(mobile.getLocation()); }
+  sameRoom(a, b) { return this.roomOf(a) === this.roomOf(b); }
+  playersIn(room) { return this.players.filter((player) => this.roomOf(player) === room); }
+  npcsIn(room) { return [...(room.npcs ?? [])]; }
+
+  /** Whether nothing stands on, or walls off, a square of tiles. */
+  free(location, size = 1) {
+    for (let x = 0; x < size; x++) for (let y = 0; y < size; y++) {
+      const tile = location.transform(x, y);
+      if (this.area.getClip(tile) !== 0 || this.objectAt(tile)) return false;
+    }
+    return true;
+  }
+  objectAt(location, type = SCENERY) {
+    return Common.core.ObjectManager.objectsAt?.(location)?.find((one) => one.getType() === type && one.getPrivateArea() === this.area)
+      ?? this.area.getObjects().find((one) => one.getType() === type && one.getLocation().equals(location))
+      ?? this.area.getTemplateObject(location, type);
+  }
+  randomTile(room, size = 1, { from = 2, to = 13, near = null, within = 3 } = {}) {
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const tile = near
+        ? near.transform(Common.between(-within, within), Common.between(-within, within))
+        : this.tile(room, Common.between(from, to + 1 - size), Common.between(from, to + 1 - size), size, size);
+      if (this.roomAt(tile) === room && this.free(tile, size)) return tile;
+    }
+    return this.tile(room, 7, 7, size, size);
+  }
+
+  // ---- putting things down ----
+
+  /** Puts scenery down at a tile of the unturned room; `face` turns with the room too. */
+  place(room, id, x, y, face = 0, { width = 1, height = 1, type = SCENERY } = {}) {
+    return this.placeAt(id, this.tile(room, x, y, ...(face & 1 ? [height, width] : [width, height])), (face + room.turn) & 3, type);
+  }
+  placeAt(id, location, face = 0, type = SCENERY) {
+    const { GameObject, ObjectManager } = Common.core;
+    const object = new GameObject(Things.object(id), location, type, face, this.area);
+    ObjectManager.register(object, true);
+    return object;
+  }
+  remove(object) { Common.core.ObjectManager.deregister(object, true); }
+  animateObject(object, id) {
+    for (const player of this.players) player.getPacketSender().sendObjectAnimation(object, new Common.core.Animation(Things.anim(id)));
+  }
+
+  spawn(room, id, location, { guardian = false, face = null, calm = false, still = false, health = null } = {}) {
+    const npc = Common.api.spawnNpc({ id: Things.npc(id), x: location.getX(), y: location.getY(), z: 0, wanderRadius: still ? 0 : 5 });
+    if (!npc) return null;
+    npc.__skipDefaultRespawn = true;
+    Object.assign(npc, { dungeonFloor: this, dungeonRoom: room, dungeonGuardian: guardian, dungeonCalm: calm });
+    this.area.add(npc);
+    if (health) npc.setMaxHitpoints(health).setHitpoints(health);
+    if (still) npc.getMovementQueue().setBlockMovement(true).reset();
+    if (face) npc.setPositionToFace(face);
+    (room.npcs ??= new Set()).add(npc);
+    if (guardian) { room.guardians = (room.guardians ?? 0) + 1; this.guardians.all++; }
+    return npc;
+  }
+  dismiss(npc) {
+    npc.dungeonRoom?.npcs?.delete(npc);
+    this.area.detach(npc);
+    Common.api.removeNpc(npc);
+  }
+
+  /** Leaves something on the floor for anyone in the party. */
+  drop(id, amount, location) {
+    const { ItemOnGround, ItemOnGroundManager } = Common.core;
+    const State = Common.core.GroundItemState;
+    const item = Common.newItem(id, amount);
+    const count = item.getDefinition().isStackable() ? 1 : amount;
+    for (let i = 0; i < count; i++) {
+      ItemOnGroundManager.register(new ItemOnGround(State.SEEN_BY_EVERYONE, undefined, location.clone(), Common.newItem(id, count === 1 ? amount : 1), false, -1, this.area));
+    }
+  }
+
+  tell(text) { for (const player of this.players) Common.message(player, text); }
+
+  // ---- rooms and doors ----
+
+  start() {
+    this.open(this.plan.base);
+    const { base } = this.plan;
+    for (const player of this.party.members) {
+      this.area.enter(player);
+      player.moveTo(this.homeTile());
+    }
+    require("./Supplies.Dungeoneering").setTable(this, base);
+    Common.everyTick(() => {
+      if (this.ended) return false;
+      this.ticks++;
+      for (const room of this.opened) room.tick?.(this.ticks);
+      return true;
+    });
+  }
+  homeTile() { return this.randomTile(this.plan.base, 1, { from: 6, to: 8 }); }
+
+  /** Puts a room in place, with everything in it. */
+  open(room) {
+    if (this.opened.has(room)) return;
+    this.opened.add(room);
+    const [chunkX, chunkY] = Rooms.chunkOf(room.from, this.theme, this.complexity);
+    for (const plane of [0, 1]) this.area.copySquare(2, chunkX, chunkY, plane, room.x * 2, room.y * 2, plane, room.turn);
+    room.npcs ??= new Set();
+    for (const door of room.doors) this.hang(room, door);
+
+    if (room.key !== null) {
+      const [x, y] = room.from.key ?? [7, 1];
+      this.drop(Things.KEY + 2 * room.key, 1, this.tile(room, x, y));
+    }
+    const { kind } = room.from;
+    if (kind === "normal") {
+      this.populate(room);
+      require("./Resources.Dungeoneering").place(this, room);
+    } else if (kind === "boss") require("./Bosses.Dungeoneering").arrive(this, room);
+    else if (kind === "puzzle") require("./Puzzles.Dungeoneering").arrive(this, room);
+    this.checkGuardians(room);
+    this.onChange?.();
+  }
+
+  /** The tile and turn of whatever is in a doorway: `depth` 0 for the door, 1 for what blocks it. */
+  doorway(room, side, depth) {
+    const [x, y] = turnTile(depth, 7, side, 1, 2);
+    return { location: this.area.tile(room.x * ROOM + x, room.y * ROOM + y, 0), face: side };
+  }
+  /** Hangs the right door, and what keeps it shut. */
+  hang(room, door) {
+    const put = (id, depth) => { const { location, face } = this.doorway(room, door.side, depth); return this.placeAt(id, location, face); };
+    if (door.kind === "key") {
+      put(Things.KEY_DOOR[this.theme] + door.key, 0);
+      door.block = put(Things.LOCK + door.key, 1);
+    } else if (door.kind === "skill") {
+      const { closed, open } = Things.SKILL_DOORS[door.skill];
+      if (open) put(closed[this.theme], 0);
+      else { this.hangPlain(room, door); door.block = put(closed[this.theme], 1); }
+    } else if (door.kind === "guardian") put(Things.GUARDIAN_DOOR[this.theme], 0);
+    else this.hangPlain(room, door);
+  }
+  hangPlain(room, door) {
+    if (door.to.boss) { const { location, face } = this.doorway(room, door.side, 0); this.placeAt(Things.BOSS_DOOR[this.theme], location, face); }
+  }
+
+  /** A click on any door of the dungeon. Answers whether it was one of ours. */
+  useDoor(player, object) {
+    const room = this.roomOf(player);
+    if (!room) return false;
+    const side = object.getFace();
+    const door = room.doors.find((one) => one.side === side);
+    if (!door) {
+      if (room.parent && STEP[side] && room.x + STEP[side][0] === room.parent.x && room.y + STEP[side][1] === room.parent.y) return this.walk(player, room, side, room.parent);
+      return false;
+    }
+    if (door.kind === "guardian") Common.message(player, "The door won't open until every guardian of this room is dead.");
+    else if (door.kind === "puzzle") Common.message(player, room.lockedText ?? "The door is locked. There must be a way to open it in this room.");
+    else if (door.kind === "key") return this.unlock(player, room, door);
+    else if (door.kind === "skill") require("./SkillDoors.Dungeoneering").attempt(this, player, room, door, object);
+    else if (door.to.boss && !this.opened.has(door.to) && this.fighting(player)) Common.message(player, "This door is too complex to open while you're in combat.");
+    else return this.walk(player, room, side, door.to);
+    return true;
+  }
+  fighting(player) { return !!player.getCombat().getAttacker?.() && this.npcsIn(this.roomOf(player)).some((npc) => npc.getCombat().getTarget?.() === player); }
+
+  unlock(player, room, door) {
+    if (!this.keys.has(door.key)) { Common.message(player, `You need ${/^[aeiou]/.test(Things.keyName(door.key)) ? "an" : "a"} ${Things.keyName(door.key)} to open this door.`); return true; }
+    this.keys.delete(door.key);
+    Common.animate(player, 13798);
+    if (door.block) this.animateObject(door.block, 13594);
+    this.tell(`${player === this.party.members[0] && this.players.length === 1 ? "You unlock" : `${player.getUsername()} unlocks`} the door with the ${Things.keyName(door.key)}.`);
+    Common.later(1, () => { if (door.block) this.remove(door.block); door.block = null; door.kind = "open"; this.onChange?.(); });
+    return true;
+  }
+  /** Clears whatever stood in a doorway. */
+  clear(door, { swapTo = null, room = null } = {}) {
+    if (door.block) this.remove(door.block);
+    door.block = null;
+    door.kind = "open";
+    if (swapTo) { const { location, face } = this.doorway(room, door.side, 0); this.placeAt(swapTo, location, face); }
+    this.onChange?.();
+  }
+
+  walk(player, room, side, to) {
+    const [dx, dy] = STEP[side];
+    const step = () => {
+      if (this.ended || this.roomOf(player) !== room) return;
+      const here = player.getLocation();
+      player.getMovementQueue().reset();
+      player.moveTo(here.transform(dx * 3, dy * 3));
+      to.entered?.(player);
+    };
+    if (this.opened.has(to)) step();
+    else { this.open(to); Common.later(1, step); }
+    return true;
+  }
+
+  // ---- monsters ----
+
+  populate(room) {
+    const tough = TOUGHNESS[this.complexity - 1];
+    const count = Common.between(1, 2 + this.party.members.length);
+    const guarded = room.doors.some((door) => door.kind === "guardian");
+    const ids = Fighting.band(this.theme, this.totalCombat * 1.2 * tough, this.averageCombat * 1.4 * tough, count);
+    if (Common.oneIn(8)) { const id = Fighting.slayerCreature(this.theme, this.most("SLAYER")); if (id) ids.push(id); }
+    for (const id of ids) {
+      const size = Common.core.CacheDefinitions.getNpc(Things.npc(id))?.size ?? 1;
+      this.spawn(room, id, this.randomTile(room, size), { guardian: guarded });
+    }
+    if (this.complexity >= 4 && room.critical && Common.oneIn(4)) require("./Hunter.Dungeoneering").spawn(this, room);
+  }
+
+  died(npc, killer) {
+    const room = npc.dungeonRoom;
+    room?.npcs?.delete(npc);
+    const deeds = this.deeds.get(killer);
+    if (deeds) deeds.kills++;
+    if (npc.dungeonGuardian) { room.guardians--; this.guardians.killed++; }
+    if (npc.dungeonDies) npc.dungeonDies(killer);
+    else require("./Supplies.Dungeoneering").loot(this, npc, killer);
+    if (room) this.checkGuardians(room);
+  }
+  /** Opens a room's guardian doors once nothing guards them. */
+  checkGuardians(room) {
+    if (room.guardians > 0) return;
+    for (const door of room.doors) {
+      if (door.kind !== "guardian") continue;
+      this.clear(door, { swapTo: door.to.boss ? Things.BOSS_DOOR[this.theme] : Things.DOOR[this.theme], room });
+    }
+  }
+
+  // ---- the end ----
+
+  /** The boss is dead: a way down appears. */
+  bossDied(room, [x, y, face]) {
+    if (this.won) return;
+    this.won = true;
+    this.place(room, Things.LADDER[this.theme], x, y, face, { width: 1, height: 2 });
+    this.tell("You have defeated the boss. Climb down the ladder when the party is ready.");
+  }
+  vote(player) {
+    if (!this.won || this.voted.has(player)) return;
+    this.voted.add(player);
+    const waiting = this.players.filter((one) => !this.voted.has(one));
+    if (waiting.length) return this.tell(`${player.getUsername()} is ready to move on. Waiting for ${waiting.map((one) => one.getUsername()).join(", ")}.`);
+    require("./Rewards.Dungeoneering").finish(this);
+  }
+
+  playerDied(player) {
+    this.deaths.set(player, (this.deaths.get(player) ?? 0) + 1);
+    player.resetAttributes();
+    player.moveTo(this.homeTile());
+    Common.message(player, "You have died, and find yourself back at the start of the floor.");
+  }
+
+  left(player, logout) {
+    require("./Party.Dungeoneering").leftFloor(this, player, logout);
+    if (!this.players.length) this.close();
+  }
+  close() {
+    this.ended = true;
+    if (!this.area.isDestroyed()) this.area.destroy();
+  }
+}
+
+const floorOf = (player) => (player?.getPrivateArea?.() instanceof (AreaClass ?? Object) ? player.getPrivateArea().floor ?? null : null);
+
+module.exports = { Floor, floorOf, FISHING_SPOT, FISHING_SPOT_TILE, TOUGHNESS };
