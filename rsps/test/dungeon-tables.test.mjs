@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { gear, storeStats, plain, TIER_LEVELS } = require("../dungeoneering/server/Gear.Dungeoneering.js");
+const { SPECIES, SLAYER, speciesOf, SPELLS, MASTYX } = require("../dungeoneering/server/Monsters.Dungeoneering.js");
+const { THEMES } = require("../dungeoneering/server/Rooms.Dungeoneering.js");
+
+test("gear is read from its name", () => {
+  const rapier = gear("Primal rapier");
+  assert.equal(rapier.tier, TIER_LEVELS.length - 1);
+  assert.deepEqual(rapier.needs, { ATTACK: 99 });
+  assert.equal(rapier.weapon, "SWORD");
+  assert.equal(gear("Novite platebody").needs.DEFENCE, TIER_LEVELS[0]);
+  assert.equal(gear("Raw heim crab"), null);
+});
+
+test("better metal gives better numbers", () => {
+  const strength = (name) => Object.values(storeStats(gear(name))).reduce((sum, value) => sum + value, 0);
+  assert.ok(strength("Primal platebody") > strength("Promethium platebody"));
+  assert.ok(strength("Promethium platebody") > strength("Novite platebody"));
+});
+
+test("a bound item counts as the item itself", () => {
+  assert.equal(plain("Primal rapier (b)"), plain("Primal rapier"));
+});
+
+test("every theme has close fighters, archers and mages of its own", () => {
+  for (const theme of THEMES.keys()) {
+    const here = Object.values(SPECIES).filter((species) => species.themes.includes(theme));
+    for (const style of ["ranged", "magic"]) assert.ok(here.some((species) => species.style === style), `${style} in theme ${theme}`);
+    assert.ok(here.filter((species) => !species.style).length >= 5);
+  }
+});
+
+test("no monster belongs to two species", () => {
+  const all = [...Object.values(SPECIES), ...Object.values(SLAYER)].flatMap((species) => species.ids);
+  assert.equal(new Set(all).size, all.length);
+  for (const id of all) assert.equal(speciesOf.get(id).anims.length, 3);
+});
+
+test("spells and hunted creatures are complete", () => {
+  assert.equal(SPELLS.length, 16);
+  assert.equal(MASTYX.length, 10);
+  assert.equal(MASTYX[9].hide, 17442);
+});
