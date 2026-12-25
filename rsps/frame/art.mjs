@@ -284,7 +284,7 @@ async function download(id) {
 }
 
 /** TSPS's own bzip2 reader; Node has none. */
-function bzip2From(tsps) {
+export function bzip2From(tsps) {
   const bzip2 = createRequire(`${tsps}/server/package.json`)("bzip2");
   return (bytes) => bzip2.simple(bzip2.array(bytes));
 }
