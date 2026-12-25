@@ -9,7 +9,7 @@ import { crc32, deflateSync, gunzipSync } from "node:zlib";
 /** RuneScape 2 as it was on 31 December 2010, revision 634. */
 const CACHE = "https://archive.openrs2.org/caches/runescape/1192/archives/8/groups/";
 /** Raise this when the recipe below changes, so installs make the file again. */
-export const VERSION = 1;
+export const VERSION = 2;
 
 // ---- reading ----
 
@@ -166,6 +166,9 @@ export const RINGS = -20102;
 export function recipe(rs) {
   const out = {};
   for (const [from, to] of SAME) for (let id = from; id <= to; id++) out[id] = rs(id);
+
+  // Today's game puts a glow behind maxed skills, cut to the shape of its own icons.
+  for (let id = 7431; id <= 7453; id++) out[id] = image(25, 25);
 
   // Tabs: a 30 by 37 stone, lighter when chosen.
   out[1180] = rs(1836);
