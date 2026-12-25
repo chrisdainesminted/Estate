@@ -146,7 +146,7 @@ function burrow(fight) {
   });
 }
 const gravecreeper = {
-  ids: range(11708, 11720), anims: [14503, 14507, 14500], pierce: 0.6,
+  ids: range(11708, 11720), anims: [14503, 0, 14500], pierce: 0.6,
   attacks: [{ style: "melee", anim: 14503, pierce: 0 }, { style: "ranged", anim: 14504, flies: 2753, height: 65 }],
   begin(fight) {
     const at = (list, type) => new Map(list.flatMap((id) => fight.find(id, type).map((object) => [object.getLocation().toString(), [id, object.getFace()]])));

@@ -219,6 +219,7 @@ class Floor {
       if (this.ended) return false;
       this.ticks++;
       for (const room of this.opened) room.tick?.(this.ticks);
+      this.countUnclaimed();
       return true;
     });
   }
@@ -336,7 +337,14 @@ class Floor {
     if (this.complexity >= 4 && room.critical && Common.oneIn(4)) require("./Hunter.Dungeoneering").spawn(this, room);
   }
 
+  /** What burns, poison or a trap finished off has no killer, so the world doesn't report it. */
+  countUnclaimed() {
+    for (const room of this.opened) for (const npc of this.npcsIn(room)) if (npc.getHitpoints() <= 0 && !npc.isRegistered()) this.died(npc, this.players[0] ?? null);
+  }
+
   died(npc, killer) {
+    if (npc.dungeonGone) return;
+    npc.dungeonGone = true;
     const room = npc.dungeonRoom;
     room?.npcs?.delete(npc);
     const deeds = this.deeds.get(killer);

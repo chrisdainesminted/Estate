@@ -7,7 +7,7 @@ const { range } = require("./Monsters.Dungeoneering");
 // ---- Divine skinweaver: a friend, who needs five tunnels closed ----
 
 const OPEN_TUNNELS = [49286, 49287, 49288], CLOSED_TUNNEL = 49289, WALL = 0;
-const HOLES = [[0, 10], [5, 15], [11, 15], [15, 10], [15, 5]];
+const HOLES = [[0, 10], [5, 15], [11, 15], [15, 9], [15, 5]];
 const ASKS = ["Ride the wind and smite the tunnel.", "We have little time, tear down the tunnel.", "Churra! Bring down the tunnel while you can."];
 const EVERY = 20, MOST_SKELETONS = 20, KILLS_FOR_A_TUNNEL = 3, HEALS = 0.35, HEALS_WITHIN = 3;
 const STEP = [[-1, 0], [0, 1], [1, 0], [0, -1]];
@@ -15,7 +15,7 @@ Things.alsoUses(OPEN_TUNNELS, CLOSED_TUNNEL);
 const speaks = (fight, text) => { fight.say(text); fight.tell(`Divine skinweaver: ${text}`); };
 const skinweaver = {
   ids: [10058], anims: [13678, 13678, 13678], attacks: [], still: true, calm: true,
-  begin(fight) { fight.state = { closed: 0, killed: 0, asked: false, next: 3, rested: 0 }; },
+  begin(fight) { fight.safe = true; fight.state = { closed: 0, killed: 0, asked: false, next: 3, rested: 0 }; },
   tick(fight) {
     const { state, npc, floor, players } = fight;
     if (!players.length) return fight.dismissHelpers();
