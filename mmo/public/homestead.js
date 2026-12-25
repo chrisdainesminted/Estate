@@ -1,8 +1,8 @@
-// The homestead: a timber house going up, a clay oven, a log pile, a woven fence,
-// dry-stone walls and flagstones. Everything is made here from simple shapes.
+// The homestead: a cottage, market stall, lamps, a clay oven, a log pile, a woven
+// fence, dry-stone walls and flagstones. Everything is made here from simple shapes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HOUSE, OVEN, LOGS, BENCH, BEAMS, STAIRS, BARRELS, FENCE, WALLS, along, height, noise, pathX, smooth } from './world.js';
+import { HOUSE, OVEN, LOGS, BENCH, BEAMS, STAIRS, BARRELS, STALL, LAMPS, FENCE, WALLS, along, height, noise, pathX, smooth } from './world.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 
@@ -32,46 +32,102 @@ function slab(k) {
 
 export function buildHomestead(scene, { rock, planks, bark, dirt }, high) {
   const add = (parts, mat, cast = true) => {
-    const m = new THREE.Mesh(Array.isArray(parts) ? mergeGeometries(parts) : parts, mat);
+    const m = new THREE.Mesh(Array.isArray(parts) ? mergeGeometries(parts.some((g) => !g.index) ? parts.map((g) => (g.index ? g.toNonIndexed() : g)) : parts) : parts, mat);
     m.castShadow = cast; m.receiveShadow = true;
     scene.add(m);
     return m;
   };
   const mat = (set, color, more) => new THREE.MeshStandardMaterial({ ...set, color, ...more });
-  const oak = mat(planks, '#5f5a50'), pale = mat(planks, '#c9c4b0'), stone = mat(rock, '#a9b0ba');
+  const oak = mat(planks, '#8d7c68'), pale = mat(planks, '#c9c4b0'), stone = mat(rock, '#a9b0ba');
 
-  // ---- The house: floor on stilts, posts, rails, braces and roof frames ----
-  const { x: hx, z: hz, w, d } = HOUSE, y0 = height(hx, hz), fl = y0 + 0.95, wall = 2.5, X = w / 2 - 0.15, Z = d / 2 - 0.15, F = [], rows = [-Z, 0, Z];
-  const at = (x, y, z) => V(hx + x, fl + y, hz + z);
-  for (const x of [-X, -X / 3, X / 3, X]) for (const z of rows) F.push(beam(V(hx + x, height(hx + x, hz + z) - 0.3, hz + z), at(x, 0, z), 0.24));
-  for (const z of rows) F.push(beam(at(-X - 0.2, -0.16, z), at(X + 0.2, -0.16, z), 0.2, 0.24));
-  const boards = [];
-  for (let i = 0, x = -w / 2; x < w / 2 - 0.05; x += 0.3, i++) { const j = (noise(i, 3) - 0.5) * 0.16; boards.push(beam(at(x + 0.15, 0.02 + noise(i, 4) * 0.015, -d / 2 + j - 0.1), at(x + 0.15, 0.02 + noise(i, 5) * 0.015, d / 2 + j + 0.1), 0.28, 0.07)); }
+  // ---- The cottage: stone footing, plaster and timber walls, a slate roof ----
+  const { x: hx, z: hz, w, d } = HOUSE, y0 = height(hx, hz), fl = y0 + 0.5, wall = 2.55, X = w / 2 - 0.1, Z = d / 2 - 0.1, F = [], at = (x, y, z) => V(hx + x, fl + y, hz + z);
+  const block3 = (a, b, k = 2) => { // a box between two corners, with even texture
+    const g = new THREE.BoxGeometry(b.x - a.x, b.y - a.y, b.z - a.z), u = g.attributes.uv, n = g.attributes.normal, p = g.attributes.position;
+    for (let i = 0; i < u.count; i++) u.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i)) / k, (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) : p.getY(i)) / k);
+    return g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  };
+  const rise = 2.7, slope = (z) => wall + rise * (1 - Math.abs(z) / Z), plaster = new THREE.MeshStandardMaterial({ map: rock.map, normalMap: rock.normalMap, normalScale: new THREE.Vector2(0.35, 0.35), color: '#fffdf2', roughness: 0.95 });
+  plaster.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'float lm = dot(texture2D(map, vMapUv).rgb, vec3(.33)); diffuseColor.rgb *= vec3(.80, .70, .52) * mix(.78, 1.12, smoothstep(.05, .4, lm));'); };
+  const gable = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-Z, 0), new THREE.Vector2(Z, 0), new THREE.Vector2(0, rise)]), { depth: 2 * X - 0.12, bevelEnabled: false }).rotateY(Math.PI / 2).translate(hx - X + 0.06, fl + wall, hz);
+  add([block3(at(-X + 0.06, 0, -Z + 0.06), at(X - 0.06, wall, Z - 0.06)).toNonIndexed(), gable], plaster);
+  const foot = []; // big rough stones round the bottom
+  for (const [x0, z0, x1, z1] of [[-w / 2, d / 2, w / 2, d / 2], [-w / 2, -d / 2, w / 2, -d / 2], [-w / 2, -d / 2, -w / 2, d / 2], [w / 2, -d / 2, w / 2, d / 2]]) {
+    const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 0.55), side = x0 === x1;
+    for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) { const t = (i + 0.5 + (r % 2) * 0.3 - 0.15) / n, j = noise(i + r * 20, n + x0 * 7 + z0 * 3); foot.push(slab((i + r) % 4).scale(0.62, 0.3, 0.34 + j * 0.1).rotateY(side ? Math.PI / 2 : 0).translate(hx + x0 + (x1 - x0) * t, fl - 0.62 + (r + 1) * 0.28, hz + z0 + (z1 - z0) * t)); }
+  }
+  add(foot, mat(rock, '#8d9bb3'));
   for (const z of [-Z, Z]) {
-    for (const x of [-X, -X * 0.52, -X * 0.12, X * 0.35, X]) F.push(beam(at(x, 0, z), at(x, wall, z), 0.2));
-    F.push(beam(at(-X - 0.25, wall, z), at(X + 0.25, wall, z), 0.2, 0.22), beam(at(X * 0.35, 1.15, z), at(X, 1.15, z), 0.13), beam(at(X * 0.68, 1.15, z), at(X * 0.68, wall, z), 0.13));
-    if (z < 0) F.push(beam(at(-X, 1.15, z), at(-X * 0.12, 1.15, z), 0.13), beam(at(-X, 0.1, z), at(-X * 0.55, 1.1, z), 0.12));
+    for (const x of [-X, -X * 0.42, 0.06 * X, X * 0.5, X]) F.push(beam(at(x, -0.05, z), at(x, wall, z), 0.24));
+    F.push(beam(at(-X - 0.15, wall, z), at(X + 0.15, wall, z), 0.26, 0.28), beam(at(-X, 0.08, z), at(X, 0.08, z), 0.22), beam(at(X * 0.06, 1.0, z), at(X, 1.0, z), 0.16));
+    F.push(beam(at(-X * 0.97, 0.1, z), at(-X * 0.8, 1, z), 0.14), beam(at(X * 0.1, 0.1, z), at(X * 0.47, 1, z), 0.15), beam(at(X * 0.96, 0.1, z), at(X * 0.54, 1, z), 0.15));
   }
   for (const x of [-X, X]) {
-    for (const z of [-Z * 0.33, Z * 0.33]) F.push(beam(at(x, 0, z), at(x, wall, z), 0.17));
-    F.push(beam(at(x, wall, -Z - 0.2), at(x, wall, Z + 0.2), 0.2, 0.22), beam(at(x, 1.15, -Z), at(x, 1.15, Z), 0.13), beam(at(x, 0.1, Z), at(x, 1.1, Z * 0.36), 0.12));
+    F.push(beam(at(x, -0.05, 0), at(x, wall + rise, 0), 0.22), beam(at(x, wall, -Z - 0.1), at(x, wall, Z + 0.1), 0.26, 0.28), beam(at(x, 0.08, -Z), at(x, 0.08, Z), 0.22), beam(at(x, 1.0, -Z), at(x, 1.0, Z), 0.16), beam(at(x, wall + 1.2, -Z * 0.55), at(x, wall + 1.2, Z * 0.55), 0.18));
+    for (const s of [-1, 1]) F.push(beam(at(x, 0.1, s * 0.15), at(x, 1, s * Z * 0.9), 0.15), beam(at(x, wall + 0.1, s * Z * 0.75), at(x, wall + 1.15, s * 0.15), 0.15), beam(at(x + Math.sign(x) * 0.42, wall - 0.4, s * (Z + 0.5)), at(x + Math.sign(x) * 0.42, wall + rise + 0.2, 0), 0.14, 0.26));
   }
-  const ridge = 2.35; // the roof runs front to back, so its gables face you
-  for (const z of [-Z - 0.15, -Z * 0.33, Z * 0.33, Z + 0.15]) {
-    for (const s of [-1, 1]) F.push(beam(at(s * (X + 0.45), wall - 0.32, z), at(-s * 0.18, wall + ridge + 0.12, z + s * 0.09), 0.17));
-    F.push(beam(at(-X * 0.5, wall + ridge * 0.5, z), at(X * 0.5, wall + ridge * 0.5, z), 0.13));
-  }
-  F.push(beam(at(0, wall + ridge - 0.1, -Z - 0.5), at(0, wall + ridge - 0.1, Z + 0.5), 0.17));
-  // A few rafters boarded over already, on the far side.
-  for (let i = 0; i < 6; i++) { const t = 0.04 + i * 0.09, px = X + 0.45 - (X + 0.63) * t, py = wall - 0.32 + (ridge + 0.44) * t + 0.14; F.push(beam(at(px, py, -Z - 0.4), at(px, py, Z * (0.4 - i * 0.12)), 0.3, 0.05)); }
-  add(F, oak); add(boards, mat(planks, '#7f7a6c'));
-  // Crane mast behind the house
-  add([beam(at(X + 1.6, -1.2, -Z), at(X + 1.6, 7, -Z), 0.3), beam(at(X + 0.4, -1.1, -Z), at(X + 1.6, 2.4, -Z), 0.2), beam(at(X + 2.8, -1.1, -Z), at(X + 1.6, 2.4, -Z), 0.2), beam(at(X + 2, 6.8, -Z), at(-X * 0.2, 7.5, -Z), 0.22)], oak);
-  // Stairs up to the floor
-  const st = [], sz = hz + d / 2, sx = STAIRS.x, rise = fl - height(sx, sz + 1.3);
-  for (const s of [-0.78, 0.78]) st.push(beam(V(sx + s, fl - rise - 0.1, sz + 1.4), V(sx + s, fl, sz + 0.02), 0.09, 0.26));
-  for (let i = 0; i < 5; i++) { const t = (i + 0.6) / 5; st.push(beam(V(sx - 0.86, fl - rise * (1 - t) + 0.04, sz + 1.4 - t * 1.4), V(sx + 0.86, fl - rise * (1 - t) + 0.04, sz + 1.4 - t * 1.4), 0.07, 0.31)); }
-  add(st, pale);
+  // Roof slates, each its own shade
+  const tiles = [], shades = [], tone = new THREE.Color();
+  const roof = (cx, cy, cz, half, run, up, turn) => { // two slopes meeting at a ridge of length 2*half
+    const long = Math.hypot(run, up), rows2 = Math.round(long / 0.3), cols = Math.round((half * 2) / 0.42), tilt = Math.atan2(up, run);
+    for (const s of [-1, 1]) for (let r = 0; r < rows2; r++) for (let c = 0; c < cols; c++) {
+      const j = noise(c + s * 40, r + half * 9), t = (r + 0.45) / rows2, g = new THREE.BoxGeometry(0.44, 0.055, 0.42 + j * 0.05);
+      g.rotateX(0.09).rotateY((j - 0.5) * 0.05).rotateX(tilt).translate(-half + (c + 0.5 + (r % 2) * 0.5 - 0.25) * 0.42, -up * t + 0.05, run * t);
+      if (s < 0) g.rotateY(Math.PI);
+      tiles.push(g.rotateY(turn).translate(cx, cy, cz));
+      tone.setHSL(0.6 + (j - 0.5) * 0.05, 0.34, 0.15 + noise(r, c * 3) * 0.1); for (let i = 0; i < 24; i++) shades.push(tone.r, tone.g, tone.b);
+    }
+  };
+  const slope2 = rise / Z, over = Z + 0.55;
+  roof(hx, fl + wall + rise + 0.16, hz, X + 0.45, over, over * slope2, 0);
+  // Porch over the door
+  const px = STAIRS.x, pz = hz + d / 2 + 0.55, py = fl + 3.05;
+  roof(px, py, pz, 0.8, 1.25, 0.95, Math.PI / 2);
+  for (const s of [-1, 1]) F.push(beam(V(px + s * 0.92, y0 - 0.1, pz + 0.6), V(px + s * 0.92, py - 0.72, pz + 0.6), 0.17), beam(V(px + s * 0.92, py - 0.76, pz - 0.7), V(px + s * 0.92, py - 0.76, pz + 0.74), 0.15), beam(V(px + s * 1.12, py - 0.84, pz + 0.72), V(px, py + 0.02, pz + 0.72), 0.13, 0.16));
+  F.push(beam(V(px - 1, py - 0.74, pz + 0.68), V(px + 1, py - 0.74, pz + 0.68), 0.14), beam(at(-X - 0.5, wall + rise + 0.2, 0), at(X + 0.5, wall + rise + 0.2, 0), 0.2, 0.16));
+  add(F, oak);
+  add(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-1.05, -0.74), new THREE.Vector2(1.05, -0.74), new THREE.Vector2(0, 0.02)])).translate(px, py, pz + 0.66), new THREE.MeshStandardMaterial({ color: '#b59a6c', side: THREE.DoubleSide, roughness: 0.95 }));
+  const slates = mergeGeometries(tiles); slates.setAttribute('color', new THREE.Float32BufferAttribute(shades, 3));
+  add(slates, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.5, normalMap: rock.normalMap, normalScale: new THREE.Vector2(0.4, 0.4) }));
+  // Door, windows, flower boxes, chimney, steps
+  const dx = px - hx, doorB = [], iron = [];
+  for (let i = -2; i <= 2; i++) doorB.push(beam(at(dx + i * 0.21, 0.02, Z + 0.07), at(dx + i * 0.21, 1.98 - Math.abs(i) * 0.05, Z + 0.07), 0.2, 0.08));
+  add(doorB.slice(), mat(planks, '#c08a5a'));
+  for (const s of [-1, 1]) iron.push(block3(at(dx - 0.52, 0.5 + (s + 1) * 0.5, Z + 0.1), at(dx + 0.42, 0.57 + (s + 1) * 0.5, Z + 0.13)));
+  iron.push(new THREE.TorusGeometry(0.06, 0.013, 6, 14).translate(hx + dx + 0.34, fl + 1, hz + Z + 0.14));
+  const frame = [beam(at(dx - 0.6, 0, Z + 0.06), at(dx - 0.6, 2.05, Z + 0.06), 0.16), beam(at(dx + 0.6, 0, Z + 0.06), at(dx + 0.6, 2.05, Z + 0.06), 0.16), beam(at(dx - 0.7, 2.1, Z + 0.06), at(dx + 0.7, 2.1, Z + 0.06), 0.18)];
+  const panes = [], leads = [], box = [], petals = [], leaves = [];
+  const window2 = (x, y, z, turn) => {
+    const put2 = (g) => g.rotateY(turn).translate(hx + x, fl + y, hz + z);
+    panes.push(put2(new THREE.PlaneGeometry(0.86, 0.92).translate(0, 0, 0.03)));
+    for (const s of [-1, 1]) { frame.push(put2(beam(V(s * 0.47, -0.55, 0.05), V(s * 0.47, 0.55, 0.05), 0.11)), put2(beam(V(-0.55, s * 0.5, 0.05), V(0.55, s * 0.5, 0.05), 0.11))); doorB.push(put2(beam(V(s * 0.74, -0.5, 0.06), V(s * 0.74, 0.5, 0.06), 0.36, 0.05))); }
+    for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) leads.push(put2(new THREE.BoxGeometry(0.018, 1.02 - Math.abs(i) * 0.2, 0.02).rotateZ(s * 0.72).translate(i * 0.2, 0, 0.045)));
+    box.push(put2(block3(V(-0.56, -0.86, 0.08), V(0.56, -0.62, 0.34))));
+    for (let i = 0; i < 26; i++) { const a = noise(i, x * 9), b = noise(i, 7 + z); (i % 2 ? petals : leaves).push(put2(new THREE.IcosahedronGeometry(i % 2 ? 0.05 : 0.085, 0).translate((a - 0.5) * 1.04, -0.58 + b * 0.13 + (i % 2) * 0.05, 0.1 + noise(i, 3) * 0.24))); }
+  };
+  window2(-X * 0.71 - 0.02 + 0.0, 1.55, Z + 0.04, 0); window2(X * 0.76, 1.65, Z + 0.04, 0); window2(-X - 0.04, 1.65, Z * 0.5, -Math.PI / 2); window2(X + 0.04, 1.65, -Z * 0.5, Math.PI / 2);
+  add(frame, oak); add(doorB.slice(5), mat(planks, '#5f8fae')); add(box, pale); add(iron, new THREE.MeshStandardMaterial({ color: '#3a3b40', metalness: 0.7, roughness: 0.5 }));
+  add(leads, new THREE.MeshStandardMaterial({ color: '#2e2a26' }), false); add(panes, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.95, 0.38) }), false);
+  add(petals, new THREE.MeshStandardMaterial({ color: '#e0455f', roughness: 0.8 })); add(leaves, new THREE.MeshStandardMaterial({ color: '#4c8a34', roughness: 0.9 }));
+  const cx = hx + X * 0.62, cz = hz - Z * 0.35, ct = fl + wall + rise + 0.95, chim = [];
+  for (let r = 0; r < 12; r++) for (let i = 0; i < 4; i++) chim.push(slab((r + i) % 4).scale(0.62, 0.3, 0.42).translate(((r % 2) - 0.5) * 0.12, 0, 0.3).rotateY((i * Math.PI) / 2).translate(cx, ct - 3.1 + r * 0.27, cz));
+  chim.push(slab(1).scale(1.35, 0.2, 1.35).translate(cx, ct + 0.2, cz)); add(chim, mat(rock, '#8d9bb3'));
+  const st = []; for (let i = 0; i < 3; i++) for (const s of [-1, 0, 1]) st.push(slab(i + s + 1).scale(0.72, 0.3, 0.62).translate(px + s * 0.56, fl - 0.04 - i * 0.2, hz + d / 2 + 0.24 + i * 0.36));
+  add(st, mat(rock, '#9aa7bd'));
+
+  // ---- Market stall with a striped awning ----
+  const S = STALL, sy = height(S.x, S.z), sp = [], cloths = [[], []], goods = { '#c8402f': [], '#e0a23a': [], '#7fa83c': [], '#c98d52': [] };
+  for (const x of [-1, 1]) for (const z of [-1, 1]) sp.push(beam(V(S.x + x * 1.3, sy - 0.2, S.z + z * 0.55), V(S.x + x * 1.3, sy + (z > 0 ? 2.15 : 2.6), S.z + z * 0.55), 0.12));
+  sp.push(beam(V(S.x - 1.4, sy + 0.86, S.z + 0.38), V(S.x + 1.4, sy + 0.86, S.z + 0.38), 0.1, 0.62), beam(V(S.x - 1.3, sy + 2.15, S.z + 0.55), V(S.x + 1.3, sy + 2.15, S.z + 0.55), 0.1), beam(V(S.x - 1.3, sy + 2.6, S.z - 0.55), V(S.x + 1.3, sy + 2.6, S.z - 0.55), 0.1));
+  for (let i = 0; i < 9; i++) sp.push(beam(V(S.x - 1.24 + i * 0.31, sy + 0.05, S.z + 0.6), V(S.x - 1.24 + i * 0.31, sy + 0.82, S.z + 0.6), 0.29, 0.05));
+  for (let i = 0; i < 10; i++) { const x = S.x - 1.5 + (i + 0.5) * 0.3; cloths[i % 2].push(new THREE.BoxGeometry(0.3, 0.03, 1.72).rotateX(0.36).translate(x, sy + 2.42, S.z + 0.06), new THREE.CylinderGeometry(0.15, 0.15, 0.03, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(-Math.PI / 2).translate(x, sy + 2.12, S.z + 0.87)); }
+  Object.values(goods).forEach((list, n) => { const x = S.x - 1.02 + n * 0.68; sp.push(block3(V(x - 0.28, sy + 0.91, S.z + 0.12), V(x + 0.28, sy + 1.0, S.z + 0.62))); for (let i = 0; i < 16; i++) list.push(new THREE.SphereGeometry(0.075, 10, 7).scale(1, n === 3 ? 0.7 : 0.95, n === 3 ? 1.5 : 1).translate(x + ((i % 4) - 1.5) * 0.13, sy + 1.06 + (i > 11 ? 0.09 : 0), S.z + 0.2 + (Math.floor(i / 4) % 3) * 0.15)); });
+  add(sp, pale); cloths.forEach((c, i) => add(c, new THREE.MeshStandardMaterial({ color: i ? '#efe6cf' : '#b5322e', roughness: 0.9 }))); for (const [c, list] of Object.entries(goods)) add(list, new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+
+  // ---- Lamp posts ----
+  const lp = [], cage = [], flame = [];
+  for (const l of LAMPS) { const y = height(l.x, l.z); lp.push(beam(V(l.x, y - 0.2, l.z), V(l.x, y + 2.7, l.z), 0.15), beam(V(l.x - 0.1, y + 2.55, l.z), V(l.x + 0.62, y + 2.55, l.z), 0.1), beam(V(l.x, y + 2.05, l.z), V(l.x + 0.42, y + 2.5, l.z), 0.08)); cage.push(new THREE.ConeGeometry(0.17, 0.14, 6).translate(l.x + 0.52, y + 2.36, l.z), new THREE.CylinderGeometry(0.12, 0.1, 0.03, 6).translate(l.x + 0.52, y + 2.01, l.z)); for (let i = 0; i < 6; i++) cage.push(new THREE.BoxGeometry(0.016, 0.28, 0.016).translate(l.x + 0.52 + Math.cos(i * 1.047) * 0.11, y + 2.15, l.z + Math.sin(i * 1.047) * 0.11)); flame.push(new THREE.OctahedronGeometry(0.075, 1).scale(1, 1.4, 1).translate(l.x + 0.52, y + 2.15, l.z)); }
+  add(lp, oak); add(cage.map((g) => g.toNonIndexed()), new THREE.MeshStandardMaterial({ color: '#3a3b40', metalness: 0.6, roughness: 0.5 })); add(flame, new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.9, 0.6) }), false);
 
   // ---- Timber: round logs and a stack of squared beams ----
   const round = [], ends = [], ly = height(LOGS.x, LOGS.z), R = 0.3;
@@ -162,7 +218,7 @@ export function buildHomestead(scene, { rock, planks, bark, dirt }, high) {
     const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 0.4 + k * 0.23, u.getY(i) * 0.4);
     const mesh = new THREE.InstancedMesh(g, mat(rock, '#ffffff', { roughness: 0.95 }), stones[k].length), c = new THREE.Color();
     // The scan is orange sandstone; a cool tint turns it into pale limestone.
-    stones[k].forEach((m, i) => { mesh.setMatrixAt(i, m); const v = 0.62 + noise(i, k + 300) * 0.4; mesh.setColorAt(i, c.setRGB(v * 0.8, v * 1.08, v * 1.65)); });
+    stones[k].forEach((m, i) => { mesh.setMatrixAt(i, m); const v = 0.55 + noise(i, k + 300) * 0.35; mesh.setColorAt(i, c.setRGB(v * 0.8, v * 1.08, v * 1.65)); });
     mesh.castShadow = mesh.receiveShadow = true;
     scene.add(mesh);
   });

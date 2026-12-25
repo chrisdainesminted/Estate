@@ -13,10 +13,10 @@ from PIL import Image
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 PEOPLE = [ # tunic colours are earthy dyes; height is in metres
-    dict(sex='male', race='caucasian', skin='young_caucasian_male', hair='short04', eyes='brown', brows='001', height=1.82, tunic=(178, 138, 34)),
-    dict(sex='female', race='caucasian', skin='young_caucasian_female2', hair='ponytail01', eyes='green', brows='006', height=1.71, tunic=(150, 142, 48)),
-    dict(sex='male', race='african', skin='young_african_male', hair='short01', eyes='darkbrown', brows='002', height=1.86, tunic=(168, 96, 40)),
-    dict(sex='female', race='asian', skin='young_asian_female', hair='braid01', eyes='blackbrown', brows='004', height=1.67, tunic=(110, 126, 62)),
+    dict(sex='male', race='caucasian', skin='young_caucasian_male', hair='short04', eyes='brown', brows='001', height=1.82, tunic=(46, 72, 126)),
+    dict(sex='female', race='caucasian', skin='young_caucasian_female2', hair='ponytail01', eyes='green', brows='006', height=1.71, tunic=(98, 122, 58)),
+    dict(sex='male', race='african', skin='young_african_male', hair='short01', eyes='darkbrown', brows='002', height=1.86, tunic=(132, 44, 38)),
+    dict(sex='female', race='asian', skin='young_asian_female', hair='braid01', eyes='blackbrown', brows='004', height=1.67, tunic=(84, 58, 130)),
 ]
 
 def load(name):
@@ -102,7 +102,7 @@ def picture(file, size, alpha=False, tint=None):
         plain = a[..., 2] - a[..., 0] > 45 # skip the printed logo and piping
         weave = 1 + 0.05 * np.sin(x * size * 1.9) * np.sin(y * size * 1.9) + 0.07 * np.sin(x * 31 + np.sin(y * 23)) * np.sin(y * 27)
         cloth = (np.where(plain, np.clip(lum / 82, 0.72, 1.15), 0.95) * weave)[..., None] * np.array(tint)
-        a = np.where(shirt[..., None], cloth, np.clip(lum / 95, 0.45, 1.5)[..., None] * np.array([44, 58, 30]))
+        a = np.where(shirt[..., None], cloth, np.clip(lum / 95, 0.45, 1.5)[..., None] * np.array([74, 60, 46]))
         a = np.where(belt[..., None], weave[..., None] * np.array([82, 50, 28]), a)
         im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     if 'shoes' in file: # the grey inner sock pokes through trousers: make it dark

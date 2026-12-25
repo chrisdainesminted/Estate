@@ -29,7 +29,10 @@ export const STAIRS = { x: 5.9, z: -0.95, w: 1.7, d: 1.3 };
 export const BARRELS = [{ x: 9.2, z: -1.05, r: 0.4 }, { x: 10.1, z: -1.2, r: 0.4 }, { x: -6.2, z: -0.7, r: 0.38 }];
 export const FENCE = [[9.4, 8.2], [10.2, 5.6], [12.6, 3.9], [17, 3.1], [22, 3.6], [27, 5.6]];
 export const WALLS = [[[-24, -5], [-16, -6.6], [-10, -6], [-6.2, -5.2]], [[13.5, -8.6], [19, -9.6], [26, -8.2]]];
-const BOXES = [HOUSE, LOGS, BENCH, BEAMS, STAIRS];
+export const STALL = { x: -5.6, z: 6.2, w: 2.8, d: 1.3 };
+export const LAMPS = [{ x: 2.4, z: 0.2, r: 0.13 }, { x: -2.2, z: 9.6, r: 0.13 }];
+export const CASTLE = { x: -1, z: -92 }; // scenery, beyond where you can walk
+const BOXES = [HOUSE, LOGS, BENCH, BEAMS, STAIRS, STALL];
 
 // Points every `gap` metres along a line of corners, with the way it runs there.
 export function along(line, gap) {
@@ -50,7 +53,9 @@ export function height(x, z) {
   const yard = Math.hypot((x - 4) / 1.5, z);
   if (yard < 16) h += (yardY + (h - yardY) * 0.22 - h) * ease(Math.min(1, (16 - yard) / 7)); // nearly level around the homestead
   const out = Math.hypot(x, z) - EDGE + 6;
-  return out > 0 ? h + Math.pow(out / 14, 1.6) * 3 : h; // hills close the valley in
+  if (out > 0) h += Math.pow(out / 14, 1.6) * 3; // hills close the valley in
+  const c = Math.hypot(x - CASTLE.x, z - CASTLE.z);
+  return c < 30 ? h + (15 - h) * ease(Math.min(1, (30 - c) / 12)) : h; // a level top for the castle
 }
 
 const open = (x, z) => pathGap(x, z) < 3.4 || Math.hypot((x - 5) / 1.35, z - 1) < 17;
@@ -58,7 +63,7 @@ const grove = (x, z) => smooth(x / 17 + 40, z / 17 + 7); // trees gather in grov
 export const TREES = [], ROCKS = [];
 for (let i = -21; i <= 21; i++) for (let j = -21; j <= 21; j++) {
   const x = (i + (noise(i, j) - 0.5) * 0.85) * 5, z = (j + (noise(j + 99, i) - 0.5) * 0.85) * 5, r = Math.hypot(x, z);
-  if (r > 106 || open(x, z) || noise(i * 7, j * 3) > (r > EDGE + 6 ? 0.5 : grove(x, z) > 0.52 ? 0.5 : 0.07)) continue;
+  if (r > 106 || Math.hypot(x - CASTLE.x, z - CASTLE.z) < 21 || open(x, z) || noise(i * 7, j * 3) > (r > EDGE + 6 ? 0.5 : grove(x, z) > 0.52 ? 0.5 : 0.07)) continue;
   const s = 0.75 + noise(i + 50, j - 50) * 0.55;
   TREES.push({ x, z, s, r: 0.34 * s, turn: noise(j, i) * 6.28, kind: Math.floor(noise(i + 5, j) * 3) });
 }
@@ -73,7 +78,7 @@ for (let i = 0; i < 60; i++) {
 // Solid things, filed by 6 m squares so each step checks only its neighbours.
 const CELL = 6, cells = new Map();
 const posts = [FENCE, ...WALLS].flatMap((line, i) => along(line, 0.3).map((p) => ({ ...p, r: i ? 0.3 : 0.14 })));
-for (const o of [...TREES, ...ROCKS.filter((r) => r.solid), OVEN, ...BARRELS, ...posts]) {
+for (const o of [...TREES, ...ROCKS.filter((r) => r.solid), OVEN, ...BARRELS, ...LAMPS, ...posts]) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const k = `${Math.floor(o.x / CELL) + i},${Math.floor(o.z / CELL) + j}`;
     if (!cells.has(k)) cells.set(k, []);

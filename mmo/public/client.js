@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { drawMap } from './minimap.js';
 import { SPAWN, TREES, WALK, RUN, height, step } from './world.js';
 import { LOOKS } from './zone.js';
 import { buildPlace } from './place.js';
@@ -19,7 +20,7 @@ const asked = new URLSearchParams(location.search).get('q');
 const high = asked ? asked === 'high' : !matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: !high, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = asked !== 'test';
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const camera = new THREE.PerspectiveCamera(52, 1, 0.08, 900);
@@ -30,7 +31,7 @@ function resize() {
   composer?.setPixelRatio(ratio);
   composer?.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1 ? 64 : 52;
+  camera.fov = camera.aspect < 1 ? 60 : 48;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -169,7 +170,7 @@ $('say').onsubmit = (e) => {
 const held = new Set();
 const KEYS = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
 let stick = null, turn = null, sent = '0,0,0', sentAt = 0;
-let yaw = Math.PI, pitch = 0.3, far = 4.8; // where the camera looks
+let yaw = Math.PI, pitch = 0.42, far = 6.6; // where the camera looks
 const lookBy = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-0.35, Math.min(1.1, pitch + dy * k)); };
 addEventListener('keydown', (e) => {
   if (!joined || e.target.tagName === 'INPUT') { if (e.key === 'Escape') e.target.blur?.(); return; }
@@ -200,7 +201,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (turn?.id === e.pointerId) { lookBy(e.clientX - turn.cx, e.clientY - turn.cy, 0.0055); turn.cx = e.clientX; turn.cy = e.clientY; }
 });
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, (e) => { if (stick?.id === e.pointerId) stick = null; if (turn?.id === e.pointerId) turn = null; if (joined) steer(performance.now()); });
-canvas.addEventListener('wheel', (e) => { far = Math.max(1.6, Math.min(8, far * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
+canvas.addEventListener('wheel', (e) => { far = Math.max(1.6, Math.min(13, far * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
 
 // The way you push is relative to the camera; what we send is a compass direction.
 function steer(now) {
@@ -249,8 +250,8 @@ function frame(now) {
 
   const who = me();
   if (joined && who) {
-    // Over the right shoulder, pulled in if a trunk or a hill is in the way.
-    const ground = height(who.x, who.z), side = 0.42;
+    // Behind and above, pulled in if a trunk or a hill is in the way.
+    const ground = height(who.x, who.z), side = 0;
     target.set(who.x - Math.cos(yaw) * side, ground + 1.52, who.z + Math.sin(yaw) * side);
     v.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     let room = far;
@@ -282,6 +283,7 @@ function frame(now) {
     p.tag.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2) * innerWidth}px,${((1 - v.y) / 2) * innerHeight}px)`;
     p.tag.style.opacity = p === who && p.tag.firstChild.hidden ? 0 : Math.min(1, (50 - d) / 20);
   }
+  if (joined && who && asked !== 'test') drawMap($('map'), who, players.values(), yaw);
   const s = $('stick');
   s.hidden = !stick;
   if (stick) { const x = stick.cx - stick.x, y = stick.cy - stick.y, k = Math.min(1, 62 / (Math.hypot(x, y) || 1)); s.style.transform = `translate(${stick.x}px,${stick.y}px)`; s.firstChild.style.transform = `translate(${x * k}px,${y * k}px)`; }
@@ -298,7 +300,7 @@ try {
   if (high) {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(place.scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.24, 0.8, 0.9));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.8, 0.88));
     composer.addPass(new OutputPass());
     resize();
   }

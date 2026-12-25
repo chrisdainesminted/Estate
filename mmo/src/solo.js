@@ -4,7 +4,7 @@ import { Zone, TICK_MS } from '../public/zone.js';
 
 globalThis.makeLink = ({ open, message, close }) => {
   const zone = new Zone();
-  const lines = ['Good light for a walk.', 'That house will be up before winter.', 'The trail goes on past the hill.', 'Mind the oven, it is hot.'];
+  const lines = ['Good light for a walk.', 'They say the castle gates open soon.', 'The trail goes on past the hill.', 'Mind the oven, it is hot.'];
   const folk = [['Maren', 1], ['Tobin', 2], ['Isolde', 3]].map(([name, look], i) => { zone.join(`v${i}`, name, look); return `v${i}`; });
   const later = (m) => setTimeout(() => message(m), 0);
   const timer = setInterval(() => {

@@ -4,9 +4,9 @@ Each step ends with something you can play. Later steps can change as we learn
 what's fun.
 
 ## 1. Skeleton (built)
-A 3D homestead seen from behind your character, in the look of a modern survival
-game: rich sunlight, tall grass, timber and stone. Pick a name and a person, walk
-and run, see others move, chat. PC keyboard and mouse, and phone touch.
+A 3D homestead in a painted fantasy style (RuneScape 3 is the reference), with the
+camera behind and above you. Pick a name and a hero, walk and run, see others move,
+chat, minimap. PC keyboard and mouse, and phone touch. Heroes differ only in looks.
 **Not in yet:** accounts, saving, combat. Not online yet either.
 
 ## 2. Put it online
@@ -37,16 +37,17 @@ fought as a group.
 **Done when:** three friends beat it together. This is version 1.0.
 
 ## After 1.0, pick by what players ask for
-Building houses piece by piece, quests, more zones, crafting, trading, guilds, player-vs-player, sound and music.
+The castle as a place you can enter, building houses, quests, more zones, crafting, trading, guilds, player-vs-player, sound and music.
 
 ## Decided
-- Browser game, 3D third person, realistic people and light with rich colours, up to 50 players in a zone.
+- Browser game, 3D third person, painted fantasy style with our own artwork, up to 50 players in a zone.
 - Each zone is its own server object, so more zones means more room for players.
 - Nothing that involves real money.
 
 ## Still open
-- Building and gathering: the look we're after comes from games where players build
-  the village themselves. If that is the heart of the game, it moves up to step 4.
+- Fighting first, or skills first (woodcutting, mining, cooking, building)? If skills
+  are the heart of the game, they move up to step 4.
+- Click the ground to walk there, as well as keys.
 - The game's name and its story.
 - What it should feel like: loot grind, playing with friends, or living in a world.
 - Hosting account and budget (needed for step 2).

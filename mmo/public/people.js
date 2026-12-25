@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { WALK, RUN } from './world.js';
+import { dress, drape } from './gear.js';
 
 const loader = new GLTFLoader();
 // Plain <img> loading: some sandboxes block the default way of reading embedded pictures.
@@ -22,6 +23,7 @@ export function loadPerson(look, onProgress) {
       if (m.name === 'brows' || m.name === 'lashes') { m.transparent = true; m.depthWrite = false; m.alphaTest = 0.02; m.alphaToCoverage = false; }
       if (m.name === 'hair') m.envMapIntensity = 0.7;
     });
+    dress(g.scene, look);
     return g.scene;
   }));
 }
@@ -59,7 +61,8 @@ export class Person {
     this.object = new THREE.Group();
     this.object.add(this.body);
     this.b = {};
-    this.body.traverse((o) => { if (o.isBone) this.b[o.name] = o; });
+    this.cloth = [];
+    this.body.traverse((o) => { if (o.isBone) this.b[o.name] = o; if (o.userData.rows) { o.geometry = o.geometry.clone(); this.cloth.push(o); } });
     this.stride = Math.random(); this.age = Math.random() * 20; this.go = 0; this.fast = 0;
     const b = this.b, dir = (c) => c.position.clone();
     this.rootY = b.root.position.y;
@@ -87,14 +90,15 @@ export class Person {
     this.stride = (this.stride + (dt * speed) / mix(...STRIDE, r)) % 1;
     const still = 1 - g, breath = Math.sin(this.age * 1.5), sway = Math.sin(this.age * 0.55) * still;
 
-    const reach = [];
+    const reach = [], hips = [];
     for (const [s, off] of [['L', 0], ['R', 0.5]]) {
       const t = this.stride + off, side = s === 'L' ? 1 : -1;
       const hip = mix(walk.hip(t), run.hip(t), r) * g + 1.5 * still, knee = mix(walk.knee(t), run.knee(t), r) * g + 3 * still;
       const foot = mix(walk.foot(t), run.foot(t), r) * g + 1.5 * still;
-      b[`upperleg01_${s}`].quaternion.setFromEuler(e1.set(-hip * rad, 0, side * -(still * 5.5 + g * 7) * rad));
+      b[`upperleg01_${s}`].quaternion.setFromEuler(e1.set(-hip * rad, 0, side * -(still * 3 + g * 6) * rad));
       b[`lowerleg01_${s}`].quaternion.setFromAxisAngle(X, knee * rad);
-      b[`foot_${s}`].quaternion.setFromEuler(e1.set(-foot * rad, 0, side * (still * 5.5 + g * 7) * rad));
+      b[`foot_${s}`].quaternion.setFromEuler(e1.set(-foot * rad, 0, side * (still * 3 + g * 6) * rad));
+      hips.push(hip);
       reach.push(this.thigh * Math.cos(hip * rad) + this.shin * Math.cos((hip - knee) * rad));
 
       const swing = Math.sin((t + 0.29) * Math.PI * 2); // each arm goes with the opposite leg
@@ -110,7 +114,7 @@ export class Person {
     // Walking, the hips ride on the straighter leg; running, they bounce.
     const c = Math.cos(this.stride * Math.PI * 2), c2 = Math.cos((this.stride - 0.15) * Math.PI * 4);
     const drop = Math.max(...reach) - this.thigh - this.shin;
-    b.root.position.y = this.rootY + mix(drop, (-0.06 - 0.035 * c2) * g, r);
+    b.root.position.y = this.rootY + 0.01 + mix(drop, (-0.06 - 0.035 * c2) * g, r);
     b.root.position.x = Math.cos((this.stride - 0.25) * Math.PI * 2) * 0.018 * g + sway * 0.012;
     const twist = c * mix(5, 9, r) * g;
     b.root.quaternion.setFromEuler(e1.set(mix(1, 7, r) * g * rad, -twist * rad, 0));
@@ -118,5 +122,6 @@ export class Person {
     b.spine01.quaternion.setFromEuler(e1.set(breath * 0.4 * rad, twist * 0.9 * rad, 0));
     b.neck02.quaternion.setFromEuler(e1.set(-mix(2, 9, r) * g * rad, (-twist + Math.sin(this.age * 0.31) * 7 * still) * rad, 0));
     b.head.quaternion.setFromEuler(e1.set((breath * -0.4 + Math.sin(this.age * 0.23) * 2 * still) * rad, 0, 0));
+    for (const m of this.cloth) drape(m, { hips, go: g, fast: r, age: this.age });
   }
 }

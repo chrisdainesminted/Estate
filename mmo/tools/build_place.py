@@ -12,9 +12,23 @@ Image.MAX_IMAGE_PIXELS = None
 SRC, OUT = sys.argv[1], sys.argv[2]
 
 def save(im, name, q=84): im.save(f'{OUT}/{name}', quality=q); return im
+def paint(im, r=5, wrap=True):
+    """Kuwahara filter: every pixel takes the calmest neighbouring patch, which looks like brush strokes."""
+    a = np.pad(np.asarray(im).astype(np.float64), ((2 * r, 2 * r), (2 * r, 2 * r), (0, 0)), 'wrap' if wrap else 'edge')
+    n = r + 1
+    def patch(v): # mean of each n x n square, named by its top left corner
+        s = np.pad(v.cumsum(0).cumsum(1), ((1, 0), (1, 0)) + ((0, 0),) * (v.ndim - 2)); return (s[n:, n:] - s[:-n, n:] - s[n:, :-n] + s[:-n, :-n]) / (n * n)
+    lum = a @ [.3, .59, .11]; mean = patch(a); var = patch(lum * lum) - patch(lum) ** 2
+    h, w = im.size[1], im.size[0]; best = np.full((h, w), np.inf); out = np.zeros((h, w, 3))
+    for dy in (r, 2 * r):
+        for dx in (r, 2 * r):
+            v = var[dy:dy + h, dx:dx + w]; k = v < best; best[k] = v[k]; out[k] = mean[dy:dy + h, dx:dx + w][k]
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 def scan(folder, name, size=1024, kinds=('diff', 'nor', 'rough')):
     for k in kinds:
         im = Image.open(f'{SRC}/{folder}_2k_jpg/{folder}_{k}_2k.jpg').convert('L' if k == 'rough' else 'RGB').resize((size, size), Image.LANCZOS)
+        if k == 'diff': im = paint(im.resize((512, 512), Image.LANCZOS), 4).resize((size, size), Image.BICUBIC)
+        if k == 'nor': im = im.resize((256, 256), Image.LANCZOS).resize((size, size), Image.BICUBIC)
         save(im, f'{name}_{k}.jpg', 88 if k == 'nor' else 82)
 scan('aerial_grass_rock', 'grass'); scan('rock_05', 'dirt'); scan('sandstone_cracks', 'stone'); scan('mossy_rock', 'rock')
 scan('bark_brown_02', 'bark'); scan('brown_planks_04', 'planks')
@@ -22,7 +36,7 @@ scan('bark_brown_02', 'bark'); scan('brown_planks_04', 'planks')
 # The sky we see: the top half of the photo. Its ground is hidden by our own.
 sky = Image.open(f'{SRC}/backstops/abandoned_tank_farm_02.jpg').convert('RGB')
 w, h = sky.size
-save(sky.crop((0, 0, w, h // 2)).resize((4096, 1024), Image.LANCZOS), 'sky.jpg', 86)
+save(paint(sky.crop((0, 0, w, h // 2)).resize((2048, 512), Image.LANCZOS), 4, False).resize((4096, 1024), Image.BICUBIC), 'sky.jpg', 86)
 
 # The light it gives: a small copy of the HDR photo, plus where the sun is.
 b = open(f'{SRC}/hdris/abandoned_tank_farm_02_2k.hdr', 'rb').read()
