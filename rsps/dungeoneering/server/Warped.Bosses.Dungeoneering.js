@@ -180,6 +180,8 @@ const STAGES = [
 const RACKS = STAGES.map(({ rack }) => rack).filter(Boolean), FORM = 17, FLIES = 2870, PULLS_AFTER = 35;
 const SPHERE = 12842, SPHERE_AT = [[11, 12], [11, 12], [13, 4], [11, 12], [3, 4], [3, 12]], SENT_TO = [null, null, [6, 11], [10, 4], [10, 11], [10, 4]];
 Things.alsoUses(RACKS);
+/** How much health is left when a stage ends. */
+const endOf = (stage) => 1 - (stage + 1) / STAGES.length;
 function nextStage(fight) {
   const { state, npc, floor } = fight, stage = ++state.stage, { land, rack } = STAGES[stage];
   if (stage) fight.heal(npc.getMaxHitpoints() * 0.15);
@@ -239,8 +241,7 @@ const warmonger = {
       for (const player of fight.playersOn(at)) if (!player.getForceMovement?.()) { fight.burn(player, 10, 10); Common.show(player, 2437); player.moveTo(fight.tile(...to)); }
     }
     if (state.stage < 0 || fight.scripted) return;
-    const next = 1 - 0.2 * (state.stage + 1);
-    if (state.stage < 5 && fight.health < next) return nextStage(fight);
+    if (state.stage < 5 && fight.health <= endOf(state.stage)) return nextStage(fight);
     state.lonely = fight.players.length && !fight.close().length && STAGES[state.stage].attack.style === "melee" ? state.lonely + 1 : 0;
     if (state.lonely >= PULLS_AFTER) drag(fight);
   },
@@ -258,7 +259,7 @@ const warmonger = {
   /** One stage at a time. */
   hurt(fight, hit) {
     const { state, npc } = fight;
-    if (state.stage < 5) hit.setTotalDamage(Math.min(hit.getTotalDamage(), Math.max(0, npc.getHitpoints() - Math.floor(npc.getMaxHitpoints() * (1 - 0.2 * (state.stage + 1))) + 1)));
+    if (state.stage < 5) hit.setTotalDamage(Math.min(hit.getTotalDamage(), Math.max(0, npc.getHitpoints() - Math.floor(npc.getMaxHitpoints() * endOf(state.stage)) + 1)));
   },
   dying(fight, event) {
     const { state, npc } = fight;
