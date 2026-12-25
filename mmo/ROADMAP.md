@@ -42,7 +42,7 @@ fought as a group.
 Building houses, quests, more zones, crafting, trading, guilds, player-vs-player, sound and music.
 
 ## Decided
-- Browser game, 3D third person, simple low-polygon style like early RuneScape with our own artwork, up to 50 players in a zone.
+- Browser game, 3D third person, simple body with a stylised, painted-looking head, all our own artwork, up to 50 players in a zone.
 - Each zone is its own server object, so more zones means more room for players.
 - Nothing that involves real money.
 

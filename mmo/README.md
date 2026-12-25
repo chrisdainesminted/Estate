@@ -20,7 +20,8 @@ npm run build:solo   # dist/: playable alone, no game server (serve it over http
 | `src/server.js` | Connects players to a zone (a Cloudflare Durable Object). |
 | `public/client.js` | Controls, camera, chat box, connection. |
 | `public/moves.js` | The body's movement: blends the recordings, plants the feet, leans. |
-| `public/person.js` | The character's shape, clothes and face, built in code. |
+| `public/person.js` | The character's body and clothes, built in code. |
+| `public/head.json` | His head: face, eyes, brows and hair. Made by `tools/build_head.py`. |
 | `public/place.js` | The floor and the light. |
 | `public/motion.json` | Standing, walking, jogging and running. Made by `tools/build_motion.py`. |
 
@@ -29,6 +30,8 @@ never "I am here", so cheating has to beat the server and not just the page.
 
 ## Where things come from
 
+- Face: starts from the MakeHuman base head (CC0, public domain), reshaped and
+  painted by us. The hair, brows and eyes are our own.
 - Movement: recordings of real people from the Carnegie Mellon motion capture
   database (mocap.cs.cmu.edu), free to copy, change and share. The database was
   created with funding from NSF EIA-0196217. We use the copy DeepMind hosts for dm_control.

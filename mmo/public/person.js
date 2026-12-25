@@ -3,7 +3,13 @@
 import * as THREE from 'three';
 import { Moves } from './moves.js';
 
-const SHIRT = '#8f8140', SHIRT_LOW = '#574c20', GREEN = '#43854c', GREEN_LOW = '#27512e', BELT = '#6a1a14', BOOT = '#6b4719', BOOT_LOW = '#3d270c', SKIN = '#c98f68', SKIN_LOW = '#b47a55', BAND = '#6b5a45';
+export const loadPerson = async () => Promise.all(['motion', 'head'].map(async (f) => {
+  const r = await fetch(`./${f}.json`);
+  if (!r.ok) throw new Error(`${f}.json: ${r.status}`);
+  return r.json();
+}));
+
+const SHIRT = '#8f8140', SHIRT_LOW = '#574c20', GREEN = '#43854c', GREEN_LOW = '#27512e', BELT = '#6a1a14', BOOT = '#6b4719', BOOT_LOW = '#3d270c', SKIN = '#eba270', SKIN_LOW = '#cf8757', BAND = '#6b5a45';
 const mixed = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, t)));
 
 class Shape {
@@ -145,30 +151,19 @@ function plain() {
   return s;
 }
 
-// The head is drawn at one size, then made a little bigger and set on the neck.
-const big = 1.12, at = (y) => 1.535 + (y - 1.565) * big;
-function head() {
-  const s = new Shape(), seg = 16;
-  const back = -Math.PI / 2, uv = (k, j, p) => [k / seg, (p[1] - 1.38) / 0.46]; // start each ring at the back
-  const skull = (y, half, front, back, nose = 0, w = { head: 1 }) => ({ y, half, front, back, nose, w });
-  const neck = [
-    skull(1.405, 0.130, 0.080, 0.085, 0, { chest: 1 }), skull(1.450, 0.092, 0.062, 0.080, 0, { chest: 0.8, neck: 0.2 }), skull(1.485, 0.069, 0.054, 0.076, 0, { neck: 1 }), skull(1.530, 0.062, 0.046, 0.075, 0, { neck: 0.6, head: 0.4 }),
-    skull(1.575, 0.062, 0.044, 0.078, 0, { neck: 0.1, head: 0.9 }), skull(1.625, 0.055, 0.040, 0.076, 0, { head: 1 }),
-  ];
-  const rows = [
-    skull(1.570, 0.016, 0.070, -0.040), skull(1.574, 0.033, 0.083, -0.018), skull(1.590, 0.045, 0.092, 0.004), skull(1.607, 0.055, 0.092, 0.026), skull(1.624, 0.061, 0.091, 0.050), skull(1.640, 0.065, 0.090, 0.071, 0.005), skull(1.651, 0.067, 0.089, 0.081, 0.021), skull(1.663, 0.069, 0.088, 0.088, 0.022),
-    skull(1.682, 0.071, 0.085, 0.094, 0.012), skull(1.699, 0.0725, 0.083, 0.097, 0.005), skull(1.716, 0.074, 0.090, 0.099, 0.002), skull(1.740, 0.0745, 0.088, 0.098), skull(1.765, 0.071, 0.080, 0.092), skull(1.787, 0.062, 0.066, 0.079), skull(1.803, 0.047, 0.047, 0.060), skull(1.812, 0.027, 0.026, 0.036), skull(1.815, 0.008, 0.008, 0.012),
-  ];
-  // Half-circles of different depth, front and back, so there is a face and a back of the head.
-  for (const [list, box] of [[neck, 0], [rows, 0.12]]) s.loft(list.map((r) => ({
-    p: [0, box ? at(r.y) : r.y, -0.008], r: [r.half * big, 1], c: box || r.y < 1.5 ? '#ffffff' : r.y < 1.55 ? '#efe3dc' : '#d6c2b6', w: r.w, box, // the neck darkens under the jaw
-   
-    push: (k) => { const a = (k / seg) * Math.PI * 2 + back, d = Math.sin(a), e = 1 - box * 0.55, z = Math.sign(d) * Math.abs(d) ** e; return [0, 0, z * ((d > 0 ? r.front : r.back) * big - 1) + (k === seg / 2 ? r.nose * big : 0)]; },
-  })), seg, { uv, turn: back, cap: [box > 0, box > 0] });
-  const from = s.mark(), ear = [0.64, (at(1.66) - 1.38) / 0.46];
-  s.loft([[-0.030, 0.004, 0.012], [-0.022, 0.012, 0.028], [-0.004, 0.013, 0.033], [0.008, 0.007, 0.020]].map(([z, a, b]) => ({ p: [0.080 + (z < -0.01 ? 0.005 : 0), at(1.688), z - 0.006], u: [1, 0, 0], v: [0, 1, 0], r: [a * 0.8, b * 0.9], c: '#ffffff', w: { head: 1 } })), 7, { uv: () => ear, cap: [true, true] });
-  s.mirrored(from);
-  return s;
+// The head comes ready-made from tools/build_head.py: points, painted colours, and
+// how much each point follows the head, the neck and the chest.
+function head(names, { pos, idx, col, wt }) {
+  const n = pos.length / 3, g = new THREE.BufferGeometry(), c = new THREE.Color(), who = ['head', 'neck', 'chest'].map((b) => names.indexOf(b));
+  const at = Float32Array.from(pos, (v) => v / 1e4), paint = new Float32Array(n * 3), bone = new Uint16Array(n * 4), share = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    c.setRGB(col[i * 3] / 255, col[i * 3 + 1] / 255, col[i * 3 + 2] / 255, THREE.SRGBColorSpace).toArray(paint, i * 3);
+    for (let k = 0; k < 3; k++) { bone[i * 4 + k] = who[k]; share[i * 4 + k] = wt[i * 3 + k] / 100; }
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('color', new THREE.BufferAttribute(paint, 3));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(bone, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(share, 4));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
 }
 
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
@@ -179,49 +174,21 @@ const cloth = () => canvas(256, 256, (g) => {
   g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 1500; i++) {
     const x = rnd() * 256, y = rnd() * 256, l = 8 + rnd() * 26, w = 2 + rnd() * 4;
-    g.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${0.1 + rnd() * 0.16})` : `rgba(70,70,70,${0.08 + rnd() * 0.16})`;
+    g.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${0.06 + rnd() * 0.10})` : `rgba(90,90,90,${0.04 + rnd() * 0.08})`;
     for (const dx of [0, -256]) for (const dy of [0, -256]) { g.beginPath(); g.ellipse(x + dx, y + dy, w / 2, l / 2, 0, 0, 7); g.fill(); }
   }
 });
 
-// The face, painted on a strip that wraps round the head: middle of the strip is the front.
-const face = () => canvas(1024, 512, (g) => {
-  const Y = (y) => 512 * (1 - (at(y) - 1.38) / 0.46), X = (deg) => 512 + (deg / 360) * 1024;
-  const soft = (x, y, rx, ry, c, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const r = g.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, c + a); r.addColorStop(1, c + '00'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); };
-  const path = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([d, y], i) => (i ? g.lineTo(X(d), Y(y)) : g.moveTo(X(d), Y(y)))); g.fill(); };
-  g.fillStyle = SKIN; g.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 500; i++) soft(rnd() * 1024, rnd() * 512, 10 + rnd() * 26, 10 + rnd() * 20, rnd() < 0.5 ? '#e0a77e' : '#a96f4b', '1c');
-  for (const s of [-1, 1]) { soft(X(s * 40), Y(1.655), 60, 40, '#b5694a', '50'); soft(X(s * 22), Y(1.700), 46, 26, '#7a452b', 'a0'); soft(X(s * 62), Y(1.63), 60, 50, '#8a5638', '50'); soft(X(s * 9.5), Y(1.654), 13, 11, '#6e3b26', 'b0'); soft(X(s * 9), Y(1.685), 10, 26, '#8a5638', '80'); }
-  // A shaved head: just a little shadow where hair would grow
-  const hair = '#33241a';
-  for (let d = -180; d < 180; d += 12) soft(X(d + 6), Y(Math.abs(d + 6) < 60 ? 1.80 : 1.745), 60, Math.abs(d + 6) < 60 ? 34 : 74, '#7d5b45', '3a');
-  for (const s of [-1, 1]) {
-    // Eye, then brow
-    path([[s * 13.5, 1.6975], [s * 18, 1.7035], [s * 24, 1.7045], [s * 30.5, 1.6985], [s * 25, 1.6935], [s * 18, 1.6930]], '#e9e2d4');
-    g.fillStyle = '#4b6a78'; g.beginPath(); g.ellipse(X(s * 21.6), Y(1.6988), 9.5, 7.6, 0, 0, 7); g.fill();
-    g.fillStyle = '#14100c'; g.beginPath(); g.ellipse(X(s * 21.6), Y(1.6988), 4.6, 4.6, 0, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.fillRect(X(s * 21.6) + 1, Y(1.6988) - 5, 3, 3);
-    path([[s * 12.5, 1.6975], [s * 18, 1.7060], [s * 24, 1.7072], [s * 32, 1.6985], [s * 24, 1.7040], [s * 18, 1.7028]], '#3a2114');
-    path([[s * 8, 1.7105], [s * 8.5, 1.7195], [s * 21, 1.7235], [s * 33, 1.7195], [s * 36, 1.7120], [s * 22, 1.7150]], hair);
-  }
-  // Mouth, moustache and a short beard
-  path([[-16, 1.6240], [-5, 1.6285], [0, 1.6272], [5, 1.6285], [16, 1.6240], [7, 1.6165], [-7, 1.6165]], '#a05c46');
-  path([[-16.5, 1.6240], [0, 1.6240], [16.5, 1.6240], [0, 1.6220]], '#4a2218');
-  path([[0, 1.6405], [10, 1.6400], [20, 1.6310], [26, 1.6090], [21, 1.6080], [16, 1.6265], [7, 1.6305], [0, 1.6290], [-7, 1.6305], [-16, 1.6265], [-21, 1.6080], [-26, 1.6090], [-20, 1.6310], [-10, 1.6400]], hair);
-  path([[-8, 1.6110], [8, 1.6110], [24, 1.6085], [25, 1.5960], [19, 1.5800], [9, 1.5745], [-9, 1.5745], [-19, 1.5800], [-25, 1.5960], [-24, 1.6085]], hair);
-  for (let i = 0; i < 160; i++) { const d = rnd() * 34 - 17, y = 1.582 + rnd() * 0.026; g.strokeStyle = rnd() < 0.6 ? 'rgba(92,64,38,.55)' : 'rgba(20,12,6,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(d), Y(y)); g.lineTo(X(d) + rnd() * 4 - 2, Y(y) + 9); g.stroke(); }
-});
-
 let made = null;
-function make(motion) {
+function make(motion, face) {
   if (made) return made;
   const names = motion.bones.map((b) => b[0]), mat = (map) => new THREE.MeshLambertMaterial({ vertexColors: true, map });
-  return (made = { names, parts: [[clothes(), mat(cloth())], [plain(), mat(null)], [head(), mat(face())]].map(([s, m]) => [s.geometry(names), m]) });
+  return (made = { names, parts: [[clothes().geometry(names), mat(cloth())], [plain().geometry(names), mat(null)], [head(names, face), mat(null)]] });
 }
 
 export class Person {
-  constructor(motion) {
-    const { parts } = make(motion);
+  constructor(motion, face) {
+    const { parts } = make(motion, face);
     this.moves = new Moves(motion);
     this.object = new THREE.Group();
     this.bones = this.moves.names.map((name, i) => { const b = new THREE.Bone(); b.name = name; b.position.copy(this.moves.offset[i]); return b; });

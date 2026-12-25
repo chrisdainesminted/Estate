@@ -27,8 +27,8 @@ export function buildPlace() {
   const sun = new THREE.DirectionalLight('#fff1da', 2.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 });
-  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
+  Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 });
+  sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.03; sun.shadow.radius = 1.2;
   scene.add(sun, sun.target);
 
   return { scene, follow(x, z) { sun.target.position.set(x, 0, z); sun.position.set(x + 3.2, 8, z + 5); } };

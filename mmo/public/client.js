@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RUN, SPAWN, WALK, step, wrap } from './world.js';
 import { buildPlace } from './place.js';
-import { Person } from './person.js';
+import { Person, loadPerson } from './person.js';
 
 const $ = (id) => document.getElementById(id);
 const players = new Map(); // id -> { x, z, a, v shown now; tx, tz, ta, tv what the server last said }
@@ -58,14 +58,14 @@ function connect() {
   });
 }
 
-let motion = null;
+let body = null; // what every character is made of, once loaded
 function add(p) {
   remove(p.id);
   const tag = document.createElement('div');
   tag.className = 'tag';
   tag.append(Object.assign(document.createElement('span'), { className: 'say', hidden: true }), Object.assign(document.createElement('b'), { textContent: p.name }));
   $('tags').append(tag);
-  const o = { ...p, v: 0, tx: p.x, tz: p.z, ta: p.a, tv: 0, tag, person: new Person(motion) };
+  const o = { ...p, v: 0, tx: p.x, tz: p.z, ta: p.a, tv: 0, tag, person: new Person(...body) };
   players.set(p.id, o);
   place.scene.add(o.person.object);
 }
@@ -118,7 +118,7 @@ const status = (text) => { $('status').textContent = text; $('status').hidden = 
 $('name').value = store.get('lr-name') ?? '';
 $('enter').onsubmit = (e) => {
   e.preventDefault();
-  if (link || !motion) return;
+  if (link || !body) return;
   $('problem').textContent = '';
   status('');
   store.set('lr-name', $('name').value);
@@ -254,13 +254,11 @@ function frame(now) {
 // ---- Start ----
 document.body.classList.toggle('solo', solo);
 try {
-  const r = await fetch('./motion.json');
-  if (!r.ok) throw new Error(`motion.json: ${r.status}`);
-  motion = await r.json();
+  body = await loadPerson();
   status('');
   if (solo) connect();
   else {
-    model = new Person(motion);
+    model = new Person(...body);
     place.scene.add(model.object);
     document.querySelector('.go').disabled = false;
     $('join').hidden = false;
