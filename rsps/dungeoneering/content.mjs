@@ -1,10 +1,13 @@
 // What the dungeons need out of the 2010 archive, by its numbers there.
+import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { SPECIES, SLAYER, range } = require("./server/Monsters.Dungeoneering.js");
 const { gear, storeStats, plain } = require("./server/Gear.Dungeoneering.js");
 const { objectsUsed } = require("./server/Things.Dungeoneering.js");
+// Each part says which scenery it puts down as it loads.
+for (const file of readdirSync(new URL("./server/", import.meta.url))) if (file.endsWith(".Dungeoneering.js")) require(`./server/${file}`);
 
 /** Every dungeon room, then the castle above them. */
 export const MAPS = [

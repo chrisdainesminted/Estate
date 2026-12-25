@@ -18,7 +18,7 @@ function attempt(floor, player, room, door, object) {
     Common.message(player, `You need ${article(name)} ${name} level of ${door.level} to get past this door.`);
     return;
   }
-  const { bestTool } = require("./Skills.Dungeoneering");
+  const { bestTool } = require("./Work.Dungeoneering");
   const tool = kind.tool ? bestTool(player, kind.tool) : null;
   if (kind.tool && !tool) { Common.message(player, `You need ${article(kind.tool)} ${kind.tool} that you can use to get past this door.`); return; }
   busy.add(player);

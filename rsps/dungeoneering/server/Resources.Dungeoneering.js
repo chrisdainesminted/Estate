@@ -29,7 +29,7 @@ function place(floor, room) {
       const at = floor.area.tile(room.x * 16 + x, room.y * 16 + y, 0);
       if (!floor.free(at)) continue;
       const object = floor.placeAt(ids(floor.theme)(tier), at, (wall.face + turned) & 3);
-      (floor.resources ??= new Map()).set(object, { name, tier, left: Common.between(3, 8) });
+      (floor.resources ??= new Map()).set(object, { name, tier, left: name === "chest" ? 1 : Common.between(3, 8) });
       break;
     }
   }
@@ -37,7 +37,10 @@ function place(floor, room) {
     const { FISHING_SPOT, FISHING_SPOT_TILE } = require("./Floor.Dungeoneering");
     const marked = Things.object(FISHING_SPOT_TILE), spots = [];
     for (const x of [0, 1]) for (const y of [0, 1]) spots.push(...floor.area.getChunkObjects(0, room.x * 2 + x, room.y * 2 + y).filter((object) => object.getId() === marked));
-    if (spots.length) floor.spawn(room, FISHING_SPOT, Common.pick(spots).getLocation(), { calm: true, still: true });
+    if (spots.length) {
+      const spot = floor.spawn(room, FISHING_SPOT, Common.pick(spots).getLocation(), { calm: true, still: true });
+      if (spot) spot.dungeonFish = { tier: Math.max(0, Goods.materialTier(floor.most("FISHING")) - Common.below(3)), left: Common.between(10, 20) };
+    }
   }
 }
 

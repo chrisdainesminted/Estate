@@ -52,6 +52,7 @@ function giveStart(player, floor, bound) {
   const inventory = player.getInventory();
   const give = (id, amount = 1) => inventory.addItem(Common.newItem(id, amount));
   give(Goods.KINSHIP);
+  if (complexity >= 5 && floor.party.members[0] === player) give(Goods.GROUP_GATESTONE);
   for (const { id, amount } of bound) give(id, amount);
   const tier = (skill) => freeTier(Common.level(player, skill));
   if (complexity <= 3) {

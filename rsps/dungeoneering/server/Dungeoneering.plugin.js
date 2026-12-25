@@ -13,6 +13,11 @@ const Hunter = require("./Hunter.Dungeoneering");
 const Fighting = require("./Fighting.Dungeoneering");
 const Bosses = require("./Bosses.Dungeoneering");
 const Equip = require("./Equip.Dungeoneering");
+const Work = require("./Work.Dungeoneering");
+const Gathering = require("./Gathering.Dungeoneering");
+const Making = require("./Making.Dungeoneering");
+const Consuming = require("./Consuming.Dungeoneering");
+const Travel = require("./Travel.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
 const EXITS = new Set([51156, 50604, 51704, 54675, 56149]);
@@ -32,7 +37,37 @@ function clickObject(event) {
   if (doors.has(id)) { if (floor.useDoor(player, object)) done(); return; }
   if (ladders.has(id)) { floor.vote(player); return done(); }
   if (EXITS.has(id)) { askToLeave(player); return done(); }
+  if (Travel.PORTALS.has(id)) { Travel.portal(player, floor, event.option); return done(); }
   if (floor.roomOf(player)?.click?.(player, id, object, event.option)) return done();
+  if (Gathering.gather(player, floor, object) || Gathering.tend(player, floor, object, event.option)) return done();
+  const name = nameOf(event.objectId);
+  if (name === "Altar") { pray(player); return done(); }
+  if (Making.useStation(player, floor, name, event.option)) return done();
+}
+const nameOf = (objectId) => Common.core.CacheDefinitions.getObject(objectId)?.name ?? "";
+function pray(player) {
+  const { PRAYER } = Common.core.Skill, skills = player.getSkillManager();
+  if (skills.getCurrentLevel(PRAYER) >= skills.getMaxLevel(PRAYER)) return Common.message(player, "You already have full Prayer points.");
+  Work.move(player, 645);
+  skills.increaseCurrentLevel(PRAYER, skills.getMaxLevel(PRAYER), skills.getMaxLevel(PRAYER));
+  Common.message(player, "You recharge your Prayer points.");
+}
+
+/** Things used on things: in the room, in the pack, and on whoever is about. */
+function useOnObject(event) {
+  const { player, object, itemId } = event;
+  const floor = floorOf(player);
+  if (!floor || event.handled) return;
+  const item = Things.oldItem(itemId);
+  event.handled = !!floor.roomOf(player)?.useItem?.(player, item, Things.oldObject(event.objectId), object) || Making.useOnObject(player, floor, item, object, nameOf(event.objectId));
+}
+function useOnItem(event) {
+  const floor = floorOf(event.player);
+  if (floor && !event.handled) event.handled = Making.useOnItem(event.player, floor, Things.oldItem(event.usedItemId), Things.oldItem(event.usedWithItemId));
+}
+function useOnNpc(event) {
+  const floor = floorOf(event.player);
+  if (floor && !event.handled) event.handled = !!floor.roomOf(event.player)?.useItemOnNpc?.(event.player, Things.oldItem(event.itemId), event.target);
 }
 
 function askToLeave(player) {
@@ -45,7 +80,10 @@ function pickUp(event) {
   const floor = floorOf(event.player);
   if (!floor || event.casting) return;
   const index = (Things.oldItem(event.groundItemId) - Things.KEY) / 2;
-  if (!Number.isInteger(index) || index < 0 || index > 63) return;
+  if (!Number.isInteger(index) || index < 0 || index > 63) {
+    if (!Travel.mayTake(event.player, floor, Things.oldItem(event.groundItemId), event.groundItem.getPosition())) { event.handled = true; return true; }
+    return;
+  }
   floor.keys.add(index);
   Common.core.ItemOnGroundManager.deregister(event.groundItem);
   floor.tell(`Your party found a key: ${Things.keyName(index)}.`);
@@ -62,6 +100,8 @@ function clickNpc(event) {
   if (npc.dungeonTrap) event.handled = Hunter.takeTrap(player, floor, npc);
   else if (npc.dungeonHide !== undefined) event.handled = Hunter.skin(player, floor, npc);
   else if (id === Supplies.SMUGGLER) { Supplies.openStall(player, floor); event.handled = true; }
+  else if (floor.roomOf(player)?.clickNpc?.(player, id, npc, event)) event.handled = true;
+  else if (npc.dungeonFish) event.handled = Gathering.fish(player, floor, npc);
   else if (npc.dungeonFight?.boss.click?.(npc.dungeonFight, player, npc)) event.handled = true;
 }
 
@@ -72,7 +112,21 @@ function clickItem(event) {
   if (id >= Hunter.TRAP_ITEM && id < Hunter.TRAP_ITEM + 20 && id % 2 === 0 && event.option === "Lay") {
     Hunter.layTrap(event.player, floor, (id - Hunter.TRAP_ITEM) / 2, event.slot);
     event.handled = true;
+    return;
   }
+  const act = { Eat: Consuming.eat, Drink: Consuming.drink, Bury: Consuming.bury, Clean: Making.cleanHerb }[event.option];
+  if (act?.(event.player, id, event.slot)) event.handled = true;
+}
+function dropItem(event) {
+  const floor = floorOf(event.player);
+  if (floor && !event.handled && event.dropToGround) event.handled = Travel.drop(event.player, floor, event.itemId, event.slot);
+}
+/** No ordinary teleport works on a floor; the home one goes to its start. */
+function teleport(event) {
+  if (!floorOf(event.player)) return;
+  event.allow = false;
+  if (/home/i.test(event.spellName ?? "")) Travel.home(event.player);
+  else Common.message(event.player, "You can't teleport out of a dungeon. Use the way out in the start hall.");
 }
 
 module.exports = {
@@ -83,16 +137,21 @@ module.exports = {
     if (!fs.existsSync(store)) { console.warn("[dungeoneering] the game's files have no dungeons in them yet: run the installer again."); return; }
     Common.init(api);
     Things.useObjects(JSON.parse(fs.readFileSync(store, "utf8")).objects);
-    for (const part of [Record, Party, Supplies, Fighting, Bosses]) part.attach(api);
+    for (const part of [Record, Party, Supplies, Fighting, Bosses, Work, Consuming]) part.attach(api);
     api.onServerStartup(() => { Fighting.prepare(); Bosses.prepare(); Equip.prepare(); });
 
     api.onObjectInteraction(clickObject);
     api.onNpcInteraction(clickNpc);
     api.onItemAction(clickItem);
+    api.onItemOnObject(useOnObject);
+    api.onItemOnItem(useOnItem);
+    api.onItemOnNpc(useOnNpc);
+    api.onItemDropPolicy(dropItem);
+    api.onCanTeleport(teleport);
     api.onGroundItemPickup(pickUp);
     api.onNpcDeath(({ npc, killer }) => npc?.dungeonFloor?.died(npc, killer));
     api.onShouldDropItemsOnDeath((event) => { if (floorOf(event.player)) event.shouldDrop = false; });
-    api.onPlayerDeath((event) => { const floor = floorOf(event.player); if (floor) { floor.playerDied(event.player); event.handled = true; } });
+    api.onPlayerDeath((event) => { const floor = floorOf(event.player); if (floor) { Travel.died(event.player, floor); floor.playerDied(event.player); event.handled = true; } });
     api.onPlayerDealtDamage(({ player, hit }) => { const deeds = floorOf(player)?.deeds.get(player); if (deeds) deeds.damage += hit?.getTotalDamage?.() ?? 0; });
     api.onPlayerHitModify(({ player, hit }) => { const deeds = floorOf(player)?.deeds.get(player); if (deeds) deeds.taken += hit?.getTotalDamage?.() ?? 0; });
   },
