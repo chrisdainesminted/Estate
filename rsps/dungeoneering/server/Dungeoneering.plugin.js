@@ -23,6 +23,7 @@ const Castle = require("./Castle.Dungeoneering");
 const Shop = require("./Shop.Dungeoneering");
 const Binding = require("./Binding.Dungeoneering");
 const Puzzles = require("./Puzzles.Dungeoneering");
+const Familiars = require("./Familiars.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
 const EXITS = Things.table([51156, 50604, 51704, 54675, 56149]);
@@ -75,7 +76,7 @@ function useOnItem(event) {
 }
 function useOnNpc(event) {
   const floor = floorOf(event.player);
-  if (floor && !event.handled) event.handled = !!floor.roomOf(event.player)?.useItemOnNpc?.(event.player, Things.oldItem(event.itemId), event.target);
+  if (floor && !event.handled) event.handled = Familiars.hand(event.player, event.target, Things.oldItem(event.itemId)) || !!floor.roomOf(event.player)?.useItemOnNpc?.(event.player, Things.oldItem(event.itemId), event.target);
 }
 
 function askToLeave(player) {
@@ -105,7 +106,8 @@ function clickNpc(event) {
   const floor = floorOf(player);
   if (!floor || event.handled) return;
   const id = Things.oldNpc(event.npcId);
-  if (npc.dungeonTrap) event.handled = Hunter.takeTrap(player, floor, npc);
+  if (npc.dungeonFamiliar) event.handled = Familiars.click(player, npc, Common.optionOf(event));
+  else if (npc.dungeonTrap) event.handled = Hunter.takeTrap(player, floor, npc);
   else if (npc.dungeonHide !== undefined) event.handled = Hunter.skin(player, floor, npc);
   else if (id === Supplies.SMUGGLER) { Supplies.openStall(player, floor); event.handled = true; }
   else if (floor.roomOf(player)?.clickNpc?.(player, id, npc, event)) event.handled = true;
@@ -123,6 +125,8 @@ function clickItem(event) {
     return;
   }
   if (floor.roomOf(event.player)?.challenge?.item?.(event.player, id, event.option)) { event.handled = true; return; }
+  if (event.option === "Summon" && Familiars.summon(event.player, floor, id)) { event.handled = true; return; }
+  if (event.option === "Cast" && Familiars.read(event.player, id)) { event.handled = true; return; }
   const act = { Eat: Consuming.eat, Drink: Consuming.drink, Bury: Consuming.bury, Clean: Making.cleanHerb }[event.option];
   if (act?.(event.player, id, event.slot)) event.handled = true;
 }
@@ -147,8 +151,8 @@ module.exports = {
     if (!fs.existsSync(store)) { console.warn("[dungeoneering] the game's files have no dungeons in them yet: run the installer again."); return; }
     Common.init(api);
     Things.useObjects(JSON.parse(fs.readFileSync(store, "utf8")).objects);
-    for (const part of [Record, Party, Supplies, Fighting, Bosses, Work, Consuming, Castle, Windows, Shop, Binding, Puzzles]) part.attach(api);
-    api.onServerStartup(() => { Fighting.prepare(); Bosses.prepare(); Equip.prepare(); });
+    for (const part of [Record, Party, Supplies, Fighting, Bosses, Work, Consuming, Castle, Windows, Shop, Binding, Puzzles, Familiars]) part.attach(api);
+    api.onServerStartup(() => { Fighting.prepare(); Bosses.prepare(); Equip.prepare(); Familiars.prepare(); });
 
     api.onObjectInteraction(clickObject);
     api.onNpcInteraction(clickNpc);

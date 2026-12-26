@@ -55,7 +55,7 @@ function obelisk(player, option) {
     skills.increaseCurrentLevel(SUMMONING, skills.getMaxLevel(SUMMONING), skills.getMaxLevel(SUMMONING));
     return Common.message(player, "You touch the obelisk, and your summoning points come back.");
   }
-  offer(player, held(player, Recipes.infuse), "infuse", { none: "You need a pouch, spirit shards, a charm and something for the familiar to take its shape from." });
+  offer(player, held(player, [...Recipes.infuse, ...Recipes.scrolls]), "infuse", { none: "You need a pouch, spirit shards, a charm and something for the familiar to take its shape from." });
 }
 
 function fillVials(player) {

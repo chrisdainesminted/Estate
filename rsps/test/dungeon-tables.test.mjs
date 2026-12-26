@@ -45,3 +45,21 @@ test("spells and hunted creatures are complete", () => {
   assert.equal(MASTYX.length, 10);
   assert.equal(MASTYX[9].hide, 17442);
 });
+
+test("every pouch holds a familiar of its own, and every scroll belongs to one", () => {
+  const Familiars = require("../dungeoneering/server/Familiars.Dungeoneering.js");
+  const Recipes = require("../dungeoneering/server/Recipes.Dungeoneering.js");
+  assert.equal(Familiars.BY_POUCH.size, 60);
+  assert.equal(Familiars.BY_SCROLL.size, 60);
+  assert.deepEqual(Recipes.infuse.map(({ id }) => id).sort(), [...Familiars.BY_POUCH.keys()].sort());
+  assert.deepEqual(Recipes.scrolls.map(({ id }) => id).sort(), [...Familiars.BY_SCROLL.keys()].sort());
+  for (const { id, uses } of Recipes.scrolls) assert.deepEqual(Familiars.BY_SCROLL.get(id), Familiars.BY_POUCH.get(uses[0][0]));
+  for (const [pouch, { name, tier }] of Familiars.BY_POUCH) assert.equal(Familiars.levelFor(name, tier), Recipes.infuse.find(({ id }) => id === pouch).level);
+  const numbers = Object.values(Familiars.KINDS).flatMap(({ first }) => Recipes.TIERS.map((tier) => first + 2 * tier));
+  assert.equal(new Set(numbers).size, 60);
+});
+
+test("familiars that fight have a blow for their scroll, and the others something else", () => {
+  const { KINDS, BLOWS, POWERS } = require("../dungeoneering/server/Familiars.Dungeoneering.js");
+  for (const [name, { fights }] of Object.entries(KINDS)) assert.ok(fights ? BLOWS[name] && !POWERS[name] : POWERS[name] && !BLOWS[name], name);
+});

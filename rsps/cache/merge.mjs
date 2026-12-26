@@ -101,7 +101,7 @@ export class Merge {
    * `objectOptions` gives objects something to click that they had no option for (id: [options]).
    * `maps` lists [x, y, by]: a map square and how far east it moves. `objects`, `npcs`, `items`,
    * `animations` and `effects` list 2010 numbers. `itemExtras(id, item)` may add what 2010 kept
-   * on the server: where an item is worn and its bonuses.
+   * on the server: where an item is worn and its bonuses, and give it other options.
    */
   async add({ maps = [], objects = [], npcs = [], items = [], animations = [], effects = [], itemExtras = () => ({}), objectOptions = {} }) {
     const { archive, store, ids } = this;

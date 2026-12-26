@@ -31,7 +31,13 @@ function everyTick(action) {
 
 const skill = (name) => core.Skill[name];
 /** A player's level in a skill: as it is right now, or without anything that raises or lowers it. */
-const levelNow = (player, name) => player.getSkillManager().getCurrentLevel(skill(name));
+const levelNow = (player, name) => player.getSkillManager().getCurrentLevel(skill(name)) + (FIGHTING.has(name) ? 0 : boostOf(player));
+/** Skills that working faster doesn't touch. */
+const FIGHTING = new Set(["ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "RANGED", "PRAYER", "MAGIC", "SUMMONING"]);
+/** A lift to every working skill that doesn't show in the panel: { by, until }. */
+const boosts = new WeakMap();
+const boost = (player, by, ticks) => boosts.set(player, { by, until: core.World.getProcessCycle() + ticks });
+const boostOf = (player) => { const now = boosts.get(player); return now && core.World.getProcessCycle() < now.until ? now.by : 0; };
 const level = (player, name) => player.getSkillManager().getMaxLevel(skill(name));
 const xp = (player, name, amount) => player.getSkillManager().addExperience(skill(name), amount);
 
@@ -105,7 +111,7 @@ function hurt(mobile, amount) {
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 module.exports = {
-  init, below, between, chance, oneIn, pick, later, everyTick, skill, level, levelNow, xp, animate, show, showAt, message, newItem,
+  init, below, between, chance, oneIn, pick, later, everyTick, skill, level, levelNow, boost, boostOf, xp, animate, show, showAt, message, newItem,
   gap, gapBetween, sizeOf, shoot, throwAt, strike, styleOf, hurt, fullHealth, capital, walk, optionOf,
   get api() { return api; },
   get core() { return core; },

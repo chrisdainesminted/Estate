@@ -100,14 +100,13 @@ const SLAYER = {
 const DEATH_SPAWN = { ids: [10703], themes: [], anims: [9459, 9464, 9461], bones: false };
 
 /** Only in certain challenge rooms. */
-const RAMOKEE = [13684, 13685, 13209];
 const GUESTS = {
   restlessGhost: { ids: range(10981, 11000), themes: [], anims: [5540, 13406, 13407], bones: false },
   mercenaryLeader: { ids: range(12973, 12983), themes: [], style: "ranged", anims: [426, 424, 836], shoots: [2466, 2467, 0], person: true },
-  ramokeeDeathslinger: { ids: range(12984, 12993), themes: [], style: "ranged", anims: RAMOKEE, shoots: [0, 2467, 0], bones: false },
-  ramokeeStormbringer: { ids: range(12994, 13003), themes: [], style: "magic", anims: [13676, 13685, 13209], shoots: [0, 2699, 2700], bones: false },
-  ramokeeSkinweaver: { ids: range(13004, 13013), themes: [], anims: RAMOKEE, bones: false },
-  ramokeeBloodrager: { ids: range(13014, 13023), themes: [], anims: RAMOKEE, bones: false },
+  ramokeeDeathslinger: { ids: range(12984, 12993), themes: [], style: "ranged", anims: [13203, 13618, 13619], shoots: [0, 2448, 0], bones: false },
+  ramokeeStormbringer: { ids: range(12994, 13003), themes: [], style: "magic", anims: [13620, 13674, 13675], shoots: [2591, 2592, 2593], bones: false },
+  ramokeeSkinweaver: { ids: range(13004, 13013), themes: [], anims: [13678, 13674, 13675], bones: false },
+  ramokeeBloodrager: { ids: range(13014, 13023), themes: [], anims: [13617, 13618, 13619], bones: false },
 };
 
 /** Creatures to hunt rather than fight: the monster, its body and the trap that catches it, by tier. */

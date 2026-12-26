@@ -94,7 +94,7 @@ const ITEM_MODELS = [[44, "model"], [45, "man", true], [46, "man1"], [47, "man2"
 const ITEM_NUMBERS = [[4, "zoom"], [5, "tilt"], [6, "turn"], [95, "roll"], [110, "scaleX"], [111, "scaleY"], [112, "scaleZ"]];
 
 /** `worn` is where it is worn: a slot, then the body parts it hides. */
-export function writeItem(o, ids, { worn = [], extra, text } = {}) {
+export function writeItem(o, ids, { worn = [], extra, text, options: own = o.options } = {}) {
   const w = new Writer();
   for (const [code, name, height] of ITEM_MODELS) if (o[name] !== undefined) { w.u8(code).s32(ids.model(o[name])); if (height) w.u8(0); }
   if (o.name) w.u8(2).text(o.name);
@@ -106,7 +106,7 @@ export function writeItem(o, ids, { worn = [], extra, text } = {}) {
   if (o.price !== undefined) w.u8(12).s32(o.price);
   worn.slice(0, 3).forEach((slot, i) => w.u8([13, 14, 27][i], slot));
   options(w, 30, o.groundOptions ?? [null, null, "Take"]);
-  options(w, 35, [0, 1, 2, 3, 4].map((i) => o.options?.[i] ?? (i === 4 ? "Drop" : null)));
+  options(w, 35, [0, 1, 2, 3, 4].map((i) => own?.[i] ?? (i === 4 ? "Drop" : null)));
   recolours(w, o.recolours);
   if (o.note !== undefined) w.u8(97).u16(ids.item(o.note));
   if (o.noteTemplate !== undefined) w.u8(98).u16(o.noteTemplate); // the same blank note in both games

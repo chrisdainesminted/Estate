@@ -24,8 +24,8 @@ const ITEMS = [...range(15700, 18420), ...range(18508, 18510), ...range(18819, 1
 const ANIMATIONS = [...range(12980, 13800), ...range(14200, 15010)];
 const EFFECTS = range(2360, 2900);
 
-const OTHER_ANIMATIONS = [185, 186, 188, 383, 389, 391, 645, 710, 712, 725, 729, 791, 855, 856, 857, 858, 859, 860, 861, 862, 863, 864, 865, 866, 2109, 2111, 2113, 896, 4411, 5319, 6752, 7270, 7271, 8939, 8941, 9464, 10070, 10815, 10818, 11044, 11045, 11097, 11119, 11124, 12310, 13038, 16700];
-const OTHER_EFFECTS = [93, 94, 102, 103, 104, 105, 106, 107, 108, 109, 110, 133, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 177, 178, 179, 180, 181, 186, 369, 393, 1207, 1489, 1551, 1576, 1577, 1650, 1651, 1677, 1832, 1889, 2147, 2267, 2268, 2320];
+const OTHER_ANIMATIONS = [185, 186, 188, 383, 389, 391, 645, 710, 712, 725, 729, 791, 855, 856, 857, 858, 859, 860, 861, 862, 863, 864, 865, 866, 2109, 2111, 2113, 896, 4411, 5319, 6752, 7270, 7660, 7271, 8939, 8941, 9464, 10070, 10815, 10818, 11044, 11045, 11097, 11119, 11124, 12310, 13038, 16700];
+const OTHER_EFFECTS = [93, 94, 102, 103, 104, 105, 106, 107, 108, 109, 110, 133, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 177, 178, 179, 180, 181, 186, 369, 393, 1207, 1300, 1316, 1489, 1551, 1576, 1577, 1650, 1651, 1677, 1832, 1889, 2147, 2267, 2268, 2320];
 
 /** What there is to click in the agility maze, which had nothing written on it. */
 const OBJECT_OPTIONS = Object.fromEntries(Object.values(OBSTACLES).flatMap(({ ids }) => ids).map((id) => [id, ["Pass"]]));
@@ -46,8 +46,12 @@ export function content() {
   return { maps: MAPS, npcs: NPCS, items: ITEMS, objects: objectsUsed(), animations: [...animations], effects: [...effects], itemExtras, objectOptions: OBJECT_OPTIONS };
 }
 
+/** Familiar scrolls, which 2010 cast from an orb: 60 of them in a row. */
+const SCROLLS = [18027, 18086];
+
 /** The archive doesn't say how good anything is, so the store gets it from the gear table. */
 export function itemExtras(id, { name = "", options = [] } = {}) {
+  if (id >= SCROLLS[0] && id <= SCROLLS[1]) return { options: ["Cast"] };
   const found = options.some((option) => /^(Wear|Wield|Equip)$/.test(option ?? "")) ? gear(plain(name)) ?? gear(name) : null;
   return found ? { worn: found.worn, extra: storeStats(found) } : {};
 }

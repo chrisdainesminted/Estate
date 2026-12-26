@@ -114,6 +114,9 @@ const SHARDS = [6, 9, 19, 37, 47, 59, 71, 85, 95, 117];
 const charmFor = (tier) => Goods.CHARMS[tier < 3 ? 0 : tier < 6 ? 1 : tier < 8 ? 2 : 3];
 const infuse = Object.values(FAMILIARS).flatMap(([first, offset, extra]) => TIERS.map((tier) => (
   recipe("SUMMONING", first + tier, tier * 10 + offset, INFUSE_XP[tier], [[TOOLS.pouch, 1], [charmFor(tier), 1], [TOOLS.shard, SHARDS[tier]], extra(tier)]))));
+/** Any pouch can be turned into ten scrolls for the familiar it holds. */
+const SCROLLS = { bloodrager: 18027, deathslinger: 18037, stormbringer: 18047, hoardstalker: 18057, worldbearer: 18067, skinweaver: 18077 };
+const scrolls = Object.entries(FAMILIARS).flatMap(([name, [first, offset]]) => TIERS.map((tier) => recipe("SUMMONING", SCROLLS[name] + tier, tier * 10 + offset, 0.1 * (tier + 1), [[first + tier, 1]], { amount: 10 })));
 
 // ---- gathering and food ----
 
@@ -159,5 +162,5 @@ for (const one of [...joined, ...mixed, ...brewed, ...topped]) { const [a, b] = 
 const together = (a, b) => pairs.get(`${a}+${b}`) ?? null;
 
 module.exports = {
-  TIERS, at, smelt, smith, spin, sew, stitch, carve, joined, clean, mixed, brewed, imbue, imbueStaff, infuse, topped, together, potion, BREWS, FAMILIARS, GATHER, CHEST_XP, FIRE_XP, CROPS, COOK, HEALS, BONE_XP, ESSENCE_AT_ONCE,
+  TIERS, at, smelt, smith, spin, sew, stitch, carve, joined, clean, mixed, brewed, imbue, imbueStaff, infuse, scrolls, topped, together, potion, BREWS, FAMILIARS, GATHER, CHEST_XP, FIRE_XP, CROPS, COOK, HEALS, BONE_XP, ESSENCE_AT_ONCE,
 };

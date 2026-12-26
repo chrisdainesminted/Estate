@@ -9,7 +9,7 @@ const GOLD = 0xffd27f, PALE = 0xe8ded0, ORANGE = 0xff981f, DIM = 0xb8ab94, DARK 
 
 /**
  * One window. `build(panel)` puts things on it and gives back what it wants to find again.
- * Buttons say themselves what they do: `press(player)`.
+ * Buttons say themselves what they do: `press(player, event)`.
  */
 class Panel {
   constructor(id, title, build) {
@@ -24,7 +24,8 @@ class Panel {
   }
   box(at, more, parent) { return this.put(3, at, { filled: true, color: DARK, mouseOverColor: more?.color ?? DARK, opacity: 32, ...more }, parent); }
   text(at, words = "", more, parent) { return this.put(4, at, { text: words, fontId: 495, textColor: PALE, textShadowed: true, yTextAlignment: 1, ...more }, parent); }
-  icon(at, parent) { return this.put(5, at, { itemQuantityMode: 0 }, parent); }
+  /** `counts`: whether piles say how many. */
+  icon(at, parent, counts = false) { return this.put(5, at, { itemQuantityMode: counts ? 2 : 0 }, parent); }
   /** A button with words on it. Answers the words' number, to change them. */
   button(at, words, press, action = words, parent) {
     const id = this.box(at, { color: BUTTON, mouseOverColor: LIT, opacity: 0, actions: [action], flags: 2 }, parent);
@@ -40,7 +41,7 @@ class Panel {
   }
   register(api) {
     api.registerCustomInterface({ groupId: this.id, widgets: this.widgets, scroll: this.scroll });
-    for (const [id, press] of this.presses) api.onInterfaceActionButton(id, ({ player }) => { if (this.isOpen(player)) press(player); return true; });
+    for (const [id, press] of this.presses) api.onInterfaceActionButton(id, (event) => { if (this.isOpen(event.player)) press(event.player, event); return true; });
   }
   isOpen(player) { return player.getInterfaceId() === this.id; }
   open(player) {

@@ -156,6 +156,7 @@ function start(player) {
 
 /** Somebody is off the floor, whichever way they went. */
 function leftFloor(floor, player, logout) {
+  require("./Familiars.Dungeoneering").leave(player);
   const party = partyOf(player);
   require("./Windows.Dungeoneering").leftFloor(player);
   giveBack(player);

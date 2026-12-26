@@ -45,6 +45,8 @@ function forgetSailing({ Skill, SkillManager }) {
     if (typeof stock !== "function") throw new Error(`[skills2010] TSPS has changed: no ${name} in its SkillManager.`);
     manager[name] = function (skill, ...rest) {
       if (skill === Skill.SAILING) return name in answers ? answers[name] : this;
+      // Summoning points come back at an obelisk, not by themselves.
+      if (skill === Skill.SUMMONING && rest[2] === "regeneration") return this;
       return stock.call(this, skill, ...rest);
     };
   }

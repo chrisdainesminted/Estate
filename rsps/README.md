@@ -22,8 +22,8 @@ is listed below it.
 | Bosses | 53 listed, 195 of 212 parts marked done |
 | The Gauntlet | Marked done |
 | Chambers of Xeric, Theatre of Blood, Tombs of Amascut | Setup and rooms marked done; bosses and loot marked in progress |
-| Summoning | No. Ours, in `skills/`: the skill is in, familiars are not yet |
-| Dungeoneering | No. Ours, in `skills/` and `dungeoneering/`: floors, monsters, bosses and rewards are in, familiars are not yet |
+| Summoning | No. Ours, in `skills/`: the skill is in; so far familiars are only in the dungeons |
+| Dungeoneering | No. Ours, in `skills/` and `dungeoneering/`: floors, monsters, bosses, familiars and rewards |
 | No Sailing | It has Sailing. `install.mjs` takes it out |
 | The look | Partly: it has an HD add-on, off until `install.mjs` sets it up. Its frames are the 2005 one and today's; the 2010 one is ours, in `frame/` |
 
@@ -126,7 +126,9 @@ Quest and Fallen From Grace). Lamps still show its picture, and a few drinks sti
 
 `dungeoneering/` is Daemonheim: 60 floors in five themes and three sizes, laid out anew
 each time, with parties, keys, skill doors, challenge rooms, 30 bosses, gathering and
-making, binding, the smuggler, tokens and the reward shop. Familiars are still to come.
+making, binding, the smuggler, tokens and the reward shop. The six kinds of familiar
+fight, heal, carry or find things. They can't be attacked themselves, and their scrolls
+are used from the pack until there is a Summoning orb.
 
 - `cache/` reads RuneScape's 2010 files and merges the rooms, monsters, items and
   movements the dungeons need into a copy of the game's own. Some maps come from 2013,
