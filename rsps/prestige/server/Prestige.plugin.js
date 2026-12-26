@@ -3,9 +3,9 @@
  * three times. Each time brings an item, a dot beside their name, and slower XP. He also replaces
  * an item somebody has lost.
  */
-const { RANKS, weaponOf, weaponFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
+const { RANKS, IMP, weaponOf, weaponFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
 const Icons = require("./Icons.Prestige");
-const Seal = require("./Seal.Prestige");
+const Imp = require("./Imp.Prestige");
 const Window = require("./Window.Prestige");
 const Islands = require("../home/Islands.Home");
 const Weapons = require("./Weapons.Prestige");
@@ -41,12 +41,12 @@ function sendPictures(player) {
 /** Once the game has done its own part of the same event. */
 const after = (player, act) => queueMicrotask(() => { if (player.isRegistered()) act(player); });
 
-const hasOne = (player) => (item) => [player.getInventory(), player.getEquipment(), ...player.getBanks()].some((place) => place?.contains(item));
+const hasOne = (player) => (item) => (item === IMP ? Imp.holds(player) : [player.getInventory(), player.getEquipment(), ...player.getBanks()].some((place) => place?.contains(item)));
 /** Hands over an item, or puts it in the bank when there's no room. Says where it went. */
 function give(player, id) {
   const item = new core.Item(id, 1);
   if (player.getInventory().getFreeSlots() > 0) player.getInventory().addItem(item);
-  else if (!Seal.hasNoBank(player) && player.getBank(0).getFreeSlots() > 0) {
+  else if (!Imp.hasNoBank(player) && player.getBank(0).getFreeSlots() > 0) {
     player.getBank(0).add(item, true);
     return ". It's in your bank";
   } else return ". You have no room for it: ask King Roald for it when you do";
@@ -102,7 +102,8 @@ function prestige(player) {
   player.performGraphic(new core.Graphic(FIREWORKS, core.GraphicHeight.HIGH));
   core.World.sendMessage(`<img=${Icons.iconOf(rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
   const { item } = rewardOf(RANKS[rank - 1], see(player));
-  player.sendMessage(`You earn ${item ? `the <col=a05a00>${name}</col>${give(player, item)}` : `a <col=a05a00>${name}</col>`}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
+  const earned = RANKS[rank - 1].shows ? "Your imp grows stronger: now and then it finds you one more of what you gather" : `You earn ${rank === 1 ? "an" : "a"} <col=a05a00>${name}</col>${item ? give(player, item) : ""}`;
+  player.sendMessage(`${earned}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
   api.emitCustomEvent("prestige2010:done", { player, rank });
   if (canPick(player)) picker.open(player);
 }
@@ -127,7 +128,8 @@ module.exports = {
     core = api.core;
     window = Window.make({ see, go, replace });
     window.panel.register(api);
-    Seal.register(api);
+    Imp.register(api, { rank: prestigeOf });
+    Imp.appear();
     picker = Weapons.makePicker({ pick, rateOf: (player) => player.getAttribute(RATE) });
     picker.panel.register(api);
     Weapons.registerWeapons(api);

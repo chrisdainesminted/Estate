@@ -63,17 +63,41 @@ const shade = `<div class="art" style="width:8px;height:64px;background:linear-g
 /** Cuts a corner off a sheet: the window's own dark, and the light edge along the cut. */
 const CORNERS = [["top-left", 0], ["top-right", 90], ["bottom-left", 270], ["bottom-right", 180]];
 const corner = (turn, under = "#14181c", edge = "#717a82") => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="5" height="5" shape-rendering="crispEdges"><g transform="rotate(${turn} 2.5 2.5)"><path d="M0 0H4V1H3V2H2V3H1V4H0Z" fill="${under}"/><path d="M4 0H5V1H4V2H3V3H2V4H1V5H0V4H1V3H2V2H3V1H4Z" fill="${edge}"/></g></svg>`;
-/** Windows named here are red and gold; the rest have light words with a warm glow. */
-const GOLDEN = new Set(["Dungeon Complete", "Choose your weapon"]);
-const title = (words) => `<div class="art" style="width:300px;height:24px;text-align:center;font:16px/24px Cinzel;color:${GOLDEN.has(words) ? "#ffe6a0" : "#dfe6ec"};text-shadow:0 1px 2px #000,0 0 8px ${GOLDEN.has(words) ? "#c8701e" : "#e2492e88"}">${words}</div>`;
+/** A name's own colour and glow, by its window; the steel ones share theirs. */
+const INKS = { ...Object.fromEntries(["Dungeon Complete", "Choose your weapon"].map((name) => [name, ["#ffe6a0", "#c8701e"]])), Prestige: ["#4a3108", "#fff2c8", "#fff8e0"],
+  ...Object.fromEntries(["Dungeon Party", "Dungeon Map", "Dungeoneering Rewards", "Familiar", "Imp's Tools"].map((name) => [name, ["#ecc07a", "#0000"]])) };
+const title = (words) => {
+  const [ink, glow, edge = "#000"] = INKS[words] ?? ["#dfe6ec", "#e2492e88"];
+  return `<div class="art" style="width:300px;height:24px;text-align:center;font:16px/24px Cinzel;color:${ink};text-shadow:0 1px 2px ${edge},0 0 8px ${glow}">${words}</div>`;
+};
 
-/** Just black, with a thin edge. */
-const black = `<div class="art" style="width:${WIDTH}px;height:${HEIGHT}px;background:#000"><div class="in" style="inset:1px;border:1px solid #6a6a6a"></div><div class="in" style="inset:4px;border:1px solid #242424"></div></div>`;
+/** Dark brown leather with a tan edge. */
+const brown = `<div class="art" style="width:${WIDTH}px;height:${HEIGHT}px;background:#211e18">${grain("leather", ".9", 2, 5, 0.16)}<div class="in" style="inset:0;background:linear-gradient(#00000040,#0000 12%,#0000 80%,#00000038)"></div>
+  <div class="in" style="inset:0;border:1px solid #0c0a08"></div><div class="in" style="inset:1px;border:2px solid #483f2a"></div><div class="in" style="inset:3px;border:1px solid #251e18"></div><div class="in" style="inset:4px;border:1px solid #0b0a09"></div></div>`;
+
+const GOLD_EDGE = [[0, "#fff0b8"], [18, "#d9a441"], [40, "#8a5a17"], [55, "#f3cf74"], [78, "#9c6a1e"], [100, "#ffe9a6"]];
+/** White marble with its veins, drawn dot by dot, in a gold frame. */
+const marble = `<div class="art" style="width:${WIDTH}px;height:${HEIGHT}px"><canvas width="${WIDTH}" height="${HEIGHT}"></canvas><div class="in" style="inset:0;background:linear-gradient(#fff0c848,#fff0 50%,#5a462852)"></div>
+  <svg class="in" style="inset:0" width="${WIDTH}" height="${HEIGHT}" fill="none"><linearGradient id="edge" x2="1" y2="1">${GOLD_EDGE.map(([at, colour]) => `<stop offset="${at}%" stop-color="${colour}"/>`).join("")}</linearGradient>
+  <rect x=".5" y=".5" width="${WIDTH - 1}" height="${HEIGHT - 1}" stroke="#2a1d0c"/><rect x="3" y="3" width="${WIDTH - 6}" height="${HEIGHT - 6}" stroke="url(#edge)" stroke-width="4"/><rect x="5.500" y="5.500" width="${WIDTH - 11}" height="${HEIGHT - 11}" stroke="#6d5224"/><rect x="8.500" y="8.500" width="${WIDTH - 17}" height="${HEIGHT - 17}" stroke="#8c6928" stroke-opacity=".7"/></svg></div>
+  <script>(${function (wide, high) {
+    const hash = (x, y, s) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 982451653); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+    const ease = (t) => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
+    const noise = (x, y, s) => { const a = Math.floor(x), b = Math.floor(y), u = ease(x - a); return mix(mix(hash(a, b, s), hash(a + 1, b, s), u), mix(hash(a, b + 1, s), hash(a + 1, b + 1, s), u), ease(y - b)); };
+    const cloud = (x, y, s) => { let sum = 0, all = 0; for (let i = 0, part = 0.5; i < 5; i++, part /= 2, x *= 2.03, y *= 2.03) { sum += part * noise(x, y, s + i); all += part; } return sum / all; };
+    const vein = (x, y, s, size, thin) => { const bend = 2.2 * cloud(x / 90, y / 90, s + 9), lean = 2.2 * cloud(x / 80, y / 80, s + 19); return (1 - Math.abs(2 * cloud(x / size + bend, y / size + lean, s) - 1)) ** thin; };
+    const pen = document.querySelector("canvas").getContext("2d"), dots = pen.createImageData(wide, high);
+    for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) {
+      const big = vein(x + y * 0.5, y, 101, 90, 26), small = vein(x - y * 0.4, y, 131, 46, 34), light = 208 + (cloud(x / 60, y / 60, 5) - 0.5) * 42 + (hash(x, y, 2) - 0.5) * 5 - big * 62 - small * 34;
+      dots.data.set([light + 2 + big * 12, light - 2 + big * 2, light - 12 - big * 10, 255], (y * wide + x) * 4);
+    }
+    pen.putImageData(dots, 0, 0);
+  }})(${WIDTH},${HEIGHT})</script>`;
 
 /** Red cloth with a woven pattern, in a gold frame with a gem in each corner. */
 const PER_ROW = 44, PER_COLUMN = 60;
 const royal = `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
-  <linearGradient id="gold" x2="1" y2="1">${[[0, "#fff0b8"], [18, "#d9a441"], [40, "#8a5a17"], [55, "#f3cf74"], [78, "#9c6a1e"], [100, "#ffe9a6"]].map(([at, colour]) => `<stop offset="${at}%" stop-color="${colour}"/>`).join("")}</linearGradient>
+  <linearGradient id="gold" x2="1" y2="1">${GOLD_EDGE.map(([at, colour]) => `<stop offset="${at}%" stop-color="${colour}"/>`).join("")}</linearGradient>
   <radialGradient id="light" r=".75"><stop offset="0" stop-color="#5e1218"/><stop offset=".6" stop-color="#3a0a0e"/><stop offset="1" stop-color="#170405"/></radialGradient>
   <radialGradient id="warm" cx=".5" cy="0" r=".6"><stop offset="0" stop-color="#ffaa46" stop-opacity=".2"/><stop offset="1" stop-color="#ffaa46" stop-opacity="0"/></radialGradient>
   <pattern id="weave" width="${PER_ROW}" height="${PER_COLUMN}" patternUnits="userSpaceOnUse"><g fill="none" stroke="#ff6a5a" stroke-opacity=".13" stroke-width="1.500">${[[22, 15], [0, 45], [44, 45]].map(([x, y]) => [17, 8].map((r) => `<path d="M${x} ${y - r * 0.7}L${x + r} ${y}L${x} ${y + r * 0.7}L${x - r} ${y}Z"/>`).join("")).join("")}</g></pattern>
@@ -86,9 +110,9 @@ const PICTURES = {
   "30121-tab-bosses": emblem("bosses", 28), "30122-tab-skilling": emblem("skilling", 28), "30123-tab-training": emblem("training", 28), "30124-tab-wilderness": emblem("wilderness", 28), "30125-tab-cities": emblem("cities", 28), "30126-tab-dungeons": emblem("dungeons", 28),
   "30130-window": backdrop, "30131-tab": glass(96, 42, { foot: false }), "30132-tab-chosen": chosenTab, "30133-card": glass(112, 114, { label: 32 }), "30134-close": cross,
   "30135-shade": shade, ...Object.fromEntries(CORNERS.map(([name, turn], i) => [`${30136 + i}-corner-${name}`, corner(turn)])),
-  "30150-window-black": black, "30151-window-royal": royal,
-  ...Object.fromEntries(CORNERS.flatMap(([name, turn], i) => [[`${30152 + i}-black-corner-${name}`, corner(turn, "#000", "#4b4b4b")], [`${30156 + i}-royal-corner-${name}`, corner(turn, "#350a0d", "#8a6034")]])),
-  ...Object.fromEntries(Object.entries(TITLES).map(([words, number]) => [`${number}-title-${words.toLowerCase().replaceAll(" ", "-")}`, title(words)])),
+  "30150-window-brown": brown, "30151-window-royal": royal, "30160-window-marble": marble,
+  ...Object.fromEntries(CORNERS.flatMap(([name, turn], i) => [[`${30152 + i}-brown-corner-${name}`, corner(turn, "#211e18", "#5d5443")], [`${30156 + i}-royal-corner-${name}`, corner(turn, "#350a0d", "#8a6034")], [`${30161 + i}-marble-corner-${name}`, corner(turn, "#cfc9ba", "#8a6a2c")]])),
+  ...Object.fromEntries(Object.entries(TITLES).map(([words, number]) => [`${number}-title-${words.toLowerCase().replaceAll("'", "").replaceAll(" ", "-")}`, title(words)])),
 };
 
 const browser = await chromium.launch();

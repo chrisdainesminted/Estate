@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
-import { addItems, STAFF_MODELS, TOOL_EDITS } from "./prestige/items.mjs";
+import { addItems, STAFF_MODELS } from "./prestige/items.mjs";
 import { addShots, SHOTS } from "./prestige/shots.mjs";
 import { MODELS } from "./prestige/staff.mjs";
 import { RAID_EDITS } from "./raids/edits.mjs";
@@ -236,7 +236,6 @@ export function install(tsps) {
   writeFileSync(shots, addShots(readFileSync(shots, "utf8")));
   const items = join(data, "definitions/custom-items.json");
   writeFileSync(items, addItems(readFileSync(items, "utf8")));
-  for (const [file, edits] of TOOL_EDITS) edit(tsps, file, "the prestige tool", edits);
   for (const [file, edits] of RAID_EDITS) edit(tsps, file, "raids for one", edits);
   done.push("home, its teleports, Summoning, the game modes and prestige");
 

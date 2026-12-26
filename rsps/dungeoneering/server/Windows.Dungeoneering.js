@@ -161,7 +161,7 @@ function results(result) {
 
 const isMember = (now) => (player) => windows.Party.isOpen(player) && party().partyOf(player) === now;
 function attach(api) {
-  windows = { Party: new Panel(PARTY, "Dungeon Party", buildParty, "black"), Map: new Panel(MAP, "Dungeon Map", buildMap, "black"), Results: new Panel(RESULTS, "Dungeon Complete", buildResults, "royal") };
+  windows = { Party: new Panel(PARTY, "Dungeon Party", buildParty, "brown"), Map: new Panel(MAP, "Dungeon Map", buildMap, "brown"), Results: new Panel(RESULTS, "Dungeon Complete", buildResults, "royal") };
   for (const panel of Object.values(windows)) panel.register(api);
 }
 

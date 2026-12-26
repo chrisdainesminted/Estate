@@ -7,7 +7,7 @@ const Things = require("./Things.Dungeoneering");
 const Goods = require("./Goods.Dungeoneering");
 const Work = require("./Work.Dungeoneering");
 const Recipes = require("./Recipes.Dungeoneering");
-const { Panel, GOLD, DIM, LIT } = require("./Panels.Dungeoneering");
+const { Panel, packOf, GOLD, DIM } = require("./Panels.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
 const TIER_COUNT = 10;
@@ -388,20 +388,13 @@ function hand(player, npc, item) {
 
 // ---- the window with both packs ----
 
-const WINDOW = 30114, CELL = 38, THEIR_SLOTS = 30, OUR_SLOTS = 28;
+const WINDOW = 30114, THEIR_SLOTS = 30, OUR_SLOTS = 28;
 let panel = null;
-const all = (event) => event?.option === "All" || event?.opId === 2;
 const build = (window) => {
-  const grid = (left, columns, count, words, press) => Array.from({ length: count }, (_, i) => {
-    const at = [left + (i % columns) * CELL, 62 + Math.floor(i / columns) * (CELL - 4), 36, 32];
-    window.presses.set(window.box(at, { mouseOverColor: LIT, actions: [words, "All"], flags: 6 }), (player, event) => press(player, i, all(event)));
-    window.rim(at);
-    return window.icon(at, undefined, true);
-  });
   const title = window.text([18, 36, 230, 20], "", { textColor: GOLD });
   const own = window.text([276, 36, 150, 20], "Your pack", { textColor: GOLD });
-  const theirs = grid(18, 6, THEIR_SLOTS, "Take", (player, i, every) => familiarOf(player)?.giveBack(i, every));
-  const ours = grid(276, 5, OUR_SLOTS, "Store", (player, i, every) => { const item = player.getInventory().getItems()[i]; if (item?.getId() > 0) familiarOf(player)?.store(item.getId(), every ? Infinity : 1); });
+  const theirs = window.slots(18, 62, 6, THEIR_SLOTS, "Take", (player, i, every) => familiarOf(player)?.giveBack(i, every));
+  const ours = window.slots(276, 62, 5, OUR_SLOTS, "Store", (player, i, every) => { const item = player.getInventory().getItems()[i]; if (item?.getId() > 0) familiarOf(player)?.store(item.getId(), every ? Infinity : 1); });
   window.button([18, 266, 110, 28], "Take everything", (player) => { const familiar = familiarOf(player); for (let i = (familiar?.pack.length ?? 0) - 1; i >= 0; i--) familiar.giveBack(i); }, "Take");
   const storeAll = window.button([276, 266, 110, 28], "Store everything", (player) => {
     const familiar = familiarOf(player);
@@ -416,11 +409,9 @@ function open(player) {
   draw(player);
 }
 function draw(player) {
-  const familiar = familiarOf(player), { title, theirs, ours, note } = panel.parts, out = player.getPacketSender();
+  const familiar = familiarOf(player), { title, theirs, ours, note } = panel.parts;
   panel.say(player, title, `${Common.capital(familiar.title)}: ${familiar.pack.length} of ${familiar.room}`).say(player, note, familiar.kind.stores ? "" : "It finds things as you go.");
-  theirs.forEach((icon, i) => { const one = familiar.pack[i]; panel.show(player, icon, !!one); if (one) out.sendItemOnInterface(icon, one.id, 0, one.amount); });
-  const mine = player.getInventory().getItems();
-  ours.forEach((icon, i) => { const one = mine[i], here = one?.getId() > 0; panel.show(player, icon, here); if (here) out.sendItemOnInterface(icon, one.getId(), 0, one.getAmount()); });
+  panel.fill(player, theirs, familiar.pack).fill(player, ours, packOf(player));
 }
 
 /** Tells the server how strong each is. They are never the one attacked. */
@@ -431,7 +422,7 @@ function prepare() {
   }
 }
 function attach(api) {
-  panel = new Panel(WINDOW, "Familiar", build, "black");
+  panel = new Panel(WINDOW, "Familiar", build, "brown");
   panel.register(api);
 }
 const leave = (player) => familiarOf(player)?.dismiss({ quietly: true });

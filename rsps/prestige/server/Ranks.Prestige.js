@@ -5,11 +5,12 @@
  */
 const NEEDED = 99, HITPOINTS = "Hitpoints";
 const RANKS = [
-  { times: "First", item: 51001, name: "Dominion multitool", examine: "An axe, a pickaxe and a harpoon in one.", line: "Axe, pickaxe and harpoon in one." },
-  { times: "Second", item: 51002, name: "Dominion seal", examine: "Sends all you gather to your bank.", line: "All you gather goes to your bank." },
-  { times: "Third", name: "Dominion weapon", line: "A longsword, a bow or a staff: your pick." },
+  { times: "First", item: 51001, name: "Imp", examine: "Keeps your tools and runs to the bank for you.", line: "Keeps your tools, banks your finds." },
+  // Nothing to hold: the imp itself gets better.
+  { times: "Second", shows: 51001, name: "Stronger imp", line: "It sometimes finds you one more." },
+  { times: "Third", pick: true, name: "Dominion weapon", line: "A longsword, a bow or a staff: your pick." },
 ];
-const [{ item: TOOL }, { item: SEAL }] = RANKS;
+const [{ item: IMP }] = RANKS;
 /** The third time brings one of these, to pick. Each has a colour and a strength for the XP rate its owner plays. */
 const WEAPONS = [
   { id: "longsword", name: "Dominion longsword", style: "Melee", about: "Hits every 1.2 seconds.<br>Goes with a shield.", items: { easy: 51003, normal: 51004, hard: 51005 } },
@@ -22,9 +23,9 @@ const weaponFrom = (item) => WEAPONS.find(({ items }) => Object.values(items).in
 /** A weapon's name says how good it is too: T1 on Easy, T2 on Normal, T3 on Hard. */
 const TIERS = { easy: "T1", normal: "T2", hard: "T3" };
 const tierName = (name, rate) => `${name} (${TIERS[rate] ?? TIERS.normal})`;
-/** What a prestige brought somebody: `{ item, name, line }`. The third has no item until they have picked. */
+/** What a prestige brought somebody: `{ item, name, line }`. The second has no item, the third none until they have picked. */
 function rewardOf(rank, { rate, weapon }) {
-  const picked = rank.item ? null : weaponOf(weapon);
+  const picked = rank.pick ? weaponOf(weapon) : null;
   return picked ? { item: picked.items[rate] ?? picked.items.normal, name: tierName(picked.name, rate), line: `${picked.style}, a hit every 1.2 seconds.` } : rank;
 }
 
@@ -53,4 +54,4 @@ function replacement({ rank, rate, weapon, near, has, room }) {
   return room < lost.length ? { no: "Make some room in your inventory first." } : { lost };
 }
 
-module.exports = { RANKS, TOOL, SEAL, WEAPONS, NEEDED, weaponOf, weaponFrom, tierName, rewardOf, startOf, short, refusal, replacement };
+module.exports = { RANKS, IMP, WEAPONS, NEEDED, weaponOf, weaponFrom, tierName, rewardOf, startOf, short, refusal, replacement };

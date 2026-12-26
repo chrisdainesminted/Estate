@@ -162,13 +162,18 @@ unlocks. They must have taken off what they wear and sent their familiar away.
 | Prestige | What it brings | Dot | Easy | Normal | Hard |
 |---|---|---|---|---|---|
 | Start | | | 150 x | 50 x | 15 x |
-| First | Dominion multitool | Bronze | 125 x | 42 x | 10 x |
-| Second | Dominion seal | Silver | 100 x | 34 x | 5 x |
+| First | Imp | Bronze | 125 x | 42 x | 10 x |
+| Second | Stronger imp | Silver | 100 x | 34 x | 5 x |
 | Third | Dominion weapon | Gold | 75 x | 25 x | 2 x |
 
-- **Multitool:** an axe, a pickaxe and a harpoon in one, as good as the dragon ones.
-- **Seal:** while it's carried, all that's gathered goes straight to the bank, so a full inventory
-  stops nobody. An Ultimate Ironman gets bank notes instead. Its Toggle option turns it off and on.
+- **Imp:** a pet. Drop it and it follows, and the first time it asks for a name: everybody sees that name
+  over it, and Name on its menu changes it. While it's there, all that's gathered goes straight to the
+  bank, so a full pack stops nobody (Banking turns that off and on; an Ultimate Ironman gets bank notes).
+  It also keeps up to 30 plain tools, one of each kind: use one on it, or open Tools. Skills find them as if
+  they were in the pack. Use logs, a gem and the like on it and it lends the knife, chisel or needle for
+  them. Where pets can't go, such as the dungeons and the Gauntlet, it's no help.
+- **Stronger imp:** one time in ten it finds one more of what's gathered (`ONE_MORE` in
+  `prestige/server/Imp.Prestige.js`).
 - **Weapon:** pick one of three, once: a longsword, a bow or a staff. Each hits every 1.2 seconds, where a
   whip takes 2.4 (the bow on Rapid). The bow needs no arrows and the staff no runes. They are black, with
   the colour of the XP rate their owner plays, and the harder the rate, the stronger they are:
@@ -184,8 +189,8 @@ unlocks. They must have taken off what they wear and sent their familiar away.
   and `prestige/shots.mjs` gives its spell the same colour.
 
 Names and rules are in `prestige/server/Ranks.Prestige.js`, the XP rates in `modes/server/Choices.Modes.js`.
-`prestige/items.mjs` makes the items, gives them their colours, sets how
-strong the weapons are, and adds the tool to the game's lists of tools. Still to come: perks.
+`prestige/items.mjs` makes the items, gives them their colours and sets how
+strong the weapons are; `prestige/server/Tools.Prestige.js` lists the tools an imp keeps. Still to come: perks.
 
 ## The skills
 
@@ -270,8 +275,8 @@ on its list; dungeons and the old cities have a list there too. Wilderness place
 The places are listed in `teleports/server/Places.Teleports.js`, and the monster shown for each in
 `Beasts.Teleports.js`. `Crevices.Teleports.js` opens the rooms of the Lizardman Caves.
 `dungeoneering/server/Panels.Dungeoneering.js` puts all our windows together from the pictures that
-`windows/art.mjs` draws. A window is dark steel, black (the dungeon ones) or red and gold (Dungeon Complete
-and the choice of a weapon): its `LOOKS`.
+`windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the imp's), red and gold
+(Dungeon Complete and the choice of a weapon) or white marble (Prestige): its `LOOKS`.
 
 ## Raids
 

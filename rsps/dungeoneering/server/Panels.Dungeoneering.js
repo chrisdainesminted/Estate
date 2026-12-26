@@ -7,7 +7,7 @@ const group = () => require(path.join(__dirname, "../../interface/widgetGroup"))
 /** The window, and the place inside its frame that everything stands on. */
 const HOST = (161 << 16) | 16, FRAME = { width: 508, height: 330 }, WIDTH = 494, HEIGHT = 316, INSET = { x: 7, y: 8 };
 /** The colours of dark steel: words, quiet words, headings, warnings; then what lies under them, from deep to hot. */
-const PALE = 0xdfe6ec, DIM = 0x97a3ad, GOLD = 0xff8a5c, RED = 0xff6b5a, WARNING = 0xff2a1f, WELL = 0x0a0c0f, DARK = 0x1f262c, EDGE = 0x39434c, BUTTON = 0x46525d, LIT = 0xa83c22, EMBER = 0xe2492e, CHOSEN = 0x7a2a1a;
+const PALE = 0xdfe6ec, DIM = 0x97a3ad, GOLD = 0xff8a5c, RED = 0xff6b5a, WARNING = 0xff2a1f, WELL = 0x0a0c0f, DARK = 0x1f262c, EDGE = 0x39434c, BUTTON = 0x46525d, LIT = 0xa83c22, EMBER = 0xe2492e, CHOSEN = 0x7a2a1a, FAINT = 0x5d6872, GREEN = 0x9fdc6a;
 /** The same for words with colours inside them. */
 const INK = { pale: "dfe6ec", dim: "97a3ad", faint: "5d6872", gold: "ff8a5c", red: "ff6b5a", green: "9fdc6a" };
 /** The drawings of `windows/art.mjs`: numbers for `data/sprites`. */
@@ -15,11 +15,13 @@ const ART = { tab: 30131, chosenTab: 30132, card: 30133, close: 30134, shade: 30
 /** What a window can be made of: its background, its cut corners, its thin edges, and other colours for the steel ones. */
 const LOOKS = {
   steel: { window: 30130, corners: [30136, 30137, 30138, 30139], rim: 0xffffff, colours: {} },
-  black: { window: 30150, corners: [30152, 30153, 30154, 30155], rim: 0xffffff, colours: { [WELL]: 0x000000, [DARK]: 0x161616, [EDGE]: 0x3a3a3a, [BUTTON]: 0x3d3d3d } },
+  brown: { window: 30150, corners: [30152, 30153, 30154, 30155], rim: 0xc8b48a, colours: { [PALE]: 0xe6dfc0, [DIM]: 0xa89c7c, [GOLD]: 0xe0ac1c, [WELL]: 0x12100c, [DARK]: 0x2a261d, [EDGE]: 0x4b4437, [BUTTON]: 0x4a4130, [LIT]: 0x8a6414, [EMBER]: 0x8a7440, [CHOSEN]: 0x5a4616, [FAINT]: 0x6e6650 } },
+  // Pale stone: dark words on it, and no shadow under them.
+  marble: { window: 30160, corners: [30161, 30162, 30163, 30164], rim: 0x6b5020, flat: true, colours: { [PALE]: 0x2c2210, [DIM]: 0x5a4a2c, [GOLD]: 0x7a4a08, [RED]: 0xa31515, [WELL]: 0xd8d0bc, [DARK]: 0xe6e0d0, [EDGE]: 0x8a6a2c, [BUTTON]: 0xc79a4a, [LIT]: 0xf0cc7c, [EMBER]: 0xd9a441, [CHOSEN]: 0xf2d48a, [FAINT]: 0x9a8a68, [GREEN]: 0x1f6b22 } },
   royal: { window: 30151, corners: [30156, 30157, 30158, 30159], rim: 0xe8b85a, colours: { [PALE]: 0xfbeedd, [DIM]: 0xd0aa96, [GOLD]: 0xffd36b, [WELL]: 0x140405, [DARK]: 0x2a090c, [EDGE]: 0x6b3a1a, [BUTTON]: 0x701c22, [LIT]: 0xb5821f, [EMBER]: 0xd9a441, [CHOSEN]: 0x6b3a1a } },
 };
 /** Every window's name is a drawing too. */
-const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Choose your weapon": 30149 };
+const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Choose your weapon": 30149, "Imp's Tools": 30165 };
 const CORNER = 5;
 
 /**
@@ -48,6 +50,7 @@ class Panel {
     more = { ...more };
     for (const key of ["color", "mouseOverColor", "textColor"]) if (key in more) more[key] = this.tint(more[key]);
     if (more.text) more.text = this.dye(more.text);
+    if (type === 4 && this.look.flat) more.textShadowed = false;
     return this.add(this.next++, parent, { type, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height, ...more });
   }
   box(at, more, parent) { return this.put(3, at, { filled: true, color: DARK, mouseOverColor: more?.color ?? DARK, opacity: 0, ...more }, parent); }
@@ -85,6 +88,24 @@ class Panel {
   beast(at, npc, animation, parent) {
     return this.put(6, at, { modelType: 2, modelId: npc, npcTypeId: npc, isNpcChathead: true, npcFullBody: true, rotationX: 128, rotationY: 1870, sequenceId: animation, animationId: animation }, parent);
   }
+  /** Places for things, `columns` wide: a click is `press(player, which, all)`. Answers their pictures, for `fill`. */
+  slots(left, top, columns, count, words, press) {
+    return Array.from({ length: count }, (_, i) => {
+      const at = [left + (i % columns) * 38, top + Math.floor(i / columns) * 34, 36, 32];
+      this.presses.set(this.box(at, { mouseOverColor: LIT, actions: [words, "All"], flags: 6 }), (player, event) => press(player, i, event?.option === "All" || event?.opId === 2));
+      this.rim(at);
+      return this.icon(at, undefined, true);
+    });
+  }
+  /** Puts `things`, [{ id, amount }…] with gaps for nothing, in such places. */
+  fill(player, slots, things) {
+    slots.forEach((slot, i) => {
+      const one = things[i];
+      this.show(player, slot, Boolean(one));
+      if (one) player.getPacketSender().sendItemOnInterface(slot, one.id, 0, one.amount);
+    });
+    return this;
+  }
   /** A list longer than its place, `length` high in all. */
   list([x, y, width, height], length) {
     const view = this.put(0, [x, y, width - 16, height], { scrollWidth: width - 16, scrollHeight: length });
@@ -107,5 +128,7 @@ class Panel {
   show(player, ids, shown) { for (const id of [ids].flat()) player.getPacketSender().sendInterfaceDisplayState(id, !shown); return this; }
 }
 
+/** What a player carries, slot by slot, for `fill`. */
+const packOf = (player) => player.getInventory().getItems().map((item) => (item?.getId() > 0 ? { id: item.getId(), amount: item.getAmount() } : null));
 const thousands = (n) => Math.round(n).toLocaleString("en-US");
-module.exports = { Panel, thousands, ART, LOOKS, TITLES, INK, PALE, DIM, GOLD, RED, WARNING, WELL, DARK, EDGE, BUTTON, LIT, WIDTH, HEIGHT };
+module.exports = { Panel, packOf, thousands, ART, LOOKS, TITLES, INK, PALE, DIM, GOLD, RED, WARNING, WELL, DARK, EDGE, BUTTON, LIT, WIDTH, HEIGHT };

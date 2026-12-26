@@ -30,14 +30,14 @@ function make({ see, go, replace }) {
     p.button([286, 236, 196, 32], "Prestige", go, "Prestige");
     p.button([286, 272, 196, 28], "Replace a lost item", replace, "Replace");
     return { rows, count, left };
-  });
+  }, "marble");
 
   function open(player) {
     panel.open(player);
     const { rank, levels, rate, weapon } = see(player), { rows, count, left } = panel.parts;
     rows.forEach((row, i) => {
       const reward = rewardOf(RANKS[i], { rate, weapon }), state = i < rank ? `<col=${INK.green}>Done</col>` : i === rank ? "Next" : "";
-      player.getPacketSender().sendItemOnInterface(row.icon, reward.item ?? WEAPONS[0].items[rate], 0, 1);
+      player.getPacketSender().sendItemOnInterface(row.icon, reward.item ?? reward.shows ?? WEAPONS[0].items[rate], 0, 1);
       panel.say(player, row.title, reward.name).say(player, row.words, reward.line).say(player, row.state, state).say(player, row.rate, `XP rate after it: ${timesOf(rate, i + 1)} x`).show(player, row.next, i === rank);
     });
     const missing = short(levels), rest = missing.length - LISTED;
