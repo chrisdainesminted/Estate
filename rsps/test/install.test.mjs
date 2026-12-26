@@ -101,7 +101,7 @@ test("the welcome page tells players how they play and who is on", (t) => {
   const dir = fakeTsps(t);
   install(dir);
   const { words } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/title/Title.plugin.js"));
-  assert.match(words("easy", "hardcore", 1).left, /Hardcore Ironman<.*Easy XP \(50 x\)/);
+  assert.match(words("easy", "hardcore", 1).left, /Hardcore Ironman<.*Easy XP \(150 x\)/);
   assert.match(words("easy", "none", 1).right, />1<\/col> player</);
   assert.match(words(null, "none", 2).left, /^Choose/);
   assert.match(words(null, "none", 2).right, />2<\/col> players</);

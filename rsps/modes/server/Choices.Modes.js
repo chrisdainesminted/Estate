@@ -13,9 +13,9 @@ const MODES = [
 
 /** From fastest to slowest. */
 const RATES = [
-  { id: "easy", name: "Easy", times: 50, line: "Fast levels. High-level bosses are never far away." },
-  { id: "normal", name: "Normal", times: 10, line: "Quick enough to keep moving, slow enough to matter." },
-  { id: "hard", name: "Hard", times: 1, line: "The original game's own speed. Every level is earned." },
+  { id: "easy", name: "Easy", times: 150, line: "Fast levels. High-level bosses are never far away." },
+  { id: "normal", name: "Normal", times: 50, line: "Quick enough to keep moving, slow enough to matter." },
+  { id: "hard", name: "Hard", times: 15, line: "The slow road. Every level is earned." },
 ];
 const USUAL = { mode: "none", rate: "normal" };
 

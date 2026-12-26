@@ -141,8 +141,8 @@ Cinzel for the loading text (`art/text.woff2`) and Cinzel Decorative for the log
 ## Game modes
 
 Everybody chooses once, right after making their character: Normal, Ironman, Hardcore,
-Ultimate, Group or Hardcore Group Ironman, and an XP rate. Easy is 50 times the usual XP,
-Normal 10 times and Hard the usual. The numbers are in `modes/server/Choices.Modes.js`.
+Ultimate, Group or Hardcore Group Ironman, and an XP rate. Easy is 150 times the usual XP,
+Normal 50 times and Hard 15 times. The numbers are in `modes/server/Choices.Modes.js`.
 
 Adventurer Jon, by the bank at home, changes either one later, but only to something easier,
 so an Ironman or a Hard rate always means what it says. `::mode` opens the same window. Jon
