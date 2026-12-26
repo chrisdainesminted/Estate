@@ -11,8 +11,7 @@ const PIKKUPSTIX = 6970, SHOP = 9008;
 /** The Summoning orb by the minimap: the button frame/Frame2010Plugin.ts adds. */
 const ORB = (160 << 16) | 120;
 /** Where he stands: at home and in Taverley. Then the obelisks, by their south-west corners. */
-const SHOPKEEPERS = [[3088, 3501], [2929, 3447]];
-const OBELISKS = [[3085, 3500], [2925, 3448]];
+const places = ({ world, PIKKUPSTIX: at, OBELISK }) => ({ keepers: [world(at), [2929, 3447]], obelisks: [world(OBELISK), [2925, 3448]] });
 /** Doses of a Summoning potion, and the empty vial. */
 const POTIONS = [12140, 12142, 12144, 12146], VIAL = 229, DRINKS = 829, POTION_DELAY = 3;
 const CAPE = 12169, CAPE_TRIMMED = 12170, HOOD = 12171, CAPE_LEVEL = 99;
@@ -35,10 +34,11 @@ module.exports = {
 
     const furnish = () => {
       const { GameObject, Location, ObjectManager, Direction, ShopManager, ShopDefinition } = core;
-      for (const [x, y] of OBELISKS) ObjectManager.register(new GameObject(Things.object(Infusing.OBELISK), new Location(x, y, 0), 10, 0, null), true);
+      const { keepers, obelisks } = places(require("../home/Islands.Home"));
+      for (const [x, y] of obelisks) ObjectManager.register(new GameObject(Things.object(Infusing.OBELISK), new Location(x, y, 0), 10, 0, null), true);
       const goods = STOCK.map((id) => ({ id: Things.item(id), amount: MANY, restockTicks: 1, price: priceOf(id) }));
       ShopManager.registerShop(new ShopDefinition(SHOP, "Pikkupstix's Summoning Shop", "COINS", goods, 1, 100, 100, "home", { sellsAt: 1000, buysAt: 600, changePer: 0 }));
-      for (const [x, y] of SHOPKEEPERS) {
+      for (const [x, y] of keepers) {
         const npc = api.spawnNpc({ id: dungeons("Things").npc(PIKKUPSTIX), x, y, z: 0, wanderRadius: 0, face: Direction.SOUTH.getId() });
         if (npc) npc.summoningShop = true;
       }

@@ -1,0 +1,63 @@
+// The sky around home: a sunset, all the way round and below the islands too, with a low sun and wisps of cloud.
+import { hsl, random } from "./shape.mjs";
+
+const FAR = 8000;
+/** The colour at a height, from straight down (-1.6) to straight up. */
+const STOPS = [[-1.6, 0xb87868], [-0.7, 0xd09478], [-0.2, 0xecb084], [0, 0xfcd08c], [0.07, 0xf4a468], [0.2, 0xd87c68], [0.45, 0x90688c], [0.9, 0x4c5c94], [1.6, 0x303f78]];
+const SUN = { around: Math.PI * -0.085, up: -0.01, size: 0.075, colour: 0xfff0b8 };
+const WISP = 0xffe8c8;
+
+const parts = (colour) => [colour >> 16, (colour >> 8) & 255, colour & 255];
+const mix = (a, b, t) => parts(a).reduce((sum, value, i) => (sum << 8) | Math.round(value * (1 - t) + parts(b)[i] * t), 0);
+function toGame(colour) {
+  const [r, g, b] = parts(colour).map((value) => value / 255), high = Math.max(r, g, b), low = Math.min(r, g, b), light = (high + low) / 2, range = high - low;
+  if (!range) return hsl(0, 0, light * 127);
+  const hue = high === r ? ((g - b) / range + 6) % 6 : high === g ? (b - r) / range + 2 : (r - g) / range + 4;
+  return hsl(Math.round((hue / 6) * 63), (range / (light < 0.5 ? high + low : 2 - high - low)) * 7, light * 127);
+}
+function colourAt(up) {
+  const i = STOPS.findIndex(([to], n) => n && up <= to);
+  if (i < 0) return STOPS.at(-1)[1];
+  const [from, a] = STOPS[i - 1], [to, b] = STOPS[i];
+  return mix(a, b, (up - from) / (to - from));
+}
+
+export function sunset() {
+  const points = [], faces = [], next = random(7);
+  const point = (around, up, far = FAR) => points.push({ at: [Math.sin(around) * Math.cos(up) * far, -Math.sin(up) * far, Math.cos(around) * Math.cos(up) * far].map((value) => Math.round(value) || 0) }) - 1;
+  const face = (a, b, c, colour) => faces.push({ corners: [a, b, c], colour: toGame(colour), shade: 1, clear: 0, order: 0, group: 0 });
+
+  const sides = 56, bands = 60;
+  const grid = Array.from({ length: bands + 1 }, (_, band) => {
+    const up = -1.57 + (Math.PI / 2 + 1.57) * (band / bands);
+    return { up, ring: Array.from({ length: sides }, (_, side) => point(((side + (band & 1) / 2) / sides) * 2 * Math.PI, up + (band && band < bands ? (next() - 0.5) * 0.02 : 0))) };
+  });
+  for (let band = 0; band < bands; band++) for (let side = 0; side < sides; side++) {
+    const other = (side + 1) % sides, [a, c, d, e] = [grid[band].ring[side], grid[band].ring[other], grid[band + 1].ring[side], grid[band + 1].ring[other]];
+    const colour = () => colourAt((grid[band].up + grid[band + 1].up) / 2 + (next() - 0.5) * 0.012);
+    if (band & 1) { face(a, c, e, colour()); face(a, e, d, colour()); } else { face(a, c, d, colour()); face(c, e, d, colour()); }
+  }
+
+  const disc = (size, colour, far) => {
+    const middle = point(SUN.around, SUN.up, far), ring = Array.from({ length: 18 }, (_, i) => point(SUN.around + Math.cos((i / 18) * 6.2832) * size, SUN.up + Math.sin((i / 18) * 6.2832) * size, far));
+    ring.forEach((at, i) => face(middle, at, ring[(i + 1) % 18], colour));
+  };
+  [[1.35, 0.25, 200], [1.15, 0.45, 250], [1, 1, 300]].forEach(([size, bright, near]) => disc(SUN.size * size, mix(colourAt(SUN.up), SUN.colour, bright), FAR - near));
+
+  const wisp = (around, up, wide, high, colour, far) => {
+    const middle = point(around, up, far), ring = Array.from({ length: 12 }, (_, i) => {
+      const t = (i / 12) * 6.2832, tall = Math.sin(t) > 0 ? 1 + 0.35 * Math.sin(t * 3 + around * 9) : 0.45;
+      return point(around + (Math.cos(t) * wide) / Math.max(0.3, Math.cos(up)), up + Math.sin(t) * high * tall, far);
+    });
+    ring.forEach((at, i) => face(middle, at, ring[(i + 1) % 12], colour));
+  };
+  for (let i = 0; i < 95; i++) {
+    const up = -0.05 - next() ** 1.5 * 1.15, around = next() * 6.283, size = 0.35 + Math.min(1, -up * 1.3), bright = 0.12 + next() * 0.3;
+    for (let part = 0; part < 4; part++) wisp(around + (part - 1.5) * 0.13 * size, up + (next() - 0.5) * 0.02 * size, (0.1 + next() * 0.1) * size, (0.018 + next() * 0.02) * size, mix(colourAt(up), WISP, bright + part * 0.05), FAR - 300 - i * 3 - part);
+  }
+  for (let i = 0; i < 16; i++) {
+    const up = 0.05 + next() * 0.35, around = next() * 6.283, bright = 0.12 + next() * 0.25;
+    for (let part = 0; part < 4; part++) wisp(around + (part - 1.5) * 0.08, up + (next() - 0.5) * 0.01, 0.07 + next() * 0.07, 0.008 + next() * 0.01, mix(colourAt(up), WISP, bright), FAR - 420 - i * 3 - part);
+  }
+  return { points, faces, groups: { points: false, faces: false } };
+}

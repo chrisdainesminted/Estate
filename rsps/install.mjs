@@ -1,6 +1,7 @@
 // Puts our world's settings and look into a TSPS folder. Safe to run again after an update.
 //   node rsps/install.mjs <path to the tsps folder>
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
@@ -132,6 +133,13 @@ export const LOOK_EDITS = [
   ]]],
 ];
 
+/** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
+const { SKY } = createRequire(import.meta.url)("./home/server/Islands.Home.js");
+export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
+  "    return data && buildSkyboxGeometry(data.light(textureLoader, 64, 768, -50, -10, -50));",
+  `    const own = modelId === ${SKY};\n    return data && buildSkyboxGeometry(data.light(textureLoader, own ? 128 : 64, own ? 1e6 : 768, -50, -10, -50));`,
+]]]];
+
 /** Our login and loading screens, and the world's name wherever the game page says it. */
 function addTitle(tsps, name) {
   for (const file of ["login.jpg", "loading.jpg", "logo.png", "text.woff2"]) copy(`title/art/${file}`, join(tsps, "client/public/title", file));
@@ -205,6 +213,8 @@ export function install(tsps) {
   for (const [file, edits] of EFFECT_EDITS) edit(tsps, file, "effects on monsters", edits);
   done.push("effects on monsters");
 
+  for (const [file, edits] of SKY_EDITS) edit(tsps, file, "the sky at home", edits);
+  addClientPlugin(tsps, "Home2010Plugin", "home", "the view at home");
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 

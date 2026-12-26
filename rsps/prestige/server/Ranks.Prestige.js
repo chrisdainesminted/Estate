@@ -38,7 +38,7 @@ function refusal({ rank, levels, worn, familiar, near }) {
   if (rank >= RANKS.length) return "You have prestiged as often as anybody can.";
   const left = short(levels);
   if (left.length) return `You need ${NEEDED} in every skill. ${left.length === 1 ? `Only ${left[0][0]} is` : `${left.length} skills are`} still to go.`;
-  if (!near) return "Speak to King Roald at home to prestige.";
+  if (!near) return "Speak to King Roald in the temple at home to prestige.";
   if (worn) return "Take off everything you're wearing first. You won't have the levels for it.";
   if (familiar) return "Send your familiar away first.";
   return null;
@@ -47,7 +47,7 @@ function refusal({ rank, levels, worn, familiar, near }) {
 /** What King Roald can replace: `{ lost }`, or `{ no }` with why he can't. `has(item)` says whether the player still has one, `room` how many more they can carry. */
 function replacement({ rank, rate, weapon, near, has, room }) {
   if (!rank) return { no: "Each prestige brings an item of its own. You haven't earned one yet." };
-  if (!near) return { no: "Speak to King Roald at home to get an item back." };
+  if (!near) return { no: "Speak to King Roald in the temple at home to get an item back." };
   const lost = RANKS.slice(0, rank).map((one) => rewardOf(one, { rate, weapon })).filter(({ item }) => item && !has(item));
   if (!lost.length) return { no: "You still have everything you earned. Look in your bank." };
   return room < lost.length ? { no: "Make some room in your inventory first." } : { lost };

@@ -1,4 +1,4 @@
-// Adds the 2010 dungeons to a TSPS folder: a copy of its own game files with ours merged in.
+// Adds the 2010 dungeons and our own home to a TSPS folder: a copy of its own game files with ours merged in.
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -8,11 +8,12 @@ import { Merge } from "../cache/merge.mjs";
 import { Store } from "../cache/store.mjs";
 import { bzip2From } from "../frame/art.mjs";
 import { newBars } from "../frame/bars.mjs";
+import { addHome } from "../home/store.mjs";
 import { content } from "./content.mjs";
 import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 17;
+export const VERSION = 18;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 /** Where the store keeps its items. */
@@ -69,6 +70,7 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   ourSpells(items);
   store.put(SETTINGS, ITEMS, items);
   await newBars(store, old);
+  addHome(store);
   store.save();
   store.close();
   mkdirSync(dirname(noted), { recursive: true });

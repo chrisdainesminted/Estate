@@ -149,13 +149,13 @@ Everybody chooses once, right after making their character: Normal, Ironman, Har
 Ultimate, Group or Hardcore Group Ironman, and an XP rate. Easy is 150 times the usual XP,
 Normal 50 times and Hard 15 times. The numbers are in `modes/server/Choices.Modes.js`.
 
-Adventurer Jon, by the bank at home, changes either one later, but only to something easier,
+Adventurer Jon, by the fountain at home, changes either one later, but only to something easier,
 so an Ironman or a Hard rate always means what it says. `::mode` opens the same window. Jon
 also replaces lost Ironman armour. A Group Ironman starts on The Node and forms the group there.
 
 ## Prestige
 
-With 99 in all 25 skills, King Roald by the bank at home (or `::prestige`, to look) lets a
+With 99 in all 25 skills, King Roald in the temple at home (or `::prestige`, to look) lets a
 player start every skill over, three times at most. They keep their bank, things, quests and
 unlocks. They must have taken off what they wear and sent their familiar away.
 
@@ -245,12 +245,23 @@ against the same open-source server; none of its code is used.
 
 ## Home and teleports
 
-Home is Edgeville: new players start there, and Home Teleport of every spellbook goes there
-at once. Around the bank stand seven shops (armour, weapons, archery, magic, food and potions,
-jewellery, tools), two Slayer masters, the Dungeoneering tutor, an altar, an altar to change
-spellbooks (each book still needs its quest), a pool that restores everything, and four stalls
-to steal from. The shops sell gear up to rune and the easier dragon weapons; what bosses give
-has to be won. New accounts get a small starter kit. All of it is in `home/server/`.
+Home is five islands in the sky, among the ruins of a temple: new players start there, and Home
+Teleport of every spellbook goes there at once.
+
+- The square in the middle has a fountain, two Slayer masters, Adventurer Jon and, in each corner, an exchange
+  stand with a clerk and a banker.
+- North is the temple, with King Roald inside.
+- West are seven shops (armour, weapons, archery, magic, food and potions, jewellery, tools) and four stalls
+  to steal from. The shops sell gear up to rune and the easier dragon weapons; what bosses give has to be won.
+- East are an altar, an altar to change spellbooks (each book still needs its quest), a pool that restores
+  everything, and Pikkupstix with an obelisk.
+- South are a portal that opens the teleport window, and the Dungeoneering tutor.
+
+New accounts get a small starter kit. The land, the ruins, the sky and the pictures on them are our own, made
+by code: `home/server/Islands.Home.js` says where everything stands, `home/land.mjs` lays the ground,
+`home/pieces.mjs` shapes the ruins, `home/store.mjs` puts them in the game's files, and
+`home/server/Home.plugin.js` brings the people. `home/Home2010Plugin.ts` lets players see all the islands
+while they are there; elsewhere their own draw distance counts.
 
 In the standard spellbook four city teleports are now letters, free and from level 1:
 **B** bosses, **S** skilling, **T** training, **W** Wilderness. Each opens the teleport window

@@ -1,5 +1,5 @@
 /**
- * King Roald, by the bank at home, lets a player with 99 in every skill begin again: once, twice,
+ * King Roald, in the temple at home, lets a player with 99 in every skill begin again: once, twice,
  * three times. Each time brings an item, a dot beside their name, and slower XP. He also replaces
  * an item somebody has lost.
  */
@@ -7,11 +7,12 @@ const { RANKS, weaponOf, weaponFrom, rewardOf, startOf, refusal, replacement } =
 const Icons = require("./Icons.Prestige");
 const Seal = require("./Seal.Prestige");
 const Window = require("./Window.Prestige");
+const Islands = require("../home/Islands.Home");
 const Weapons = require("./Weapons.Prestige");
 const { PRESTIGE, prestigeOf, timesOf } = require("../modes/Choices.Modes");
 
 const RATE = "modes2010:rate", WEAPON = "prestige2010:weapon";
-const KING = 5215, KING_AT = [3096, 3505], TALK = 1, CLOSE = 10;
+const KING = 5215, KING_AT = Islands.world(Islands.KING), TALK = 1, CLOSE = 10;
 const FIREWORKS = 199;
 let api, core, window, picker;
 

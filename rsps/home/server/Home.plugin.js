@@ -1,21 +1,20 @@
-/** Home, in Edgeville: where everybody starts, comes back to life and teleports to, with what a player needs around the bank. */
+/** Home, on islands in the sky: where everybody starts, comes back to life and teleports to, with what a player needs. */
 const { SHOPS, USUAL } = require("./Shops.Home");
+const Islands = require("./Islands.Home");
 
-const HOME = [3094, 3502, 0];
-/** Who stands where: [who they are to the game, x, y, their shop]. Those without a shop do what they always do. */
+const { FACING, turned, world } = Islands;
+/** Who stands where: [who they are to the game, tile, which way they look, their shop]. Those without a shop do what they always do. */
 const PEOPLE = [
-  [2882, 3098, 3505, 9001], [2871, 3100, 3505, 9002], [2883, 3102, 3505, 9003], [11434, 3104, 3505, 9004], [1791, 3106, 3505, 9005], [1789, 3108, 3505, 9006], [8682, 3110, 3505, 9007],
-  [13618, 3086, 3505], [13622, 3088, 3505], // Turael and Duradel
+  ...Islands.SHOPS.map(({ keeper, keeperAt, facing, shop }) => [keeper, keeperAt, facing, shop]),
+  ...Islands.STANDS.flatMap(({ at, facing, clerk, banker }) => [[clerk, Islands.CLERK], [banker, Islands.BANKER]].map(([id, place]) => {
+    const [dx, dy] = turned(place, facing);
+    return [id, [at[0] + dx, at[1] + dy], facing];
+  })),
+  [13618, Islands.TURAEL, "S"], [13622, Islands.DURADEL, "S"],
 ];
-const TUTOR = [3094, 3505];
-/** What stands where: [the game's object, x, y, which way it looks]. */
-const THINGS = [
-  [409, 3085, 3493, 0], // altar
-  [31858, 3085, 3497, 0], // the Altar of the Occult, to change spellbooks
-  [29241, 3085, 3488, 0], // pool
-  [11730, 3101, 3488, 1], [11729, 3101, 3491, 1], [11734, 3101, 3494, 1], [11731, 3101, 3497, 1], // stalls: baker's, silk, silver, gem
-];
-const POOL = 29241;
+const POOL = Islands.POOL.id;
+/** From how many tiles away the people of home are seen. Elsewhere it is 15, and the square is wider than that. */
+const SEEN = 45;
 const STARTED = "home2010:started";
 const COINS = 995;
 /** By name, or by number where several things share a name: [what, how many]. */
@@ -24,9 +23,10 @@ const HOME_SPELL = "Home Teleport";
 /** Ours for the "Did you know?" line at login. */
 const TIPS = [
   "The letters in your magic book take you to bosses, skilling, training and the Wilderness.",
-  "Adventurer Jon, by the bank at home, can change your game mode or XP rate to something easier.",
-  "With 99 in every skill, King Roald at home lets you start over and earn something nobody can buy.",
+  "Adventurer Jon, by the fountain at home, can change your game mode or XP rate to something easier.",
+  "With 99 in every skill, King Roald, in the temple at home, lets you start over and earn something nobody can buy.",
   "Monsters all over the world drop charms, which turn into familiars at a Summoning obelisk.",
+  "The portal on the southern island at home opens the teleport window.",
   "The Dungeoneering tutor at home takes you to Daemonheim, where every floor is different.",
   "The pool at home restores everything, as often as you like.",
   "Deaths inside Daemonheim are safe, even for a Hardcore Ironman.",
@@ -74,13 +74,22 @@ function openShops() {
 }
 
 function furnish() {
-  const { GameObject, Location, ObjectManager } = core;
-  for (const [id, x, y, face] of THINGS) ObjectManager.register(new GameObject(id, new Location(x, y, 0), 10, face, null), true);
-  for (const [id, x, y, shop] of PEOPLE) {
-    const npc = api.spawnNpc({ id, x, y, z: 0, wanderRadius: 0, face: core.Direction.SOUTH.getId() });
+  for (const [id, at, facing, shop] of PEOPLE) {
+    const [x, y] = world(at), npc = api.spawnNpc({ id, x, y, z: 0, wanderRadius: 0, direction: FACING[facing].person });
     if (npc && shop) npc.homeShop = shop;
   }
-  api.emitCustomEvent("dungeoneering:tutor", { x: TUTOR[0], y: TUTOR[1] });
+  const [x, y] = world(Islands.TUTOR);
+  api.emitCustomEvent("dungeoneering:tutor", { x, y });
+}
+
+/** The sky of home is only over home. */
+function arrive({ player }) {
+  player.getPacketSender().sendCameraSkybox(Islands.SKY);
+  player.setNpcViewDistance(SEEN);
+}
+function depart({ player }) {
+  player.getPacketSender().sendCameraSkybox(-1);
+  player.setNpcViewDistance(null);
 }
 
 function clickPerson(event) {
@@ -105,6 +114,11 @@ function drink(player) {
 
 function clickThing(event) {
   const { object } = event;
+  if (object.getId() === Islands.PORTAL) {
+    event.handled = true;
+    api.emitCustomEvent("teleports2010:open", { player: event.player });
+    return;
+  }
   if (object.getId() !== POOL || object.getPrivateArea?.()) return;
   event.handled = true;
   if (event.clickType === 1) drink(event.player);
@@ -126,14 +140,14 @@ function goHome(player) {
   const leaving = { player, handled: false };
   api.emitCustomEvent("home2010:leaving", leaving);
   if (leaving.handled) return;
-  const [x, y, z] = HOME;
-  const to = new core.Location(x + Math.floor(Math.random() * 3) - 1, y + Math.floor(Math.random() * 2), z);
+  const [x, y] = world(Islands.ARRIVAL);
+  const to = new core.Location(x + Math.floor(Math.random() * 3) - 1, y + Math.floor(Math.random() * 2), 0);
   if (core.TeleportHandler.checkReqs(player, to)) core.TeleportHandler.teleport(player, to, core.TeleportType.NORMAL, false);
 }
 
 module.exports = {
   name: "Home",
-  description: "Home in Edgeville: shops, altars, a healing pool, stalls and Slayer masters around the bank, and a starter kit.",
+  description: "Home on islands in the sky: exchange stands, shops, altars, a healing pool, a portal and a temple, and a starter kit.",
   tell,
   register(given) {
     api = given;
@@ -144,6 +158,8 @@ module.exports = {
     api.onBeforeNpcInteraction(clickPerson);
     api.onBeforeObjectInteraction(clickThing);
     api.onPlayerLogin(welcome);
+    api.onZoneEnter(Islands.ZONE, arrive);
+    api.onZoneExit(Islands.ZONE, depart);
     api.onSpellCast((event) => { if (event.spellName === HOME_SPELL) { event.handled = true; goHome(event.player); } });
     api.onCustomEvent("home2010:teleport", ({ player }) => goHome(player));
     api.registerCommand("home", ({ player }) => { goHome(player); return true; }, core.PlayerRights.NONE, "Teleport home");

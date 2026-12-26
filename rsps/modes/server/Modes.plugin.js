@@ -1,13 +1,14 @@
 /**
  * Every new player picks a game mode and an XP rate before they set off. The Ironman rules are
- * the game's own; the XP rates, and the window to choose in, are ours. Adventurer Jon, by the bank
+ * the game's own; the XP rates, and the window to choose in, are ours. Adventurer Jon, by the fountain
  * at home, opens the window again to change to something easier, and replaces an Ironman's armour.
  */
 const { USUAL, modeOf, rateOf, timesOf, prestigeOf, refusal } = require("./Choices.Modes");
 const Window = require("./Window.Modes");
+const Islands = require("../home/Islands.Home");
 
 const RATE = "modes2010:rate";
-const JON = 293, JON_AT = [3092, 3505], TALK = 1;
+const JON = 293, JON_AT = Islands.world(Islands.JON), TALK = 1;
 /** The game's own Ironman tutor, who hands out the armour. Only Ironmen can see him, so he isn't at home. */
 const TUTOR = 311;
 

@@ -103,7 +103,12 @@ export function joinModels(models) {
   return { points, faces, groups: { points: any("points"), faces: any("faces") } };
 }
 
-export function writeModel({ points, faces, groups }) {
+/**
+ * A face with a `texture` shows that picture instead of its colour. `maps` says how pictures lie on
+ * the model: each entry is three points, where a picture's corner is, its right end and its lower
+ * end, and a face's `map` names the entry it uses.
+ */
+export function writeModel({ points, faces, groups, maps = [] }) {
   const flags = new Writer(points.length), x = new Writer(), y = new Writer(), z = new Writer(), corners = new Writer();
   const step = (w, value) => {
     if (value < -16384 || value >= 16384) throw new Error("This model is too large to store.");
@@ -121,8 +126,9 @@ export function writeModel({ points, faces, groups }) {
   const column = (of, read) => Buffer.from(of.map(read));
   const some = (read) => faces.some(read);
   const oneOrder = !some((face) => face.order !== faces[0].order) && (faces[0]?.order ?? 0) !== 255;
-  const shaded = some((face) => face.shade), clear = some((face) => face.clear);
+  const shaded = some((face) => face.shade), clear = some((face) => face.clear), textured = some((face) => face.texture !== undefined);
   const w = new Writer(points.length * 8 + faces.length * 8);
+  w.bytes(Buffer.alloc(maps.length));
   w.bytes(flags.done());
   if (shaded) w.bytes(column(faces, (face) => face.shade));
   w.bytes(Buffer.alloc(faces.length, 1));
@@ -131,9 +137,13 @@ export function writeModel({ points, faces, groups }) {
   if (groups.points) w.bytes(column(points, (point) => point.group));
   if (clear) w.bytes(column(faces, (face) => face.clear));
   w.bytes(corners.done());
+  if (textured) for (const face of faces) w.u16((face.texture ?? -1) + 1);
+  const mapped = textured && maps.length ? faces.filter((face) => face.texture !== undefined) : [];
+  for (const face of mapped) w.u8((face.map ?? -1) + 1);
   for (const face of faces) w.u16(face.colour);
   w.bytes(x.done()).bytes(y.done()).bytes(z.done());
+  for (const map of maps) w.u16(...map);
   if (points.length > 65535 || faces.length > 65535 || corners.at > 65535) throw new Error("This model is too large to store.");
-  w.u16(points.length, faces.length).u8(0, shaded ? 1 : 0, oneOrder ? faces[0]?.order ?? 0 : 255, clear ? 1 : 0, groups.faces ? 1 : 0, 0, groups.points ? 1 : 0);
-  return w.u16(x.at, y.at, z.at, corners.at, 0).u8(255, 255).done();
+  w.u16(points.length, faces.length).u8(maps.length, shaded ? 1 : 0, oneOrder ? faces[0]?.order ?? 0 : 255, clear ? 1 : 0, groups.faces ? 1 : 0, textured ? 1 : 0, groups.points ? 1 : 0);
+  return w.u16(x.at, y.at, z.at, corners.at, mapped.length).u8(255, 255).done();
 }
