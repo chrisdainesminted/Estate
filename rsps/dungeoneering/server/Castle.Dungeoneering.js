@@ -136,6 +136,8 @@ function attach(api) {
   api.onPlayerLocationChange(offerInvite);
   api.onPlayerLogin(offerInvite);
   api.onPlayerOption((event) => { if (event.option === INVITE_SLOT && event.target && atCastle(event.player)) { event.handled = true; Party.invite(event.player, event.target); } });
+  api.onCustomEvent("dungeoneering:tutor", ({ x, y }) => api.spawnNpc({ id: Things.npc(TUTOR), x, y, z: 0, wanderRadius: 0, face: api.core.Direction.SOUTH.getId() }));
+  api.onCustomEvent("dungeoneering:travel", ({ player }) => travel(player));
   api.registerCommand("daemonheim", ({ player }) => { travel(player); return true; }, api.core.PlayerRights.NONE, "Teleport to Daemonheim");
   api.onServerStartup(() => { for (const [id, x, y, wander = 0] of PEOPLE) api.spawnNpc({ id: Things.npc(id), x, y, z: 0, wanderRadius: wander }); });
 }

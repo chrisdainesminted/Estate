@@ -7,11 +7,14 @@ import { Merge } from "../cache/merge.mjs";
 import { Store } from "../cache/store.mjs";
 import { bzip2From } from "../frame/art.mjs";
 import { content } from "./content.mjs";
+import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 13;
+export const VERSION = 15;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
+/** Where the store keeps its items. */
+const SETTINGS = 2, ITEMS = 10;
 
 /** The plugin's own files. */
 export function installPlugin(tsps) {
@@ -49,6 +52,9 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   const store = new Store(to, { write: true, bzip2 });
   const merge = new Merge(new Archive2010(files, { bzip2, log, ...(get && { get }) }), store, { log });
   await merge.add(wanted);
+  const items = store.files(SETTINGS, ITEMS);
+  ourSpells(items);
+  store.put(SETTINGS, ITEMS, items);
   store.save();
   store.close();
   mkdirSync(dirname(noted), { recursive: true });

@@ -145,6 +145,21 @@ Room layouts, drop rates and other facts were checked against the open-source
 
 Tests: `node --test "rsps/test/*.test.mjs"`
 
+## Home and teleports
+
+Home is Edgeville: new players start there, and Home Teleport of every spellbook goes there
+at once. Around the bank stand seven shops (armour, weapons, archery, magic, food and potions,
+jewellery, tools), two Slayer masters, the Dungeoneering tutor, an altar, an altar to change
+spellbooks (each book still needs its quest), a pool that restores everything, and four stalls
+to steal from. The shops sell gear up to rune and the easier dragon weapons; what bosses give
+has to be won. New accounts get a small starter kit. All of it is in `home/server/`.
+
+In the standard spellbook four city teleports are now letters, free and from level 1:
+**B** bosses, **S** skilling, **T** training, **W** Wilderness. Each opens the teleport window
+on its list; the old cities have a list there too. Wilderness places ask first.
+`::teleports` opens the window from any spellbook and `::home` goes home.
+The places are listed in `teleports/server/Places.Teleports.js`.
+
 ## Build order
 
 Each step ends with something to play.
@@ -153,9 +168,8 @@ Each step ends with something to play.
 2. **The look.** 2010 frame over the old plain world with HD light: done here,
    still to be seen on the PC.
 3. **Dungeoneering.** Every floor and theme, its monsters and bosses, keys, binding,
-   tokens and rewards. The biggest piece by far.
-4. **Home and teleports.** Our home area, and a teleport window in the magic book for
-   bosses, skilling, training and the Wilderness.
+   tokens and rewards: done here.
+4. **Home and teleports.** Done here.
 5. **Summoning.** Pouches, familiars that follow and fight, special moves.
 6. **Raids.** Play each one and fix what is still missing.
 

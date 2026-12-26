@@ -1,6 +1,6 @@
 // Puts our world's settings and look into a TSPS folder. Safe to run again after an update.
 //   node rsps/install.mjs <path to the tsps folder>
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
@@ -103,6 +103,14 @@ export function install(tsps) {
 
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
+
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"]]) {
+    mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
+    cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
+  }
+  mkdirSync(join(tsps, "server/data/sprites"), { recursive: true });
+  cpSync(join(here, "teleports/letters"), join(tsps, "server/data/sprites"), { recursive: true });
+  done.push("home and its teleports");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices
   // on the same network can connect.

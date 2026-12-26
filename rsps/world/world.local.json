@@ -4,6 +4,7 @@
       "animation-smoothing"
     ]
   },
+  "spawn": { "x": 3094, "y": 3502, "z": 0 },
   "plugins": {
     "TutorialIsland": false,
     "Sailing": false
