@@ -13,8 +13,8 @@
     // What HD adds
     "hd.shadowMode": "DETAILED",
     "hd.antiAliasingMode": "MSAA_4",
-    "hd.drawDistance": 90,
-    "hd.detailDistance": 90,
+    "hd.drawDistance": 80,
+    "hd.detailDistance": 80,
 
     // What stays as it was: plain coloured ground and models, clear daylight
     "hd.groundTextures": false,
