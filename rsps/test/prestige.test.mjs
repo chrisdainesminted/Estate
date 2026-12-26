@@ -42,11 +42,35 @@ test("the third time brings a weapon to pick, in the colour and strength of the 
   for (const { id, name, items } of WEAPONS) {
     assert.deepEqual(rates.map((rate) => rewardOf(RANKS[2], { rate, weapon: id }).item), Object.values(items));
     const made = Object.values(items).map(itemWith), sum = ({ itemDef }) => itemDef.bonuses.reduce((a, b) => a + b);
-    assert.ok(made.every((item) => item.objType.name === name && weaponFrom(item.id).id === id));
+    assert.ok(made.every((item) => item.objType.name.startsWith(name) && weaponFrom(item.id).id === id));
     assert.equal(new Set(made.map(({ objType }) => objType.recolorTo.join())).size, rates.length);
     assert.ok(sum(made[0]) < sum(made[1]) && sum(made[1]) < sum(made[2]));
   }
   assert.equal(weaponFrom(SEAL), null);
+});
+
+test("the staff's files are whole, in reach of the hand, and painted all over", async () => {
+  const { MODELS, BARK, BLADE } = await import("../prestige/staff.mjs"), { ITEMS, STAFF_MODELS } = await import("../prestige/items.mjs");
+  assert.deepEqual(Object.values(STAFF_MODELS).map((file) => file.match(/([^/]+)\.dat$/)[1]), Object.keys(MODELS));
+  const staffs = ITEMS.filter(({ objType }) => objType.name.startsWith("Dominion staff"));
+  assert.equal(staffs.length, 3);
+  // The game stops at a file that two items bring.
+  assert.equal(ITEMS.filter(({ models }) => models).length, 1);
+  for (const { objType } of staffs) {
+    assert.deepEqual([objType.model, objType.maleModel, objType.femaleModel].map(String), Object.keys(STAFF_MODELS));
+    assert.deepEqual(objType.recolorFrom, [...BARK, ...BLADE]);
+  }
+  for (const [name, bytes] of Object.entries(MODELS)) {
+    const end = bytes.length - 26, short = (at) => (bytes[at] << 8) | bytes[at + 1], held = bytes[end + 10];
+    const [points, faces] = [short(end), short(end + 2)], [x, y, z, turns, , labels] = Array.from({ length: 6 }, (_, i) => short(end + 12 + 2 * i));
+    assert.equal(held, name === "drop" ? 0 : 1);
+    assert.equal(labels, held * points);
+    // Every part is as long as the end of the file says, and one byte is left over.
+    const paint = points + 2 * faces + labels + turns;
+    assert.equal(paint + 2 * faces + x + y + z + 1, end);
+    const used = new Set(Array.from({ length: faces }, (_, i) => short(paint + 2 * i)));
+    assert.deepEqual([...used].sort(), [...BARK, ...BLADE].sort());
+  }
 });
 
 test("each prestige has its own dot, smaller than a letter", () => {

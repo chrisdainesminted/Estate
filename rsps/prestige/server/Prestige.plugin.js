@@ -60,7 +60,7 @@ function replace(player) {
   }
 }
 
-/** Gives the weapon the colour of the rate its owner plays, wherever they keep it. Only an easier rate can be changed to, so a red one was never anything less. */
+/** Gives the weapon the colour of the rate its owner plays, wherever they keep it. Only an easier rate can be changed to, so a gold one was never anything less. */
 function match(player) {
   for (const place of [player.getInventory(), player.getEquipment(), ...player.getBanks()]) {
     let changed = false;
@@ -78,13 +78,13 @@ function match(player) {
 
 /** Whether somebody has earned a weapon and not yet said which. */
 const canPick = (player) => prestigeOf(player) >= RANKS.length && !weaponOf(player.getAttribute(WEAPON));
-function pick(player, { id, name }) {
+function pick(player, { id }) {
   picker.panel.close(player);
   if (!canPick(player)) return;
+  const { item, name } = rewardOf(RANKS[RANKS.length - 1], { ...see(player), weapon: id });
   api.sendMultiChatboxPrompt(player, `Take the ${name}? You can't swap it later.`, `Yes, the ${id}.`, () => {
     if (!canPick(player)) return;
     player.setAttribute(WEAPON, id);
-    const { item } = rewardOf(RANKS[RANKS.length - 1], see(player));
     player.sendMessage(`You take the <col=a05a00>${name}</col>${give(player, item)}.`);
   }, "No, let me look again.", () => picker.open(player));
 }

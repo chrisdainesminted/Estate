@@ -164,20 +164,22 @@ unlocks. They must have taken off what they wear and sent their familiar away.
 - **Multitool:** an axe, a pickaxe and a harpoon in one, as good as the dragon ones.
 - **Seal:** while it's carried, all that's gathered goes straight to the bank, so a full inventory
   stops nobody. An Ultimate Ironman gets bank notes instead. Its Toggle option turns it off and on.
-- **Weapon:** pick one of three, once: a rapier, a bow or a staff. Each hits every 1.2 seconds, where a
+- **Weapon:** pick one of three, once: a longsword, a bow or a staff. Each hits every 1.2 seconds, where a
   whip takes 2.4 (the bow on Rapid). The bow needs no arrows and the staff no runes. They are black, with
   the colour of the XP rate their owner plays, and the harder the rate, the stronger they are:
 
-  | Rate | Colour | Accuracy | Strength | The staff's magic damage |
-  |---|---|---|---|---|
-  | Easy | Green | +95 | +70 | +5% |
-  | Normal | Blue | +105 | +80 | +12% |
-  | Hard | Red | +115 | +90 | +20% |
+  | Rate | Name | Colour | Accuracy | Strength | The staff's magic damage |
+  |---|---|---|---|---|---|
+  | Easy | (T1) | Blue | +95 | +70 | +5% |
+  | Normal | (T2) | Red | +105 | +80 | +12% |
+  | Hard | (T3) | Gold | +115 | +90 | +20% |
 
-  A weapon changes with its owner's rate.
+  A weapon changes with its owner's rate. The longsword and the bow have the 3rd age ones' shapes. The
+  staff's shape is our own: `prestige/staff.mjs` makes it, twisted wood with a crown of blades,
+  and `prestige/shots.mjs` gives its spell the same colour.
 
 Names and rules are in `prestige/server/Ranks.Prestige.js`, the XP rates in `modes/server/Choices.Modes.js`.
-`prestige/items.mjs` makes the items from the shapes of ones the game has, in our own colours, sets how
+`prestige/items.mjs` makes the items, gives them their colours, sets how
 strong the weapons are, and adds the tool to the game's lists of tools. Still to come: perks.
 
 ## The skills

@@ -1,10 +1,12 @@
 // Puts our world's settings and look into a TSPS folder. Safe to run again after an update.
 //   node rsps/install.mjs <path to the tsps folder>
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
-import { addItems, TOOL_EDITS } from "./prestige/items.mjs";
+import { addItems, STAFF_MODELS, TOOL_EDITS } from "./prestige/items.mjs";
+import { addShots, SHOTS } from "./prestige/shots.mjs";
+import { MODELS } from "./prestige/staff.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -69,6 +71,15 @@ function addSkills(tsps) {
     ["Sailing: [831, 832],\n", "Sailing: [831, 832],\n  Summoning: [61, 62], Dungeoneering: [35, 36],\n"],
   ]);
 }
+
+/**
+ * Mends the game: a monster drawn smoothly, as they are at first, left no word of where it stands,
+ * so no spell or other effect showed on it. The way it is drawn itself doesn't use this.
+ */
+export const EFFECT_EDITS = [["client/render/render/draw.ts", [[
+  "if (!host.shouldRenderNpcFromMap(map, id) || shouldDrawNpcUnbatched(host, id)) {\n                    host.actorRenderData[offset + 0] = 0;",
+  "if (!host.shouldRenderNpcFromMap(map, id)) {\n                    host.actorRenderData[offset + 0] = 0;",
+]]]];
 
 /** A file of the login screen, with what changes in it. One that uses our part gets the line that brings it in, above a line it has. */
 const title = (file, above, ours, edits) => [`client/game/login/${file}`, above ? [[above, `import * as Title2010 from "${ours}";\n${above}`], ...edits] : edits];
@@ -166,6 +177,9 @@ export function install(tsps) {
   addClientPlugin(tsps, "Skills2010Plugin", "skills", "the 2010 skills panel");
   done.push("Summoning and Dungeoneering");
 
+  for (const [file, edits] of EFFECT_EDITS) edit(tsps, file, "effects on monsters", edits);
+  done.push("effects on monsters");
+
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
@@ -175,7 +189,17 @@ export function install(tsps) {
   }
   mkdirSync(join(tsps, "server/data/sprites"), { recursive: true });
   for (const pictures of ["teleports/letters", "title/sprites"]) cpSync(join(here, pictures), join(tsps, "server/data/sprites"), { recursive: true });
-  const items = join(tsps, "server/data/definitions/custom-items.json");
+  const data = join(tsps, "server/data");
+  for (const [file, bytes] of [
+    ...Object.values(STAFF_MODELS).map((file) => [`models/${file}`, MODELS[basename(file, ".dat")]]),
+    ...SHOTS.map(({ row, bytes }) => [`assets/${row.file}/spotanim.dat`, bytes]),
+  ]) {
+    mkdirSync(dirname(join(data, file)), { recursive: true });
+    writeFileSync(join(data, file), bytes);
+  }
+  const shots = join(data, "definitions/custom-definitions.json");
+  writeFileSync(shots, addShots(readFileSync(shots, "utf8")));
+  const items = join(data, "definitions/custom-items.json");
   writeFileSync(items, addItems(readFileSync(items, "utf8")));
   for (const [file, edits] of TOOL_EDITS) edit(tsps, file, "the prestige tool", edits);
   done.push("home, its teleports, Summoning, the game modes and prestige");

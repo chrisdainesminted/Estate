@@ -4,8 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { install, TITLE_EDITS } from "../install.mjs";
+import { EFFECT_EDITS, install, TITLE_EDITS } from "../install.mjs";
 import { addItems, TOOL_EDITS } from "../prestige/items.mjs";
+import { addShots } from "../prestige/shots.mjs";
 import look from "../look/look.js";
 import loading from "../title/loading.js";
 import { createRequire } from "node:module";
@@ -31,6 +32,7 @@ const CODE = {
 }
 `,
   "server/data/definitions/custom-items.json": '[\n  {\n    "id": 50000\n  },\n  {"id": 50001, "objType": {"name": "Horn"}}\n]\n',
+  "server/data/definitions/custom-definitions.json": '{\n  "version": 1,\n  "rows": [],\n  "assets": [{ "kind": "graphic", "id": 50000, "name": "theirs" }]\n}\n',
   "server/plugins/quests/Quests.plugin.js": "    for (const quest of QUESTS) {\n      require(`./quests/${quest}.Quest`)(questApi);\n    }\n",
   "server/src/main/typescript/elvarg/net/packet/PacketSender.ts": `    this.player.getSession().sendClientPacket(encodeSkillsSnapshot(
       Skill.values().map((skill) => this.skillView(skill)),
@@ -40,7 +42,7 @@ const CODE = {
     return this;
 `,
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
-  ...Object.fromEntries([...TITLE_EDITS, ...TOOL_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
+  ...Object.fromEntries([...EFFECT_EDITS, ...TITLE_EDITS, ...TOOL_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
 };
 const NAME = JSON.parse(readFileSync(new URL("../world/world.local.json", import.meta.url), "utf8")).name;
 
@@ -121,8 +123,13 @@ test("the prestige items join the game's extra items, once however often it runs
   const { RANKS, WEAPONS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Ranks.Prestige.js"));
   const named = new Map(JSON.parse(first).map(({ id, objType }) => [id, objType?.name]));
   for (const { item, name } of RANKS.slice(0, 2)) assert.equal(named.get(item), name);
-  for (const { items, name } of WEAPONS) for (const item of Object.values(items)) assert.equal(named.get(item), name);
-  for (const [file, edits] of TOOL_EDITS) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
+  for (const { items, name } of WEAPONS) assert.deepEqual(Object.values(items).map((item) => named.get(item)), ["T1", "T2", "T3"].map((tier) => `${name} (${tier})`));
+  for (const [file, edits] of [...EFFECT_EDITS, ...TOOL_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
+  const { BOLTS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Weapons.Prestige.js"));
+  const { assets } = JSON.parse(read(dir, "server/data/definitions/custom-definitions.json"));
+  assert.deepEqual(assets.map(({ id }) => id), [50000, ...Object.values(BOLTS).flat()]);
+  assert.equal(new Set(assets.slice(1).map(({ file }) => read(dir, `server/data/assets/${file}/spotanim.dat`))).size, 9);
+  assert.throws(() => addShots('{"assets": [{"kind": "graphic", "id": 51001, "name": "theirs"}]}'));
   assert.throws(() => addItems('[\n  {"id": 51002, "objType": {"name": "Something else"}}\n]'));
 });
 
