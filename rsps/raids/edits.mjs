@@ -5,6 +5,11 @@ export const RAID_EDITS = [
     "function makeParty(player) {\n  const channel",
     "function makeParty(player) {\n  Shared.api().emitCustomEvent(\"raids2010:channel\", { player });\n  const channel",
   ]]],
+  // The Theatre of Blood's board and door work at once, without a talk with the Mysterious Stranger first.
+  ["server/plugins/minigames/tob/Lobby.TheatreOfBlood.js", [[
+    "function hasMetStranger(player) {\n",
+    "function hasMetStranger(player) {\n  return true;\n",
+  ]]],
   // The Olm's floor changes all the time, and each change had the game page build the room again, on top of the
   // builds still waiting. After the fight those came first, so the next place stayed black for minutes. Now the
   // changes made during a build wait for its end, and are built together.
