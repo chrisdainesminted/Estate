@@ -221,8 +221,8 @@ export function temple(plan, rise) {
   const part = (x, z) => hall.box([(x - 0.5) * TILE, top - tall(x, z) * TILE, (z - 0.5) * TILE], [(x + 0.5) * TILE, top, (z + 0.5) * TILE], wall);
   for (let x = -walls.x; x <= walls.x; x++) { part(x, walls.north); if (Math.abs(x) > door + 1) part(x, walls.south); }
   for (let z = walls.south + 1; z < walls.north; z++) for (const x of [-walls.x, walls.x]) part(x, z);
+  // Two posts without a beam: a beam would hide the player from the camera inside.
   for (const side of [-1, 1]) hall.box([(side * (door + 1) - 0.5) * TILE, top - 4.6 * TILE, (walls.south - 0.55) * TILE], [(side * (door + 1) + 0.5) * TILE, top, (walls.south + 0.55) * TILE], GOLD, BRIGHT);
-  hall.box([-(door + 1.9) * TILE, top - 5.3 * TILE, (walls.south - 0.65) * TILE], [(door + 1.9) * TILE, top - 4.6 * TILE, (walls.south + 0.65) * TILE], GOLD, BRIGHT);
   // What the front columns and one side still carry, with half a gable on it.
   const front = plan.columns[0][1];
   hall.box([-11.9 * TILE, high - 120, (front - 0.9) * TILE], [-2.2 * TILE, high, (front + 0.9) * TILE], wall);
