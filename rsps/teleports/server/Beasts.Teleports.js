@@ -2,10 +2,10 @@
 
 /** What you meet there. The window writes its combat level under the name. */
 const BEASTS = {
-  obor: 7416, bryophyta: 8195, scurrius: 7221, "giant-mole": 5779, "count-draynor": 3481, elvarg: 6349, "royal-titans": 12596, sarachnis: 8713, "gemstone-crab": 14779, Brutus: 15626, "Deranged Archaeologist": 7806,
+  obor: 7416, bryophyta: 8195, scurrius: 7221, "giant-mole": 5779, "royal-titans": 12596, sarachnis: 8713, Brutus: 15626, "Deranged Archaeologist": 7806,
   "the-mimic": 8633, skotizo: 7286, amoxliatl: 13685, hueycoatl: 14009,
   "dagannoth-kings": 2267, "kalphite-queen": 963, "corporeal-beast": 319, zulrah: 2042, vorkath: 8061, "phantom-muspah": 12077, nightmare: 9425, "phosanis-nightmare": 9416, "tormented-demons": 13599, "mad-angel": 16305,
-  Zalcano: 9049, "Shellbane Gryphon": 14860, "Maggot King": 15742,
+  Zalcano: 9049, "Maggot King": 15742,
   "gwd-bandos": 2215, "gwd-saradomin": 2205, "gwd-zamorak": 3129, "gwd-armadyl": 3162, "gwd-nex": 11278,
   "duke-sucellus": 12166, "the-leviathan": 12214, vardorvis: 12223, "the-whisperer": 12204, "doom-of-mokhaiotl": 14707, yama: 14176,
   "abyssal-sire": 5890, araxxor: 13668, kraken: 494, "thermonuclear-smoke-devil": 499, Cerberus: 5862, "Alchemical Hydra": 8615, "Grotesque Guardians": 7851,
