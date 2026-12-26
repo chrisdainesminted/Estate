@@ -108,6 +108,7 @@ export function writeItem(o, ids, { worn = [], extra, text, options: own = o.opt
   options(w, 30, o.groundOptions ?? [null, null, "Take"]);
   options(w, 35, [0, 1, 2, 3, 4].map((i) => own?.[i] ?? (i === 4 ? "Drop" : null)));
   recolours(w, o.recolours);
+  if (o.trades) w.u8(65);
   if (o.note !== undefined) w.u8(97).u16(ids.item(o.note));
   if (o.noteTemplate !== undefined) w.u8(98).u16(o.noteTemplate); // the same blank note in both games
   (o.piles ?? []).forEach(([item, count], i) => w.u8(100 + i).u16(ids.item(item), count));

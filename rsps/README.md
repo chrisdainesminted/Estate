@@ -22,7 +22,7 @@ is listed below it.
 | Bosses | 53 listed, 195 of 212 parts marked done |
 | The Gauntlet | Marked done |
 | Chambers of Xeric, Theatre of Blood, Tombs of Amascut | Setup and rooms marked done; bosses and loot marked in progress |
-| Summoning | No. Ours, in `skills/`: the skill is in; so far familiars are only in the dungeons |
+| Summoning | No. Ours, in `skills/` and `summoning/`: charms, pouches, scrolls and 78 familiars |
 | Dungeoneering | No. Ours, in `skills/` and `dungeoneering/`: floors, monsters, bosses, familiars and rewards |
 | No Sailing | It has Sailing. `install.mjs` takes it out |
 | The look | Partly: it has an HD add-on, off until `install.mjs` sets it up. Its frames are the 2005 one and today's; the 2010 one is ours, in `frame/` |
@@ -79,7 +79,7 @@ Don't add a `WEBRTC_WORLD_TOKEN`: that token is what lists a world publicly.
 ## The look
 
 **The frame** is RuneScape's from December 2010: bronze rings around the minimap,
-round hitpoints, prayer and run orbs, a slim-edged side panel over one row of
+round hitpoints, prayer, run and Summoning orbs, a slim-edged side panel over one row of
 square tabs, and a plain parchment chatbox. Spell, prayer, skill and emote pictures,
 scrollbars and window borders are the 2010 ones too.
 
@@ -92,8 +92,8 @@ scrollbars and window borders are the 2010 ones too.
   time a player logs in.
 - Type `::2010` to come back to it from another layout. Other layouts are in the
   game's display settings, and look as they normally do.
-- The account tab had no 2010 picture, so it keeps today's. The fourth orb is special
-  attack; in 2010 it was Summoning, and it can be again once we have that skill.
+- The account tab had no 2010 picture, so it keeps today's. Special attack
+  had no orb in 2010, so it stands after the Summoning one.
 
 **The skills panel** is 2010's too: Summoning after Hunter, then Dungeoneering and the
 total level in a ninth row.
@@ -128,7 +128,7 @@ Quest and Fallen From Grace). Lamps still show its picture, and a few drinks sti
 each time, with parties, keys, skill doors, challenge rooms, 30 bosses, gathering and
 making, binding, the smuggler, tokens and the reward shop. The six kinds of familiar
 fight, heal, carry or find things. They can't be attacked themselves, and their scrolls
-are used from the pack until there is a Summoning orb.
+are used from the pack.
 
 - `cache/` reads RuneScape's 2010 files and merges the rooms, monsters, items and
   movements the dungeons need into a copy of the game's own. Some maps come from 2013,
@@ -144,6 +144,29 @@ Room layouts, drop rates and other facts were checked against the open-source
 [Darkan world server](https://gitlab.com/darkanrs/world-server). None of its code is used.
 
 Tests: `node --test "rsps/test/*.test.mjs"`
+
+## Summoning
+
+`summoning/` is the skill out in the world. Monsters leave charms. At an obelisk, at home or
+in Taverley, a charm, spirit shards, a pouch and one more thing make a familiar's pouch, and a
+pouch makes ten scrolls. Pikkupstix, beside each obelisk, sells what nothing drops.
+
+There are 78 familiars, from the spirit wolf at level 1 to the steel titan at 99. They follow,
+teleport along, fight what their owner fights, and wait outside a dungeon or a logout. Each
+has its scroll; some carry things, find things or heal. Clicking one, or the orb by the
+minimap, brings up all it can do. The obelisk gives Summoning points back.
+
+What is simpler than in 2010:
+
+- Familiars also fight where only one-on-one fights are allowed, and never fight players.
+- They don't raise their owner's other skills unseen, as some did.
+- In a private boss room a familiar fights, but can't take or hand over things.
+- A few scrolls do something close to the original: trees give logs instead of growing
+  back, compost goes in empty buckets instead of a bin, and the phoenix breathes fire.
+- Charm rates are the right size for well-known monsters, and by level for the rest.
+
+It needs the files that the dungeons' build brings in. Levels, costs and effects were checked
+against the same open-source server; none of its code is used.
 
 ## Home and teleports
 
@@ -170,7 +193,7 @@ Each step ends with something to play.
 3. **Dungeoneering.** Every floor and theme, its monsters and bosses, keys, binding,
    tokens and rewards: done here.
 4. **Home and teleports.** Done here.
-5. **Summoning.** Pouches, familiars that follow and fight, special moves.
+5. **Summoning.** Charms, pouches, scrolls and 78 familiars: done here.
 6. **Raids.** Play each one and fix what is still missing.
 
 Summoning and Dungeoneering were never in Old School, so their monsters, items and

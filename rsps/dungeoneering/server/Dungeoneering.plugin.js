@@ -81,7 +81,7 @@ function useOnItem(event) {
 }
 function useOnNpc(event) {
   const floor = floorOf(event.player);
-  if (floor && !event.handled) event.handled = Familiars.hand(event.player, event.target, Things.oldItem(event.itemId)) || !!floor.roomOf(event.player)?.useItemOnNpc?.(event.player, Things.oldItem(event.itemId), event.target);
+  if (floor && !event.handled) event.handled = Familiars.hand(event.player, event.target, event.itemId) || !!floor.roomOf(event.player)?.useItemOnNpc?.(event.player, Things.oldItem(event.itemId), event.target);
 }
 
 function askToLeave(player) {
@@ -169,6 +169,7 @@ module.exports = {
     api.onItemOnNpc(useOnNpc);
     api.onItemDropPolicy(dropItem);
     api.onCanTeleport(teleport);
+    api.onCustomEvent("home2010:leaving", (event) => { if (floorOf(event.player)) { Travel.home(event.player); event.handled = true; } });
     api.onGroundItemPickup(pickUp);
     api.onNpcDeath(({ npc, killer }) => npc?.dungeonFloor?.died(npc, killer));
     api.onShouldDropItemsOnDeath((event) => { if (floorOf(event.player)) event.shouldDrop = false; });

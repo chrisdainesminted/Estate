@@ -58,7 +58,7 @@ function earn(player, skill, amount) {
 
 const SKILL_NAMES = { RUNECRAFTING: "Runecrafting" };
 const skillName = (skill) => SKILL_NAMES[skill] ?? Common.capital(skill.toLowerCase());
-const an = (word) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
+const an = (word) => `${/^(?!uni)[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
 /** Whether a player's level is high enough; tells them when it isn't. */
 function skilled(player, skill, level, what) {
   if (Common.levelNow(player, skill) >= level) return true;

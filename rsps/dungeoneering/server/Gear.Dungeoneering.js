@@ -109,6 +109,7 @@ const SPECIAL = {
   "Ruby amulet": () => amulet(1, { strength: 9 }), "Diamond amulet": () => amulet(1, { stab: 9, slash: 9, crush: 9, range: 9, magic: 9, strength: 7 }),
   "Ring of kinship": () => worn(RING, {}, {}), "Dungeoneering cape": () => worn(CAPE, { DUNGEONEERING: 99 }, guard(9)), "Dungeoneering cape (t)": () => worn(CAPE, { DUNGEONEERING: 99 }, guard(9)),
   "Dungeoneering hood": () => worn([HAT, NO_HAIR], { DUNGEONEERING: 99 }, {}), "Dungeoneering master cape": () => worn(CAPE, { DUNGEONEERING: 120 }, guard(12)),
+  "Summoning cape": () => worn(CAPE, { SUMMONING: 99 }, guard(9)), "Summoning cape (t)": () => worn(CAPE, { SUMMONING: 99 }, guard(9)), "Summoning hood": () => worn([HAT, NO_HAIR], { SUMMONING: 99 }, {}),
   // The rewards, for use anywhere in the world.
   "Chaotic rapier": () => chaotic("rapier", "Chaotic")(80, 80), "Chaotic longsword": () => chaotic("longsword", "Chaotic")(80, 80), "Chaotic maul": () => chaotic("maul", "Chaotic")(80, 80),
   "Chaotic staff": () => ({ ...rune(80, 15, 20), needs: { MAGIC: 80, DUNGEONEERING: 80 } }),

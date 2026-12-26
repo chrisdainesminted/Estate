@@ -105,6 +105,10 @@ function welcome({ player, isNewAccount }) {
 }
 
 function goHome(player) {
+  // On a dungeon floor, home is where the floor starts.
+  const leaving = { player, handled: false };
+  api.emitCustomEvent("home2010:leaving", leaving);
+  if (leaving.handled) return;
   const [x, y, z] = HOME;
   const to = new core.Location(x + Math.floor(Math.random() * 3) - 1, y + Math.floor(Math.random() * 2), z);
   if (core.TeleportHandler.checkReqs(player, to)) core.TeleportHandler.teleport(player, to, core.TeleportType.NORMAL, false);

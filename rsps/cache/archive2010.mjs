@@ -318,7 +318,8 @@ export const readItem = (data, id) => settings(data, (o, code, r) => {
   else if (code === 249) {
     o.extra = {};
     for (let i = r.u8(); i > 0; i--) { const text = r.u8(), key = r.u24(); o.extra[key] = text ? r.text() : r.s32(); }
-  } else return code === 16 || code === 65;
+  } else if (code === 65) o.trades = true;
+  else return code === 16;
 }, `item ${id}`);
 
 const frameList = (r, count) => {

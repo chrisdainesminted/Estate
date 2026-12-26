@@ -79,17 +79,21 @@ const shooting = (style) => shots[style] ??= Object.assign(Object.create(Common.
 const familiars = new Map();
 const familiarOf = (player) => familiars.get(player) ?? null;
 
+/** One that is out. `floor` is where it lives: the world outside has a stand-in with the same few answers. */
 class Familiar {
-  constructor(player, floor, name, tier) {
-    Object.assign(this, { player, floor, name, tier, kind: KINDS[name], left: LASTS, energy: ENERGY, ready: 0, ticks: 0, struck: 0, target: null, armed: false, pack: [], gone: false });
+  constructor(player, floor, name, tier, kind = KINDS[name], lasts = LASTS) {
+    Object.assign(this, { player, floor, name, tier, kind, left: lasts, energy: ENERGY, ready: 0, ticks: 0, struck: 0, target: null, armed: false, pack: [], gone: false });
     this.room = this.kind.packs?.(tier) ?? 0;
     this.npc = this.arrive();
   }
   get title() { return this.npc.getDefinition().getName().toLowerCase(); }
 
+  /** Its number as a monster. */
+  monster() { return this.kind.first + 2 * this.tier; }
+  isHere() { return !this.floor.ended && floorOf(this.player) === this.floor; }
   arrive() {
     const { player, floor } = this, at = this.beside();
-    const npc = Common.api.spawnNpc({ id: Things.npc(this.kind.first + 2 * this.tier), x: at.getX(), y: at.getY(), z: 0, wanderRadius: 0 });
+    const npc = Common.api.spawnNpc({ id: Things.npc(this.monster()), x: at.getX(), y: at.getY(), z: at.getZ(), wanderRadius: 0 });
     npc.__skipDefaultRespawn = true;
     npc.dungeonFamiliar = this;
     npc.setOwner(player);
@@ -131,19 +135,25 @@ class Familiar {
   tick() {
     const { player, floor, npc } = this;
     if (this.gone) return false;
-    if (floor.ended || floorOf(player) !== floor) { this.dismiss({ quietly: true }); return false; }
+    if (!this.isHere()) { this.dismiss({ quietly: true }); return false; }
     this.ticks++;
     if (--this.left <= 0) { Common.message(player, `Your ${this.title} has gone.`); this.dismiss({ quietly: true }); return false; }
     if (this.left === 100 || this.left === 50) Common.message(player, `<col=ff0000>You have ${this.left === 100 ? "1 minute" : "30 seconds"} before your familiar vanishes.</col>`);
     if (this.ticks % DRAIN_EVERY === 0) player.getSkillManager().decreaseCurrentLevel(Common.skill("SUMMONING"), 1, 0);
     if (this.ticks % REFILL_EVERY === 0) this.energy = Math.min(ENERGY, this.energy + REFILL);
-    if (this.name === "hoardstalker" && this.ticks % FORAGE_EVERY === 0) this.forage();
-    if (this.name === "skinweaver" && this.ticks % MEND_EVERY === 0 && player.getHitpoints() < Common.fullHealth(player)) { this.act(13678, 2443, 2445); this.mend(1 + this.tier); }
+    this.habits();
     if (!npc.isRegistered() || player.getHitpoints() <= 0) return true;
     if (!floor.sameRoom(npc, player) || Common.gapBetween(npc, player) > FAR) { this.call(); return true; }
     if (this.kind.fights) this.fight();
     else if (npc.getFollowing() !== player) npc.setFollowing(player);
     return true;
+  }
+
+  /** What it does by itself now and then. */
+  habits() {
+    const { player, ticks } = this;
+    if (this.name === "hoardstalker" && ticks % FORAGE_EVERY === 0) this.forage();
+    if (this.name === "skinweaver" && ticks % MEND_EVERY === 0 && player.getHitpoints() < Common.fullHealth(player)) { this.act(13678, 2443, 2445); this.mend(1 + this.tier); }
   }
 
   /** Whether it can go for a monster: one in its owner's room that may be fought. */
@@ -185,16 +195,21 @@ class Familiar {
 
   /** One blow. With a scroll ready it is likelier to land, hits harder and does what the scroll says. */
   strike(target) {
-    const { npc, player, name, tier, kind } = this, special = this.armed;
+    const { name, tier, kind } = this, special = this.armed;
     this.armed = false;
-    const [anim, starts, flies, lands] = special ? kind.special : kind.fights;
+    this.blow(target, { looks: special ? kind.special : kind.fights, by: special ? 1 + 0.05 * (tier + 1) : 1, sure: special, after: special && ((damage) => BLOWS[name](target, damage, tier + 1, this.npc)) });
+  }
+  /** `looks`: [animation, starts, flies, lands]. `by` multiplies the damage, and a `sure` one gets a second try. */
+  blow(target, { looks: [anim, starts, flies, lands], style = this.kind.style, by = 1, sure = false, after }) {
+    const { npc, player } = this;
     Common.animate(npc, anim);
     Common.show(npc, starts);
     const { PendingHit, HitDamage, HitMask } = Common.core;
-    const wait = flies > 0 ? Common.shoot(npc, target, { style: kind.style, flies, lands, height: 41, end: 16, delay: 41, landsHigh: 50 }).getDelay() : 1;
-    const roll = () => new PendingHit(npc, target, Common.styleOf(kind.style), { delay: wait, damageMultiplier: special ? 1 + 0.05 * (tier + 1) : 1, handleAfterHitEffects: false });
+    const wait = flies > 0 ? Common.shoot(npc, target, { style, flies, lands, height: 41, end: 16, delay: 41, landsHigh: 50 }).getDelay() : 1;
+    if (!(flies > 0)) Common.later(1, () => Common.show(target, lands));
+    const roll = () => new PendingHit(npc, target, Common.styleOf(style), { delay: wait, damageMultiplier: by, handleAfterHitEffects: false });
     let hit = roll();
-    if (special && !hit.isAccurate()) hit = roll();
+    if (sure && !hit.isAccurate()) hit = roll();
     Common.later(Math.max(1, wait), () => {
       if (this.gone || !target.isRegistered() || target.getHitpoints() <= 0 || target.isUntargetable?.() || player.getHitpoints() <= 0) return;
       const damage = Math.min(hit.getTotalDamage(), target.getHitpoints());
@@ -202,7 +217,7 @@ class Familiar {
       target.getCombat().getHitQueue().addPendingDamage([new HitDamage(damage, HitMask.RED).setSource(player).setOrigin("familiar").onApplied((done) => target.getCombat().addDamage(player, done))]);
       const deeds = this.floor.deeds.get(player);
       if (deeds) deeds.damage += damage;
-      if (special) BLOWS[name](target, damage, tier + 1, npc);
+      after?.(damage);
     });
   }
 
@@ -273,6 +288,7 @@ class Familiar {
   }
   changed() { if (panel?.isOpen(this.player)) draw(this.player); }
 
+  spill({ id, amount }) { this.floor.drop(Things.oldItem(id), amount, this.floor.roomOf(this.npc) ? this.npc.getLocation() : this.player.getLocation()); }
   dismiss({ quietly = false } = {}) {
     if (this.gone) return;
     this.gone = true;
@@ -280,9 +296,10 @@ class Familiar {
     panel?.close(this.player);
     const { floor, npc } = this;
     if (!floor.ended && !floor.area.isDestroyed()) {
-      for (const { id, amount } of this.pack) floor.drop(Things.oldItem(id), amount, floor.roomOf(npc) ? npc.getLocation() : this.player.getLocation());
+      for (const one of this.pack) this.spill(one);
       if (this.pack.length && !quietly) Common.message(this.player, "Your familiar drops what it was carrying.");
     }
+    this.leaves?.();
     // It may have followed its owner out already, so clearing the floor wouldn't find it.
     npc.setFollowing(null);
     npc.getPrivateArea?.()?.detach?.(npc);
@@ -292,6 +309,12 @@ class Familiar {
 
 // ---- summoning ----
 
+/** Sets a new familiar going. */
+function bring(familiar) {
+  familiars.set(familiar.player, familiar);
+  Common.everyTick(() => familiar.tick());
+  return familiar;
+}
 function summon(player, floor, pouch) {
   const found = BY_POUCH.get(pouch);
   if (!found) return false;
@@ -306,9 +329,7 @@ function summon(player, floor, pouch) {
   player.getSkillManager().decreaseCurrentLevel(skill, 1, 0);
   Work.earn(player, "SUMMONING", summonXp(name, tier));
   if (here) { here.left = LASTS; Common.message(player, "Your familiar will stay a while longer."); return true; }
-  const familiar = new Familiar(player, floor, name, tier);
-  familiars.set(player, familiar);
-  Common.everyTick(() => familiar.tick());
+  const familiar = bring(new Familiar(player, floor, name, tier));
   Common.message(player, `You summon a ${familiar.title}.`);
   return true;
 }
@@ -327,21 +348,41 @@ function click(player, npc, option) {
   const familiar = npc.dungeonFamiliar;
   if (familiar.player !== player) { Common.message(player, "This isn't your familiar."); return true; }
   if (option === "Store" || option === "Take") { open(player); return true; }
+  talk(player, familiar);
+  return true;
+}
+/** Everything its owner can ask of it. */
+function talk(player, familiar) {
   const minutes = Math.ceil(familiar.left / 100);
   Work.ask(player, `${Common.capital(familiar.title)}: ${minutes} minute${minutes === 1 ? "" : "s"} left, ${familiar.energy} of ${ENERGY} strength`, [
     [`Use a scroll: ${familiar.kind.power.toLowerCase()}`, () => familiar.cast()],
+    ...(familiar.renew ? [["Renew it with another pouch", () => familiar.renew()]] : []),
     ...(familiar.room ? [["See what it carries", () => open(player)]] : []),
     ["Call it to me", () => familiar.call()],
-    ["Send it away", () => Work.ask(player, "Send your familiar away for good?", [["Yes", () => familiar.dismiss()], ["No"]])],
+    ["Send it away", () => sendAway(player, familiar)],
   ]);
-  return true;
+}
+const sendAway = (player, familiar) => Work.ask(player, "Send your familiar away for good?", [["Yes", () => familiar.dismiss()], ["No"]]);
+
+/** What the orb by the minimap offers, in its order there. */
+const ORDERS = [
+  talk,
+  (player, familiar) => familiar.call(),
+  (player, familiar) => (familiar.room ? open(player) : Common.message(player, "Your familiar doesn't carry things.")),
+  (player, familiar) => (familiar.renew ? familiar.renew() : Common.message(player, "Down here you can't renew a familiar.")),
+  sendAway,
+];
+function order(player, number) {
+  const familiar = familiarOf(player);
+  if (!familiar) Common.message(player, "You don't have a familiar out.");
+  else ORDERS[number - 1]?.(player, familiar);
 }
 /** Things handed to a familiar go in its pack. */
 function hand(player, npc, item) {
   const familiar = npc.dungeonFamiliar;
   if (familiar?.player !== player) return false;
   if (!familiar.kind.stores) { Common.message(player, "Your familiar has no use for that."); return true; }
-  familiar.store(Things.item(item), Infinity);
+  familiar.store(item, Infinity);
   return true;
 }
 
@@ -394,4 +435,4 @@ function attach(api) {
 }
 const leave = (player) => familiarOf(player)?.dismiss({ quietly: true });
 
-module.exports = { KINDS, BY_POUCH, BY_SCROLL, POWERS, BLOWS, Familiar, familiarOf, summon, read, click, hand, open, leave, prepare, attach, levelFor, summonXp, mostDamage };
+module.exports = { KINDS, BY_POUCH, BY_SCROLL, POWERS, BLOWS, Familiar, familiarOf, bring, talk, order, ORDERS, summon, read, click, hand, open, leave, prepare, attach, levelFor, summonXp, mostDamage };

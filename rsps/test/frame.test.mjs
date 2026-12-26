@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { gzipSync, inflateSync } from "node:zlib";
-import { decodeSprite, draw, image, ingredients, makeArt, PANEL, png, recipe, RINGS, unpack, VERSION } from "../frame/art.mjs";
+import { decodeSprite, draw, image, ingredients, makeArt, PANEL, png, recipe, RINGS, SUMMONING_DISC, unpack, VERSION, WOLF } from "../frame/art.mjs";
 import { installArt } from "../install.mjs";
 
 const RED = [200, 10, 20];
@@ -87,6 +87,8 @@ test("the client frame uses the same numbers for its own pictures", () => {
   const code = readFileSync(new URL("../frame/Frame2010Plugin.ts", import.meta.url), "utf8");
   assert.match(code, new RegExp(`const PANEL = ${PANEL};`));
   assert.match(code, new RegExp(`const RINGS = ${RINGS};`));
+  assert.match(code, new RegExp(`const SUMMONING_DISC = ${SUMMONING_DISC};`));
+  assert.match(code, new RegExp(`const WOLF = ${WOLF};`));
 });
 
 test("fetches each picture once, and not at all when they are already there", async (t) => {

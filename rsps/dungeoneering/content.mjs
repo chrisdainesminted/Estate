@@ -1,6 +1,7 @@
 // What the dungeons need out of the 2010 archive, by its numbers there.
 import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { isScroll, summoningContent } from "../summoning/content.mjs";
 
 const require = createRequire(import.meta.url);
 const { OBSTACLES } = require("./server/StoneChallenges.Dungeoneering.js");
@@ -43,15 +44,24 @@ export function content() {
     for (const id of numbers([anims, otherAnims, attacks.map(({ anim }) => anim ?? [])])) animations.add(id);
     for (const id of numbers(attacks.map(({ starts, flies, lands }) => [starts ?? [], flies ?? [], lands ?? []]))) if (id) effects.add(id);
   }
-  return { maps: MAPS, npcs: NPCS, items: ITEMS, objects: objectsUsed(), animations: [...animations], effects: [...effects], itemExtras, objectOptions: OBJECT_OPTIONS };
+  // Summoning out in the world comes from the same archive, and shares some of this.
+  const more = summoningContent(), both = (ours, theirs) => [...new Set([...ours, ...theirs])];
+  return {
+    maps: MAPS, npcs: both(NPCS, more.npcs), items: both(ITEMS, more.items), objects: both(objectsUsed(), more.objects), animations: both(animations, more.animations), effects: both(effects, more.effects),
+    itemExtras, objectOptions: OBJECT_OPTIONS,
+  };
 }
 
 /** Familiar scrolls, which 2010 cast from an orb: 60 of them in a row. */
 const SCROLLS = [18027, 18086];
 
+/** What a plain click does, with dropping it still in the menu. */
+const first = (option) => [option, null, null, null, "Drop"];
+
 /** The archive doesn't say how good anything is, so the store gets it from the gear table. */
 export function itemExtras(id, { name = "", options = [] } = {}) {
-  if (id >= SCROLLS[0] && id <= SCROLLS[1]) return { options: ["Cast"] };
+  if ((id >= SCROLLS[0] && id <= SCROLLS[1]) || isScroll(id)) return { options: first("Cast") };
+  if (options.includes("Summon")) return { options: first("Summon") };
   const found = options.some((option) => /^(Wear|Wield|Equip)$/.test(option ?? "")) ? gear(plain(name)) ?? gear(name) : null;
   return found ? { worn: found.worn, extra: storeStats(found) } : {};
 }

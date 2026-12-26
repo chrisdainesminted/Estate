@@ -9,7 +9,7 @@ import { crc32, deflateSync, gunzipSync } from "node:zlib";
 /** RuneScape 2 as it was on 31 December 2010, revision 634. */
 const CACHE = "https://archive.openrs2.org/caches/runescape/1192/archives/8/groups/";
 /** Raise this when the recipe below changes, so installs make the file again. */
-export const VERSION = 3;
+export const VERSION = 4;
 
 // ---- reading ----
 
@@ -162,6 +162,8 @@ const TABS = [
 /** Pictures only our frame uses. The client plugin knows them by these numbers. */
 export const PANEL = -20101;
 export const RINGS = -20102;
+export const SUMMONING_DISC = -20103;
+export const WOLF = -20104;
 
 export function recipe(rs) {
   const out = {};
@@ -194,10 +196,13 @@ export function recipe(rs) {
   out[1064] = disc(1210); // run off
   out[1065] = tint(disc(1210), [1.15, 0.92, 0.3]); // run on
   out[1062] = out[1065];
-  out[1607] = disc(1244); // special attack
-  out[1608] = tint(disc(1244), [1.6, 1.6, 1.6]);
+  // Special attack had no orb in 2010, so it gets a disc like theirs in a colour of its own.
+  out[1607] = tint(disc(1210), [0.3, 0.6, 0.85]);
+  out[1608] = tint(disc(1210), [0.5, 0.9, 1.2]);
+  out[SUMMONING_DISC] = disc(1244);
   const icon = (id) => draw(image(26, 26), rs(id), 3, 3);
   out[1067] = icon(1197);
+  out[WOLF] = icon(1200);
   out[1068] = icon(1198);
   out[1069] = icon(1199);
   out[1070] = lit(icon(1199));
