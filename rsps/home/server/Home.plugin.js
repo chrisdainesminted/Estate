@@ -25,7 +25,7 @@ const HOME_SPELL = "Home Teleport";
 const TIPS = [
   "The letters in your magic book take you to bosses, skilling, training and the Wilderness.",
   "Adventurer Jon, by the bank at home, can change your game mode or XP rate to something easier.",
-  "With 99 in every skill, King Roald at home lets you start over for a rank, points and his shop.",
+  "With 99 in every skill, King Roald at home lets you start over for a diamond by your name and points for his shop.",
   "Monsters all over the world drop charms, which turn into familiars at a Summoning obelisk.",
   "The Dungeoneering tutor at home takes you to Daemonheim, where every floor is different.",
   "The pool at home restores everything, as often as you like.",

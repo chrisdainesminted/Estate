@@ -119,7 +119,7 @@ test("the prestige capes join the game's extra items, once however often it runs
   assert.equal(read(dir, file), first);
   assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, 51001, 51002, 51003]);
   const { RANKS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Ranks.Prestige.js"));
-  assert.deepEqual(RANKS.map(({ name, cape }) => [cape, `${name}'s cape`]), JSON.parse(first).slice(2).map(({ id, objType }) => [id, objType.name]));
+  assert.deepEqual(RANKS.map(({ times, cape }) => [cape, `${times} prestige cape`]), JSON.parse(first).slice(2).map(({ id, objType }) => [id, objType.name]));
   assert.throws(() => addCapes('[\n  {"id": 51002, "objType": {"name": "Something else"}}\n]'));
 });
 

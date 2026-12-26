@@ -1,4 +1,4 @@
-/** The prestige window: the three ranks, how far somebody is, and the button to begin again. And the shop. */
+/** The prestige window: the three times, how far somebody is, and the button to begin again. And the shop. */
 const path = require("path");
 const { RANKS, REWARDS, NEEDED, short, cantBuy } = require("./Ranks.Prestige");
 const { timesOf } = require("../modes/Choices.Modes");
@@ -19,9 +19,9 @@ function make({ see, go, goods, ask }) {
       const next = p.box([12, y, 262, 70], { color: LIT, mouseOverColor: LIT, opacity: 60, isHidden: true, hidden: true });
       const mark = p.box([12, y, 3, 70], { color: GOLD, mouseOverColor: GOLD, opacity: 0, isHidden: true, hidden: true });
       const cape = p.icon([22, y + 19, 36, 32]);
-      p.text([68, y + 6, 130, 20], rank.name, { textColor: GOLD, fontId: 496 });
+      p.text([68, y + 6, 130, 20], `${rank.times} prestige`, { textColor: GOLD, fontId: 496 });
       const state = p.text([170, y + 6, 94, 20], "", { fontId: 494, xTextAlignment: 2 });
-      p.text([68, y + 26, 196, 18], `${rank.times} prestige: ${rank.points} points`, { textColor: PALE });
+      p.text([68, y + 26, 196, 18], `${rank.points} points and a diamond`, { textColor: PALE });
       const rate = p.text([68, y + 44, 196, 18], "", { textColor: DIM });
       return { next, mark, cape, state, rate };
     });
@@ -43,10 +43,10 @@ function make({ see, go, goods, ask }) {
       ranks.say(player, row.state, state).say(player, row.rate, `XP rate after it: ${timesOf(rate, i + 1)} x`).show(player, row.next, i === rank).show(player, row.mark, i === rank);
     });
     const missing = short(levels), rest = missing.length - LISTED;
-    ranks.say(player, count, rank >= RANKS.length ? "The highest rank" : `${levels.length - missing.length} of ${levels.length} skills at ${NEEDED}`);
+    ranks.say(player, count, rank >= RANKS.length ? "All three done" : `${levels.length - missing.length} of ${levels.length} skills at ${NEEDED}`);
     const lines = missing.slice(0, rest > 0 ? LISTED - 1 : LISTED).map(([name, level]) => `${name} <col=${RED}>${level}</col>`);
     if (rest > 0) lines.push(`and ${rest + 1} more`);
-    ranks.say(player, left, rank >= RANKS.length ? "There is nobody above you." : lines.length ? lines.join("<br>") : `<col=${GREEN}>You are ready.</col>`);
+    ranks.say(player, left, rank >= RANKS.length ? "There is nothing left to prestige." : lines.length ? lines.join("<br>") : `<col=${GREEN}>You are ready.</col>`);
     ranks.say(player, purse, `You have ${points} prestige points`);
   }
 

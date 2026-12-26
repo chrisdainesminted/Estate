@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { RANKS, REWARDS, startOf, short, refusal, cantBuy } = require("../prestige/server/Ranks.Prestige.js");
-const { ROWS, PICTURES, iconsOf, isOurs, EACH, WIDEST } = require("../prestige/server/Icons.Prestige.js");
+const { ROWS, iconOf, isOurs } = require("../prestige/server/Icons.Prestige.js");
 
 const ready = { rank: 0, levels: [["Attack", 99], ["Hitpoints", 99]], worn: false, familiar: false, near: true };
 
@@ -28,7 +28,7 @@ test("the shop asks for a rank, points and room", () => {
   const rich = { rank: 1, points: 1000, room: true };
   assert.equal(cantBuy(rich, hat), null);
   assert.match(cantBuy({ ...rich, rank: 0 }, hat), /once/);
-  assert.match(cantBuy(rich, cape), /Sovereign/);
+  assert.match(cantBuy(rich, cape), /third prestige/);
   assert.equal(cantBuy({ ...rich, rank: 3 }, cape), null);
   assert.match(cantBuy({ ...rich, points: hat.price - 1 }, hat), /enough/);
   assert.match(cantBuy({ ...rich, room: false }, hat), /room/);
@@ -36,13 +36,11 @@ test("the shop asks for a rank, points and room", () => {
   for (const { price } of REWARDS) assert.ok(price > 0 && price <= all);
 });
 
-test("each rank has its own pictures, of a size the game takes", () => {
-  assert.equal(new Set(ROWS.map(({ frame }) => frame)).size, ROWS.length);
+test("each prestige has its own diamond, of a size the game takes", () => {
+  assert.deepEqual(ROWS.map(({ frame }) => frame), [1, 2, 3].map(iconOf));
+  assert.equal(new Set(ROWS.map(({ rgba }) => rgba)).size, RANKS.length);
   for (const { frame, width, height, rgba } of ROWS) {
-    assert.ok(frame <= 255 && isOurs(frame) && width <= WIDEST && height <= WIDEST);
+    assert.ok(frame <= 255 && isOurs(frame) && width <= 32 && height <= 32);
     assert.equal(Buffer.from(rgba, "base64").length, width * height * 4);
   }
-  assert.ok(PICTURES.every((pictures) => pictures.length <= EACH));
-  assert.deepEqual(iconsOf(0), []);
-  assert.equal(iconsOf(3)[0], PICTURES[2][0].frame);
 });

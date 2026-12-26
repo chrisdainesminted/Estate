@@ -1,18 +1,18 @@
 /**
  * Prestige: with 99 in every skill a player starts them all over, three times at most. Each time
- * gives a rank to show beside their name and points for the shop, and slows their XP a little.
+ * gives a diamond to show beside their name and points for the shop, and slows their XP a little.
  * How much slower is in `../modes/Choices.Modes`, by the rate they play.
  */
 const NEEDED = 99, HITPOINTS = "Hitpoints";
 const RANKS = [
-  { name: "Warden", times: "First", points: 100, cape: 51001 },
-  { name: "Overlord", times: "Second", points: 200, cape: 51002 },
-  { name: "Sovereign", times: "Third", points: 300, cape: 51003 },
+  { times: "First", points: 100, cape: 51001 },
+  { times: "Second", points: 200, cape: 51002 },
+  { times: "Third", points: 300, cape: 51003 },
 ];
 
 /** What the shop has: `item` is one of the game's names, `id` one of ours. Things sold by the lot come as bank notes where they don't stack. */
 const REWARDS = [
-  ...RANKS.map(({ name, cape }, i) => ({ id: cape, name: `${name}'s cape`, price: 25 * (i + 1), rank: i + 1 })),
+  ...RANKS.map(({ times, cape }, i) => ({ id: cape, name: `${times} prestige cape`, price: 25 * (i + 1), rank: i + 1 })),
   { item: "RED_PARTYHAT", price: 250 }, { item: "YELLOW_PARTYHAT", price: 250 }, { item: "BLUE_PARTYHAT", price: 250 },
   { item: "GREEN_PARTYHAT", price: 250 }, { item: "PURPLE_PARTYHAT", price: 250 }, { item: "WHITE_PARTYHAT", price: 250 },
   { item: "SANTA_HAT", price: 150 },
@@ -40,7 +40,7 @@ function refusal({ rank, levels, worn, familiar, near }) {
 
 /** Why somebody can't have a reward, or null. */
 function cantBuy({ rank, points, room }, reward) {
-  if (rank < (reward.rank ?? 1)) return reward.rank > 1 ? `That cape is for the rank of ${RANKS[reward.rank - 1].name}.` : "Prestige once to use this shop.";
+  if (rank < (reward.rank ?? 1)) return reward.rank > 1 ? `That cape is for your ${RANKS[reward.rank - 1].times.toLowerCase()} prestige.` : "Prestige once to use this shop.";
   if (points < reward.price) return "You don't have enough prestige points.";
   return room ? null : "You don't have room for that.";
 }

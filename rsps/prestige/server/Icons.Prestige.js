@@ -1,60 +1,34 @@
-/** What stands before a prestiged player's name in the chat: a moon, and their title in small letters. Drawn here, dot by dot. */
-const { RANKS } = require("./Ranks.Prestige");
+/** The diamond before a prestiged player's name in the chat: bronze, silver or gold. Drawn here, dot by dot. */
 
-/** The game lets a world send its own chat pictures, numbered up to 255 and at most this wide. */
-const FIRST = 200, EACH = 4, WIDEST = 32, HEIGHT = 12;
+/** The game lets a world send its own chat pictures, numbered up to 255. */
+const FIRST = 200;
+/** `#` edge, then the stone's facets from light to dark. */
+const DIAMOND = [
+  "..#######..",
+  ".#1122233#.",
+  "#112222333#",
+  "#444444444#",
+  "#112223344#",
+  ".#1122334#.",
+  "..#12234#..",
+  "...#234#...",
+  "....#3#....",
+  ".....#.....",
+];
 const EDGE = [24, 16, 8];
-/** Light and shade for each rank: bronze, silver, gold. */
-const COLOURS = [[[232, 150, 86], [168, 92, 44]], [[232, 238, 244], [150, 164, 178]], [[255, 222, 96], [214, 152, 28]]];
-const LETTERS = {
-  W: ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"], O: [".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."], S: [".###", "#...", "#...", ".##.", "...#", "...#", "###."],
-  a: ["....", "....", ".##.", "...#", ".###", "#..#", ".###"], d: ["...#", "...#", ".###", "#..#", "#..#", "#..#", ".###"], e: ["....", "....", ".##.", "#..#", "####", "#...", ".###"],
-  g: ["....", "....", ".###", "#..#", "#..#", "#..#", ".###", "...#", ".##."], i: ["#", ".", "#", "#", "#", "#", "#"], l: ["#", "#", "#", "#", "#", "#", "#"],
-  n: ["....", "....", "###.", "#..#", "#..#", "#..#", "#..#"], o: ["....", "....", ".##.", "#..#", "#..#", "#..#", ".##."], r: ["...", "...", "#.#", "##.", "#..", "#..", "#.."],
-  v: [".....", ".....", "#...#", "#...#", ".#.#.", ".#.#.", "..#.."],
-};
+const COLOURS = [
+  { 1: [255, 206, 158], 2: [226, 146, 84], 3: [184, 104, 52], 4: [138, 74, 34] },
+  { 1: [255, 255, 255], 2: [212, 222, 232], 3: [160, 174, 188], 4: [116, 130, 146] },
+  { 1: [255, 246, 176], 2: [255, 214, 72], 3: [222, 162, 28], 4: [170, 114, 14] },
+];
 
-/** Colours the dots `lit(x, y)` and puts a dark edge around them. */
-function paint(width, lit, [light, shade]) {
-  const dots = Buffer.alloc(width * HEIGHT * 4);
-  for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < width; x++) {
-    const on = lit(x, y), edge = !on && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => lit(x + dx, y + dy));
-    if (on || edge) dots.set([...(on ? (y < 6 ? light : shade) : EDGE), 255], (y * width + x) * 4);
-  }
-  return { width, height: HEIGHT, dots };
-}
-const inside = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
-/** A crescent with a star between its horns. */
-const moon = (x, y) => (inside(x, y, 5.5, 5.5, 4.7) && !inside(x, y, 8, 4.3, 4)) || (Math.abs(x - 9) + Math.abs(y - 4) <= 1);
-
-function word(text) {
-  const lit = new Set();
-  let at = 1;
-  for (const letter of text) {
-    LETTERS[letter].forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "#") lit.add(`${at + x},${y + 2}`); }));
-    at += LETTERS[letter][0].length + 1;
-  }
-  return { width: at + 2, lit: (x, y) => lit.has(`${x},${y}`) };
-}
-/** Cuts a picture into pieces the game takes. */
-function pieces({ width, dots }) {
-  const cut = [];
-  for (let from = 0; from < width; from += WIDEST) {
-    const wide = Math.min(WIDEST, width - from), piece = Buffer.alloc(wide * HEIGHT * 4);
-    for (let y = 0; y < HEIGHT; y++) dots.copy(piece, y * wide * 4, (y * width + from) * 4, (y * width + from + wide) * 4);
-    cut.push({ width: wide, height: HEIGHT, dots: piece });
-  }
-  return cut;
-}
-
-const PICTURES = RANKS.map(({ name }, i) => {
-  const title = word(name);
-  return [paint(13, moon, COLOURS[i]), ...pieces(paint(title.width, title.lit, COLOURS[i]))].map((picture, n) => ({ frame: FIRST + i * EACH + n, ...picture }));
+/** Every picture, as the game sends them. The bare column at the end keeps the name off the stone. */
+const ROWS = COLOURS.map((colours, i) => {
+  const width = DIAMOND[0].length + 1, dots = DIAMOND.flatMap((row) => [...row, "."].flatMap((dot) => (dot === "." ? [0, 0, 0, 0] : [...(colours[dot] ?? EDGE), 255])));
+  return { frame: FIRST + i, width, height: DIAMOND.length, rgba: Buffer.from(dots).toString("base64") };
 });
-/** Every picture, as the game sends them. */
-const ROWS = PICTURES.flat().map(({ frame, width, height, dots }) => ({ frame, width, height, rgba: dots.toString("base64") }));
-/** The numbers of a rank's pictures, in order; none without a rank. */
-const iconsOf = (rank) => (PICTURES[rank - 1] ?? []).map(({ frame }) => frame);
-const isOurs = (icon) => icon >= FIRST && icon < FIRST + RANKS.length * EACH;
+/** The number of the picture for somebody who has prestiged `times` times. */
+const iconOf = (times) => FIRST + times - 1;
+const isOurs = (icon) => icon >= FIRST && icon < FIRST + ROWS.length;
 
-module.exports = { ROWS, PICTURES, iconsOf, isOurs, EACH, WIDEST };
+module.exports = { ROWS, iconOf, isOurs };

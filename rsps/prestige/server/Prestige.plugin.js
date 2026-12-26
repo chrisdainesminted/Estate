@@ -1,6 +1,6 @@
 /**
  * King Roald, by the bank at home, lets a player with 99 in every skill begin again: once, twice,
- * three times. Each time brings a rank beside their name, points for his shop, and slower XP.
+ * three times. Each time brings a diamond beside their name, points for his shop, and slower XP.
  */
 const { RANKS, REWARDS, startOf, refusal, cantBuy } = require("./Ranks.Prestige");
 const Icons = require("./Icons.Prestige");
@@ -25,9 +25,9 @@ const familiarOf = (player) => require("../dungeoneering/Familiars.Dungeoneering
 const see = (player) => ({ rank: prestigeOf(player), points: pointsOf(player), levels: levelsOf(player), rate: player.getAttribute(RATE) });
 const why = (player) => refusal({ ...see(player), worn: isWearing(player), familiar: Boolean(familiarOf(player)), near: isNear(player) });
 
-/** The rank's pictures before somebody's name, after any the game itself put there. */
+/** The diamond before somebody's name, after any the game itself put there. */
 function dress(player) {
-  const icons = [...player.getChatIcons().filter((icon) => !Icons.isOurs(icon)), ...Icons.iconsOf(prestigeOf(player))];
+  const icons = [...player.getChatIcons().filter((icon) => !Icons.isOurs(icon)), ...(prestigeOf(player) ? [Icons.iconOf(prestigeOf(player))] : [])];
   player.setChatIcons(icons);
   player.getSession()?.sendClientPacket?.(core.encodePluginMessage("account:chat-icons", { chatIcons: icons }));
 }
@@ -43,14 +43,13 @@ const after = (player, act) => queueMicrotask(() => { if (player.isRegistered())
 function prestige(player) {
   const no = why(player);
   if (no) return void player.sendMessage(no);
-  const skills = player.getSkillManager(), rank = prestigeOf(player) + 1, { name, times, points } = RANKS[rank - 1];
+  const skills = player.getSkillManager(), rank = prestigeOf(player) + 1, { times, points } = RANKS[rank - 1];
   for (const skill of core.Skill.values()) skills.setLevel(skill, startOf(skill.getName()));
   player.setAttribute(PRESTIGE, rank);
   player.setAttribute(POINTS, pointsOf(player) + points);
   dress(player);
   player.performGraphic(new core.Graphic(FIREWORKS, core.GraphicHeight.HIGH));
-  const icons = Icons.iconsOf(rank).slice(0, 1).map((icon) => `<img=${icon}>`).join("");
-  core.World.sendMessage(`${icons}<col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time and now holds the rank of ${name}!</col>`);
+  core.World.sendMessage(`<img=${Icons.iconOf(rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
   player.sendMessage(`You gain ${points} prestige points. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
   api.emitCustomEvent("prestige2010:done", { player, rank });
 }
@@ -96,7 +95,7 @@ function talk(event) {
 
 module.exports = {
   name: "Prestige",
-  description: "Start every skill over at 99 for a rank, points and a slower XP rate, three times at most.",
+  description: "Start every skill over at 99 for a diamond by the name, points and a slower XP rate, three times at most.",
   register(given) {
     api = given;
     core = api.core;
@@ -112,6 +111,6 @@ module.exports = {
       if (npc) npc.homePrestige = true;
     });
     api.onBeforeNpcInteraction(talk);
-    api.registerCommand("prestige", ({ player }) => { window.open(player); return true; }, core.PlayerRights.NONE, "See your prestige rank and what it takes");
+    api.registerCommand("prestige", ({ player }) => { window.open(player); return true; }, core.PlayerRights.NONE, "See your prestige and what it takes");
   },
 };
