@@ -23,7 +23,7 @@ is listed below it.
 | The Gauntlet | Marked done |
 | Chambers of Xeric, Theatre of Blood, Tombs of Amascut | Setup and rooms marked done; bosses and loot marked in progress |
 | Summoning | No. Ours, in `skills/`: the skill is in, familiars are not yet |
-| Dungeoneering | No. Ours, in `skills/`: the skill is in, dungeons are not yet |
+| Dungeoneering | No. Ours, in `skills/` and `dungeoneering/`: floors, monsters, bosses and rewards are in, familiars are not yet |
 | No Sailing | It has Sailing. `install.mjs` takes it out |
 | The look | Partly: it has an HD add-on, off until `install.mjs` sets it up. Its frames are the 2005 one and today's; the 2010 one is ours, in `frame/` |
 
@@ -122,6 +122,25 @@ Sailing is out: the skill, its boats and ports, and the seven quests that need a
 (Pandemonium, Prying Times, Current Affairs, Troubled Tortugans, The Red Reef, Crab
 Quest and Fallen From Grace). Lamps still show its picture, and a few drinks still name it.
 
+## The dungeons
+
+`dungeoneering/` is Daemonheim: 60 floors in five themes and three sizes, laid out anew
+each time, with parties, keys, skill doors, challenge rooms, 30 bosses, gathering and
+making, binding, the smuggler, tokens and the reward shop. Familiars are still to come.
+
+- `cache/` reads RuneScape's 2010 files and merges the rooms, monsters, items and
+  movements the dungeons need into a copy of the game's own. Some maps come from 2013,
+  because the 2010 set lacks them. The original files are left as they were.
+- `dungeoneering/build.mjs` runs that and puts the plugin in place. `content.mjs` lists
+  what goes in; raise `VERSION` after changing it, and installing again rebuilds the copy.
+- All of these files belong to Jagex. They stay in the TSPS folder on the PC and are
+  never added here.
+- The merged objects use nearly every number the game has room for, so custom objects
+  can't be added with the world editor.
+
+Room layouts, drop rates and other facts were checked against the open-source
+[Darkan world server](https://gitlab.com/darkanrs/world-server). None of its code is used.
+
 Tests: `node --test "rsps/test/*.test.mjs"`
 
 ## Build order
@@ -138,5 +157,5 @@ Each step ends with something to play.
 5. **Summoning.** Pouches, familiars that follow and fight, special moves.
 6. **Raids.** Play each one and fix what is still missing.
 
-Summoning and Dungeoneering were never in Old School, so most of their monsters
-and items are not in its game files. They need models of our own.
+Summoning and Dungeoneering were never in Old School, so their monsters, items and
+rooms are not in its game files. The installer fetches RuneScape's own from 2010.

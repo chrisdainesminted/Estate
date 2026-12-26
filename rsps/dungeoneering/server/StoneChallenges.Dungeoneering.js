@@ -84,9 +84,13 @@ class StoneWeapons extends Challenge {
   }
 }
 
-/** Three statues: a warrior, an archer and a mage, each to get the weapon that goes with what it wears. */
-const TRIO = { bare: (kind, theme) => (theme < 3 ? 11036 + 3 * kind + theme : theme === 3 ? 12094 + kind : 13057 + kind), armed: (kind, theme, weapon) => (theme < 3 ? 11045 + 9 * weapon + 3 * kind + theme : (theme === 3 ? 12097 : 13060) + 3 * weapon + kind) };
-const WEARS = [SWORD, BOW, STAFF];
+/** Three statues: a mage, a warrior and an archer, each to get the weapon that goes with what it wears. */
+const TRIO = {
+  bare: (kind, theme) => (theme < 3 ? 11036 + 3 * kind + theme : (theme === 3 ? 12094 : 13057) + kind),
+  /** The archer comes first among those that hold what they should, then the mage and the warrior. */
+  armed: (kind, theme) => { const place = [1, 2, 0][kind]; return theme < 3 ? 11045 + 3 * place + theme : (theme === 3 ? 12097 : 13060) + place; },
+};
+const WEARS = [STAFF, SWORD, BOW];
 class ThreeStatues extends StoneWeapons {
   get solvedText() { return "The statues lift their weapons, and the doors unlock."; }
   arrive() {
@@ -95,7 +99,7 @@ class ThreeStatues extends StoneWeapons {
       const old = this.objectAt(x, y, 10, 2);
       if (old) this.floor.remove(old);
       const kind = kinds[i];
-      return { npc: this.spawn(TRIO.bare(kind, this.theme), x, y, { still: true }), needs: WEARS[kind], armed: (weapon) => TRIO.armed(kind, this.theme, weapon) };
+      return { npc: this.spawn(TRIO.bare(kind, this.theme), x, y, { still: true }), needs: WEARS[kind], armed: () => TRIO.armed(kind, this.theme) };
     });
   }
 }
@@ -108,6 +112,7 @@ class TenStatues extends StoneWeapons {
   get solvedText() { return "The statues in the north lower their weapons, beaten, and the doors unlock."; }
   arrive() {
     this.statues = [1, 4, 7, 10, 13].map((x) => {
+      for (const y of [5, 9]) { const old = this.objectAt(x, y, 10, 2); if (old) this.floor.remove(old); }
       const weapon = Common.below(3), south = this.tile(x, 1), north = this.tile(x, 14);
       this.spawn(ROW.foe(this.theme, weapon), x, 9, { still: true, face: south });
       return { npc: this.spawn(ROW.bare[this.theme], x, 5, { still: true, face: north }), face: north, needs: BEATS[weapon], armed: (which) => ROW.friend(this.theme, which) };

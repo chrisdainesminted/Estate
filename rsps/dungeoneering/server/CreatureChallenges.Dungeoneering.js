@@ -380,8 +380,8 @@ const plates = (first, last) => [0, 1, 2, 3].map((i) => first + 2 * i).concat(la
 const FERRETS = [
   { name: "red", plate: [13, 7], up: plates(54364, 33609), down: pressed(54364, 33611), npc: 12165 },
   { name: "blue", plate: [4, 6], up: plates(54372, 33617), down: pressed(54372, 33618), npc: 12167 },
-  { name: "green", plate: [9, 12], up: plates(54380, 33619), down: pressed(54380, 33623), npc: 12171 },
-  { name: "yellow", plate: [2, 13], up: plates(54388, 33624), down: pressed(54388, 33629), npc: 12169 },
+  { name: "green", plate: [9, 12], up: plates(54380, 33619), down: pressed(54380, 33623), npc: 12169 },
+  { name: "yellow", plate: [2, 13], up: plates(54388, 33624), down: pressed(54388, 33629), npc: 12171 },
   { name: "orange", plate: [8, 3], up: plates(54396, 33631), down: pressed(54396, 33632), npc: 12173 },
 ];
 Things.alsoUses(FERRETS.map(({ up, down }) => [up, down]));

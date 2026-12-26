@@ -43,3 +43,55 @@ test("scenery that looks the same is known by one number", () => {
   assert.equal(Things.idOf({ dungeonId: 102, getId: () => 9 }), 102);
   assert.equal(Things.idOf({ getId: () => 9 }), 101);
 });
+
+test("the ice can always be crossed, and never holds anybody for good", () => {
+  const { drawIce, slide, SNOW } = require("../dungeoneering/server/ThemedChallenges.Dungeoneering.js");
+  for (let i = 0; i < 40; i++) {
+    const { rocks, pads } = drawIce();
+    const all = [...rocks, ...pads].map(String), solid = new Set(rocks.map(String));
+    assert.equal(new Set(all).size, all.length);
+    assert.ok(all.every((key) => !SNOW.has(key)));
+    // Walk about at random for long enough and every pad gets slid over.
+    const lit = new Set();
+    let at = [7, 1];
+    for (let step = 0; step < 60000 && lit.size < pads.length; step++) {
+      const way = [Math.floor(Math.random() * 3) - 1, Math.floor(Math.random() * 3) - 1], to = [at[0] + way[0], at[1] + way[1]];
+      if (!way.some(Boolean) || to.some((one) => one < 1 || one > 14) || solid.has(to.join())) continue;
+      if (way.every(Boolean) && (solid.has(`${to[0]},${at[1]}`) || solid.has(`${at[0]},${to[1]}`))) continue;
+      const path = slide(to, way, solid);
+      for (const tile of path) { assert.ok(!solid.has(tile.join())); if (pads.some((pad) => pad.join() === tile.join())) lit.add(tile.join()); }
+      at = path.at(-1);
+    }
+    assert.equal(lit.size, pads.length);
+  }
+});
+
+test("the portals pair up, join every part and take a few steps to get through", () => {
+  const { linkPortals } = require("../dungeoneering/server/ThemedChallenges.Dungeoneering.js");
+  // A ring of eight cells round a middle one, and a corridor outside, as in the room itself.
+  const cell = (x, y) => (x < 0 || y < 0 || x > 2 || y > 2 ? 9 : y * 3 + x), ends = [];
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+    ends.push(cell(x, y), cell(x - 1, y), cell(x, y), cell(x, y - 1));
+    if (x === 2) ends.push(cell(x, y), 9);
+    if (y === 2) ends.push(cell(x, y), 9);
+  }
+  for (let i = 0; i < 20; i++) {
+    const link = linkPortals(ends, 9, 4);
+    link.forEach((to, from) => { assert.notEqual(to, from); assert.equal(link[to], from); });
+    assert.equal(link.filter((to) => to !== undefined).length, ends.length);
+    const far = new Map([[9, 0]]), open = [9];
+    while (open.length) { const here = open.shift(); ends.forEach((place, at) => { if (place === here && !far.has(ends[link[at]])) { far.set(ends[link[at]], far.get(here) + 1); open.push(ends[link[at]]); } }); }
+    assert.equal(far.size, 10);
+    assert.ok(far.get(4) >= 2);
+  }
+});
+
+test("the answer to every riddle can be found in the room", () => {
+  const { RIDDLES, FOUND } = require("../dungeoneering/server/CreatureChallenges.Dungeoneering.js");
+  assert.deepEqual(Object.values(FOUND).flat().sort(), Object.keys(RIDDLES).map(Number).sort());
+});
+
+test("every obstacle of the maze is there in all five parts of the dungeon", () => {
+  const { OBSTACLES } = require("../dungeoneering/server/StoneChallenges.Dungeoneering.js");
+  for (const { ids, size } of Object.values(OBSTACLES)) { assert.equal(ids.length, 5); assert.ok(size >= 1 && size <= 3); }
+});

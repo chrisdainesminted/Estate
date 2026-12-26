@@ -10,7 +10,7 @@ const shuffled = (list) => { const all = [...list]; for (let i = all.length - 1;
 
 // ---- frozen: slide over the ice until something stops you ----
 
-const PADS = [49320, 49321, 49322, 49323], LIT = [49324, 49325, 49326, 49327], BOULDER = 49257, BOULDERS = 11;
+const PADS = [49320, 49321, 49322, 49323], LIT = [49324, 49325, 49326, 49327], BOULDER = 51458, BOULDERS = 11;
 Things.alsoUses(PADS, LIT, BOULDER);
 /** Snow by the doors, where feet find a hold. */
 const SNOW = new Set(["7,1", "8,1", "1,7", "1,8", "7,14", "8,14", "14,7", "14,8"]);

@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
+import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TAG = '<script src="%PUBLIC_URL%/look.js"></script>';
@@ -100,6 +101,9 @@ export function install(tsps) {
   addClientPlugin(tsps, "Skills2010Plugin", "skills", "the 2010 skills panel");
   done.push("Summoning and Dungeoneering");
 
+  installPlugin(tsps);
+  done.push("the dungeons of Daemonheim");
+
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices
   // on the same network can connect.
   const env = join(tsps, ".env");
@@ -128,6 +132,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log("Installed: " + install(tsps).join(", ") + ".");
     console.log("Getting the 2010 pictures. This takes about a minute the first time.");
     await installArt(tsps);
+    console.log("Building the dungeons into a copy of the game's files. This takes a few minutes the first time.");
+    await installStore(tsps);
     console.log("Done.");
   } catch (error) {
     console.error(error.message);
