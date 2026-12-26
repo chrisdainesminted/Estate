@@ -105,6 +105,8 @@ The old plain coloured ground and models stay, and HD adds shadows, lighting, sm
 edges and a longer view on top. It is always a clear summer day; left alone, HD turns
 the world to snow every winter.
 
+- HD needs a browser with WebGPU (today's Chrome and Edge have it). With only WebGL its shader
+  can't be read and the whole screen stayed black, so there it stays off and the plain look is used.
 - A world can't switch HD on by itself. TSPS lets a world require add-ons, but that
   applies at login and HD has to be on before the game starts drawing. That is why
   the settings load with the page.

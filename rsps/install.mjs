@@ -118,6 +118,20 @@ export const TITLE_EDITS = [
   title("LoginState.ts", null, null, [["`${name.trim()} - RSPS.app` : \"RSPS.app\"", 'name.trim() : "Online"']]),
 ];
 
+// Browsers without WebGPU draw with WebGL, and there the HD add-on's own shader can't be read: everything stays
+// black, the login screen too. The add-on is signed, so it can't be mended from here. It stays off there instead,
+// and its settings say why.
+export const LOOK_EDITS = [
+  ["client/game/OsrsClientApp.tsx", [[
+    "            console.log(`[renderer] using ${rendererType}`);\n",
+    "            console.log(`[renderer] using ${rendererType}`);\n            document.documentElement.dataset.renderer = rendererType;\n",
+  ]]],
+  ["client/runelite/client/plugins/PluginManager.ts", [[
+    "        try {\n            if (pluginClass.load && !this.loaded.has(pluginClass)) {\n",
+    "        try {\n            if (this.keyOf(pluginClass) === \"hdplugin\" && globalThis.document?.documentElement?.dataset?.renderer === \"webgl\") {\n                throw new Error(\"HD needs WebGPU, which this browser doesn't offer.\");\n            }\n            if (pluginClass.load && !this.loaded.has(pluginClass)) {\n",
+  ]]],
+];
+
 /** Our login and loading screens, and the world's name wherever the game page says it. */
 function addTitle(tsps, name) {
   for (const file of ["login.jpg", "loading.jpg", "logo.png", "text.woff2"]) copy(`title/art/${file}`, join(tsps, "client/public/title", file));
@@ -173,6 +187,7 @@ export function install(tsps) {
     if (!html.includes("</head>")) throw new Error("The game page has changed: no </head> to add the look to.");
     writeFileSync(page, html.replace("</head>", `  <script src="%PUBLIC_URL%/${script}"></script>\n  </head>`));
   }
+  for (const [file, edits] of LOOK_EDITS) edit(tsps, file, "keeping HD off without WebGPU", edits);
   done.push("look");
 
   addTitle(tsps, merged.name);
