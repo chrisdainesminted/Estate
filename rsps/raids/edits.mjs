@@ -10,6 +10,40 @@ export const RAID_EDITS = [
     "function hasMetStranger(player) {\n",
     "function hasMetStranger(player) {\n  return true;\n",
   ]]],
+  // The pyramid over the Tombs of Amascut stands open to all, not only after the quest Beneath Cursed Sands.
+  ["server/plugins/quests/beneathcursedsands/Common.BeneathCursedSands.js", [[
+    "sender.sendVarbit(VARBIT.TOA_ENTRANCE_OPEN, stage(player) >= STAGE.COMPLETE ? 1 : 0);",
+    "sender.sendVarbit(VARBIT.TOA_ENTRANCE_OPEN, 1);",
+  ]]],
+  // Going in counts as the look at it that the quest asks for.
+  ["server/plugins/quests/beneathcursedsands/Ruins.BeneathCursedSands.js", [[
+    "        if (stage(player) >= STAGE.COMPLETE) return;\n        blockedEntry(player); handled = true; break;\n",
+    "        if (stage(player) >= STAGE.NECROPOLIS && stage(player) <= STAGE.GUARD_SCENE) common.setFlag(player, \"INVESTIGATED_ENTRY\");\n        return;\n",
+  ]]],
+  // The spirit by the sarcophagus has forms with names, but its own is "null", and the chat box showed that.
+  ["server/plugins/minigames/toa/Rewards.TombsOfAmascut.js", [[
+    `new NpcDialogue(index, SPIRIT, text)`,
+    `new NpcDialogue(index, SPIRIT, text, "Spirit")`,
+  ]]],
+  // The Gauntlet needs no quest and no talk first. A familiar has to stay outside it, like a pet.
+  ["server/plugins/minigames/gauntlet/Lobby.Gauntlet.js", [[
+    `  const quest = { player, key: "song_of_the_elves", complete: null };
+  Shared.api().emitCustomEvent("quest:is-complete", quest);
+  if (quest.complete !== true) {
+    Shared.statement(player, "You need to complete Song of the Elves to enter the Gauntlet.");
+    return true;
+  }
+  if (player.getAttribute(ATTR_SPOKEN_TO_BRYN) !== true) {
+    Shared.npcSay(player, Shared.NPC.BRYN, BRYN.NOT_SPOKEN);
+    return true;
+  }
+`,
+    `  if (player.getAttribute("summoning2010:out")) {
+    Shared.statement(player, "Your familiar can't come into the Gauntlet. Send it away first.");
+    return true;
+  }
+`,
+  ]]],
   // The Olm's floor changes all the time, and each change had the game page build the room again, on top of the
   // builds still waiting. After the fight those came first, so the next place stayed black for minutes. Now the
   // changes made during a build wait for its end, and are built together.

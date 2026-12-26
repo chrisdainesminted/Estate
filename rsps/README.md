@@ -258,7 +258,8 @@ The places are listed in `teleports/server/Places.Teleports.js`.
 The three raids and the Gauntlet are in the base game; here they are played through and eased for
 a small server. For the Chambers of Xeric nobody has to set up a chat-channel first: walking in
 alone, or "Make party" at the board, does it (`raids/server/`). The Theatre of Blood's board works
-at once, without its stranger's introduction. `raids/edits.mjs` keeps the game
+at once, without its stranger's introduction. The pyramid over the Tombs of Amascut stands open without
+its quest, and the Gauntlet lets anyone in without theirs, but no familiars. `raids/edits.mjs` keeps the game
 page from building the Olm's room over and over, which left the screen black for minutes afterwards.
 
 ## Build order
@@ -273,8 +274,7 @@ Each step ends with something to play.
 4. **Home and teleports.** Done here.
 5. **Summoning.** Charms, pouches, scrolls and 78 familiars: done here.
 6. **Game modes, XP rates, login and loading screens.** Done here.
-7. **Raids.** Chambers of Xeric and Theatre of Blood done here; the Tombs of Amascut and the
-   Gauntlet are next.
+7. **Raids.** All three raids played through here (the Tombs in Entry mode); the Gauntlet is next.
 
 Summoning and Dungeoneering were never in Old School, so their monsters, items and
 rooms are not in its game files. The installer fetches RuneScape's own from 2010.
