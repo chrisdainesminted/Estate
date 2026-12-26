@@ -19,7 +19,7 @@ const SKILL_DOOR = { from: 5, chance: 1 / 3 };
 const GUARDIAN_DOOR = { from: 3, chance: 1 / 2 };
 const PUZZLE = { from: 6, share: 0.1 };
 /** Puzzles the frozen floors never had. */
-const NOT_FROZEN = ["poltergeist", "roots"];
+const NOT_FROZEN = ["poltergeist", "roots", "hoardstalker", "keystone"];
 
 /** A repeatable dice roller: the same seed always gives the same floor. */
 function dice(seed) {

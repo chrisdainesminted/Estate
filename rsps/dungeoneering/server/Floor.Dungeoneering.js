@@ -281,7 +281,7 @@ class Floor {
       return false;
     }
     if (door.kind === "guardian") Common.message(player, "The door won't open until every guardian of this room is dead.");
-    else if (door.kind === "puzzle") Common.message(player, room.lockedText ?? "The door is locked. There must be a way to open it in this room.");
+    else if (door.kind === "puzzle") room.challenge?.atDoor?.(player) || Common.message(player, room.lockedText ?? "The door is locked. There must be a way to open it in this room.");
     else if (door.kind === "key") return this.unlock(player, room, door);
     else if (door.kind === "skill") require("./SkillDoors.Dungeoneering").attempt(this, player, room, door, object);
     else if (door.to.boss && !this.opened.has(door.to) && this.fighting(player)) Common.message(player, "This door is too complex to open while you're in combat.");

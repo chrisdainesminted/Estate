@@ -47,6 +47,7 @@ function give(player, id, amount = 1) {
   const fits = stacks ? (inventory.getFreeSlots() || inventory.contains(item.getId()) ? amount : 0) : Math.min(amount, inventory.getFreeSlots());
   if (fits) inventory.addItem(Common.newItem(id, fits));
   if (fits < amount) floorOf(player)?.drop(id, amount - fits, player.getLocation());
+  return fits > 0;
 }
 function earn(player, skill, amount) {
   if (!amount) return;

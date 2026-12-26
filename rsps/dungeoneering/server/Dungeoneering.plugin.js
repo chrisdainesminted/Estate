@@ -22,6 +22,7 @@ const Windows = require("./Windows.Dungeoneering");
 const Castle = require("./Castle.Dungeoneering");
 const Shop = require("./Shop.Dungeoneering");
 const Binding = require("./Binding.Dungeoneering");
+const Puzzles = require("./Puzzles.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
 const EXITS = Things.table([51156, 50604, 51704, 54675, 56149]);
@@ -146,7 +147,7 @@ module.exports = {
     if (!fs.existsSync(store)) { console.warn("[dungeoneering] the game's files have no dungeons in them yet: run the installer again."); return; }
     Common.init(api);
     Things.useObjects(JSON.parse(fs.readFileSync(store, "utf8")).objects);
-    for (const part of [Record, Party, Supplies, Fighting, Bosses, Work, Consuming, Castle, Windows, Shop, Binding]) part.attach(api);
+    for (const part of [Record, Party, Supplies, Fighting, Bosses, Work, Consuming, Castle, Windows, Shop, Binding, Puzzles]) part.attach(api);
     api.onServerStartup(() => { Fighting.prepare(); Bosses.prepare(); Equip.prepare(); });
 
     api.onObjectInteraction(clickObject);

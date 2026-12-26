@@ -38,6 +38,35 @@ class Challenge {
     const size = Common.core.CacheDefinitions.getNpc(Things.npc(id))?.size ?? 1;
     return this.floor.spawn(this.room, id, this.tile(x, y, size), { calm: true, ...options });
   }
+  /** Something to fight. `fell` runs when it dies; without `loot` it leaves nothing behind. */
+  fighter(id, x, y, { fell = null, loot = true, calm = false } = {}) {
+    const npc = this.spawn(id, x, y, { calm });
+    if (npc) npc.dungeonDies = (killer) => { if (loot) require("./Supplies.Dungeoneering").loot(this.floor, npc, killer); if (!this.floor.ended) fell?.(npc, killer); };
+    return npc;
+  }
+  /** A free place for something, in the room's own tiles. */
+  anywhere(size = 1, options = {}) { return this.spot(this.floor.randomTile(this.room, size, options), size); }
+  /** Turns a creature into another kind where it stands. */
+  become(npc, id, options = {}) {
+    const [x, y] = this.spot(npc.getLocation(), npc.getSize?.() ?? 1);
+    this.floor.dismiss(npc);
+    return this.spawn(id, x, y, { still: true, ...options });
+  }
+  /** Every tile somebody can walk to from one, by steps that are really possible. */
+  reach(from, blocked = () => false) {
+    const { RegionManager } = Common.core, open = [from], seen = new Set([from.join()]);
+    while (open.length) {
+      const [x, y] = open.pop();
+      for (const [dx, dy] of STEP) {
+        const next = [x + dx, y + dy], key = next.join();
+        if (seen.has(key) || next.some((one) => one < 1 || one > 14) || blocked(...next)) continue;
+        if (!RegionManager.canMovestart(this.tile(x, y), this.tile(...next), 1, 1, this.floor.area)) continue;
+        seen.add(key);
+        open.push(next);
+      }
+    }
+    return seen;
+  }
   inside(player) { return this.floor.roomOf(player) === this.room; }
 
   // ---- people ----
@@ -82,6 +111,8 @@ class Challenge {
     player.getDialogueManager().startDialogues(new DialogueChainBuilder().add(new NpcDialogue(0, Things.npc(npc), text), new EndDialogue(1)));
   }
 
+  /** Whether something can be pushed onto a tile, as far as walls and scenery go. */
+  clear(tile) { return this.floor.free(tile); }
   /** Moves something heavy a step, pushed or pulled by a player. `allowed(x, y)` says where it may stand. */
   shove(player, npc, pull, allowed) {
     if (busy.has(player) || npc.dungeonMoving) return;
@@ -91,7 +122,7 @@ class Challenge {
     const to = at.transform(dx, dy), walksTo = from.transform(dx, dy);
     const [x, y] = this.spot(to);
     if (!allowed(x, y)) return Common.message(player, "It won't go any further that way.");
-    const taken = (tile, but) => !this.floor.free(tile) || this.floor.npcsIn(this.room).some((other) => other !== but && other.getLocation().equals(tile));
+    const taken = (tile, but) => !this.clear(tile) || this.floor.npcsIn(this.room).some((other) => other !== but && other.getLocation().equals(tile));
     if (taken(pull ? walksTo : to, npc)) return Common.message(player, "Something is in the way.");
     if (this.players.some((other) => other !== player && other.getLocation().equals(pull ? walksTo : to))) return Common.message(player, "Somebody is in the way.");
     npc.dungeonMoving = true;
