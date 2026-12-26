@@ -431,7 +431,7 @@ function prepare() {
   }
 }
 function attach(api) {
-  panel = new Panel(WINDOW, "Familiar", build);
+  panel = new Panel(WINDOW, "Familiar", build, "black");
   panel.register(api);
 }
 const leave = (player) => familiarOf(player)?.dismiss({ quietly: true });

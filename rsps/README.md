@@ -269,8 +269,9 @@ on its list; dungeons and the old cities have a list there too. Wilderness place
 `::teleports` opens the window from any spellbook and `::home` goes home.
 The places are listed in `teleports/server/Places.Teleports.js`, and the monster shown for each in
 `Beasts.Teleports.js`. `Crevices.Teleports.js` opens the rooms of the Lizardman Caves.
-All our windows share one dark steel look: `dungeoneering/server/Panels.Dungeoneering.js` puts it together from
-the pictures that `windows/art.mjs` draws.
+`dungeoneering/server/Panels.Dungeoneering.js` puts all our windows together from the pictures that
+`windows/art.mjs` draws. A window is dark steel, black (the dungeon ones) or red and gold (Dungeon Complete
+and the choice of a weapon): its `LOOKS`.
 
 ## Raids
 

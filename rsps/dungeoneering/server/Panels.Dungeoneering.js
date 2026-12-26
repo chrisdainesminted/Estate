@@ -6,26 +6,33 @@ const Common = require("./Common.Dungeoneering");
 const group = () => require(path.join(__dirname, "../../interface/widgetGroup"));
 /** The window, and the place inside its frame that everything stands on. */
 const HOST = (161 << 16) | 16, FRAME = { width: 508, height: 330 }, WIDTH = 494, HEIGHT = 316, INSET = { x: 7, y: 8 };
-/** Dark steel: words, quiet words, headings, warnings; then what lies under them, from deep to hot. */
-const PALE = 0xdfe6ec, DIM = 0x97a3ad, GOLD = 0xff8a5c, RED = 0xff6b5a, WARNING = 0xff2a1f, WELL = 0x0a0c0f, DARK = 0x1f262c, EDGE = 0x39434c, BUTTON = 0x46525d, LIT = 0xa83c22, EMBER = 0xe2492e;
+/** The colours of dark steel: words, quiet words, headings, warnings; then what lies under them, from deep to hot. */
+const PALE = 0xdfe6ec, DIM = 0x97a3ad, GOLD = 0xff8a5c, RED = 0xff6b5a, WARNING = 0xff2a1f, WELL = 0x0a0c0f, DARK = 0x1f262c, EDGE = 0x39434c, BUTTON = 0x46525d, LIT = 0xa83c22, EMBER = 0xe2492e, CHOSEN = 0x7a2a1a;
 /** The same for words with colours inside them. */
 const INK = { pale: "dfe6ec", dim: "97a3ad", faint: "5d6872", gold: "ff8a5c", red: "ff6b5a", green: "9fdc6a" };
 /** The drawings of `windows/art.mjs`: numbers for `data/sprites`. */
-const ART = { window: 30130, tab: 30131, chosenTab: 30132, card: 30133, close: 30134, shade: 30135, corners: [30136, 30137, 30138, 30139] };
+const ART = { tab: 30131, chosenTab: 30132, card: 30133, close: 30134, shade: 30135 };
+/** What a window can be made of: its background, its cut corners, its thin edges, and other colours for the steel ones. */
+const LOOKS = {
+  steel: { window: 30130, corners: [30136, 30137, 30138, 30139], rim: 0xffffff, colours: {} },
+  black: { window: 30150, corners: [30152, 30153, 30154, 30155], rim: 0xffffff, colours: { [WELL]: 0x000000, [DARK]: 0x161616, [EDGE]: 0x3a3a3a, [BUTTON]: 0x3d3d3d } },
+  royal: { window: 30151, corners: [30156, 30157, 30158, 30159], rim: 0xe8b85a, colours: { [PALE]: 0xfbeedd, [DIM]: 0xd0aa96, [GOLD]: 0xffd36b, [WELL]: 0x140405, [DARK]: 0x2a090c, [EDGE]: 0x6b3a1a, [BUTTON]: 0x701c22, [LIT]: 0xb5821f, [EMBER]: 0xd9a441, [CHOSEN]: 0x6b3a1a } },
+};
 /** Every window's name is a drawing too. */
 const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Choose your weapon": 30149 };
 const CORNER = 5;
 
 /**
  * One window. `build(panel)` puts things on it and gives back what it wants to find again.
- * Buttons say themselves what they do: `press(player, event)`.
+ * Buttons say themselves what they do: `press(player, event)`. `look` is one of `LOOKS`; colours are always
+ * asked for as the steel ones, and each look has its own in their place.
  */
 class Panel {
-  constructor(id, title, build) {
+  constructor(id, title, build, look = "steel") {
     const { createWidgetGroup } = group();
-    Object.assign(this, { id, title, presses: new Map(), scroll: [], next: 1, ...createWidgetGroup(id) });
+    Object.assign(this, { id, title, look: LOOKS[look], presses: new Map(), scroll: [], next: 1, ...createWidgetGroup(id) });
     this.root = this.add(0, -1, { rawWidth: FRAME.width, rawHeight: FRAME.height, ...FRAME, xPositionMode: 1, yPositionMode: 1 });
-    this.picture([0, 0, FRAME.width, FRAME.height], ART.window, this.root);
+    this.picture([0, 0, FRAME.width, FRAME.height], this.look.window, this.root);
     this.picture([(FRAME.width - 300) / 2, 8, 300, 24], TITLES[title], this.root);
     const shut = [FRAME.width - 34, 10, 20, 20];
     this.presses.set(this.box(shut, { color: EDGE, mouseOverColor: LIT, opacity: 90, actions: ["Close"], flags: 2 }, this.root), (player) => this.close(player));
@@ -33,7 +40,14 @@ class Panel {
     this.body = this.put(0, [INSET.x, INSET.y, WIDTH, HEIGHT], {}, this.root);
     this.parts = build(this);
   }
+  /** This look's own colour in place of a steel one. */
+  tint(colour) { return this.look.colours[colour] ?? colour; }
+  /** The same for the colours inside words. */
+  dye(words) { return String(words).replace(/<col=([0-9a-f]{6})>/g, (_, hex) => `<col=${this.tint(parseInt(hex, 16)).toString(16).padStart(6, "0")}>`); }
   put(type, [x, y, width, height], more = {}, parent = this.body) {
+    more = { ...more };
+    for (const key of ["color", "mouseOverColor", "textColor"]) if (key in more) more[key] = this.tint(more[key]);
+    if (more.text) more.text = this.dye(more.text);
     return this.add(this.next++, parent, { type, rawX: x, rawY: y, rawWidth: width, rawHeight: height, width, height, ...more });
   }
   box(at, more, parent) { return this.put(3, at, { filled: true, color: DARK, mouseOverColor: more?.color ?? DARK, opacity: 0, ...more }, parent); }
@@ -42,13 +56,13 @@ class Panel {
   /** `counts`: whether piles say how many. */
   icon(at, parent, counts = false) { return this.put(5, at, { itemQuantityMode: counts ? 2 : 0 }, parent); }
   /** A thin light line around something. */
-  rim(at, parent, more) { return this.put(3, at, { filled: false, color: 0xffffff, mouseOverColor: 0xffffff, opacity: 185, ...more }, parent); }
-  /** A sheet of steel: shaded, with a light rim, and its corners cut unless it is a row of a list. Answers the box, which takes the clicks. */
+  rim(at, parent, more) { return this.put(3, at, { filled: false, color: this.look.rim, mouseOverColor: this.look.rim, opacity: 185, ...more }, parent); }
+  /** A sheet of what the window is made of: shaded, with a light rim, and its corners cut unless it is a row of a list. Answers the box, which takes the clicks. */
   plate(at, more, parent, { cut = true } = {}) {
     const [x, y, width, height] = at, id = this.box(at, more, parent);
     this.picture(at, ART.shade, parent);
     this.rim(at, parent);
-    if (cut) [[x, y], [x + width - CORNER, y], [x, y + height - CORNER], [x + width - CORNER, y + height - CORNER]].forEach(([left, top], i) => this.picture([left, top, CORNER, CORNER], ART.corners[i], parent));
+    if (cut) [[x, y], [x + width - CORNER, y], [x, y + height - CORNER], [x + width - CORNER, y + height - CORNER]].forEach(([left, top], i) => this.picture([left, top, CORNER, CORNER], this.look.corners[i], parent));
     return id;
   }
   /** A sunken place with a red line along its top. */
@@ -65,7 +79,7 @@ class Panel {
   /** What a chosen thing looks like, laid over it: hidden until it is. Answers its parts, for `show`. */
   chosen(at, parent, hidden = true) {
     const more = { isHidden: hidden, hidden };
-    return [this.box(at, { color: 0x7a2a1a, ...more }, parent), this.picture(at, ART.shade, parent, more), this.rim(at, parent, { color: GOLD, mouseOverColor: GOLD, opacity: 0, ...more })];
+    return [this.box(at, { color: CHOSEN, ...more }, parent), this.picture(at, ART.shade, parent, more), this.rim(at, parent, { color: GOLD, mouseOverColor: GOLD, opacity: 0, ...more })];
   }
   /** A body of a monster, moving, as large as fits. */
   beast(at, npc, animation, parent) {
@@ -88,10 +102,10 @@ class Panel {
     player.getPacketSender().sendSubInterface(HOST, this.id, 0, {});
   }
   close(player) { if (this.isOpen(player)) player.getPacketSender().sendInterfaceRemoval(); }
-  say(player, id, words) { player.getPacketSender().sendString(String(words), id); return this; }
+  say(player, id, words) { player.getPacketSender().sendString(this.dye(words), id); return this; }
   /** `ids`: one part, or several. */
   show(player, ids, shown) { for (const id of [ids].flat()) player.getPacketSender().sendInterfaceDisplayState(id, !shown); return this; }
 }
 
 const thousands = (n) => Math.round(n).toLocaleString("en-US");
-module.exports = { Panel, thousands, ART, TITLES, INK, PALE, DIM, GOLD, RED, WARNING, WELL, DARK, EDGE, BUTTON, LIT, WIDTH, HEIGHT };
+module.exports = { Panel, thousands, ART, LOOKS, TITLES, INK, PALE, DIM, GOLD, RED, WARNING, WELL, DARK, EDGE, BUTTON, LIT, WIDTH, HEIGHT };

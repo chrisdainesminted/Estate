@@ -80,7 +80,7 @@ function makePicker({ pick, rateOf }) {
       return { icon, name };
     });
     return { note, cards };
-  });
+  }, "royal");
   function open(player) {
     panel.open(player);
     const rate = rateOf(player), { note, cards } = panel.parts;

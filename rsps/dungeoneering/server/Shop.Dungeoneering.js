@@ -122,7 +122,7 @@ function buried(event) {
 }
 
 function attach(api) {
-  panel = new Panel(SHOP, "Dungeoneering Rewards", build);
+  panel = new Panel(SHOP, "Dungeoneering Rewards", build, "black");
   panel.register(api);
   api.onItemOnItem((event) => { if (!event.handled && putSight(event)) event.handled = true; });
   api.onItemAction(takeSightOff);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { ourSpells, readSettings, writeSettings } from "../teleports/spells.mjs";
 
@@ -105,4 +105,11 @@ test("the tips at login tell of this world and not of boats", () => {
   home.tell(tips);
   assert.deepEqual(tips, first);
   assert.ok(tips.length > 5 && tips.every((tip) => tip.startsWith("Did you know? ") && tip.endsWith("</col>") && !/boat/i.test(tip)));
+});
+
+test("every look of a window has its pictures", () => {
+  const { LOOKS, ART, TITLES } = require("../dungeoneering/server/Panels.Dungeoneering.js");
+  const drawn = new Set(readdirSync(new URL("../windows/sprites/", import.meta.url)).map((file) => Number.parseInt(file, 10)));
+  const needed = [...Object.values(LOOKS).flatMap(({ window, corners }) => [window, ...corners]), ...Object.values(ART), ...Object.values(TITLES)];
+  assert.deepEqual(needed.filter((number) => !drawn.has(number)), []);
 });

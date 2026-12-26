@@ -1,4 +1,4 @@
-// Draws the pictures of our dark steel windows into `sprites/`. Only needed to change how they look:
+// Draws the pictures of our windows into `sprites/`. Only needed to change how they look:
 //
 //   node rsps/windows/art.mjs <Cinzel.ttf>
 //
@@ -62,14 +62,32 @@ const cross = `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="20" he
 const shade = `<div class="art" style="width:8px;height:64px;background:linear-gradient(#ffffff24,#ffffff08 35%,#00000014 60%,#00000070)"></div>`;
 /** Cuts a corner off a sheet: the window's own dark, and the light edge along the cut. */
 const CORNERS = [["top-left", 0], ["top-right", 90], ["bottom-left", 270], ["bottom-right", 180]];
-const corner = (turn) => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="5" height="5" shape-rendering="crispEdges"><g transform="rotate(${turn} 2.5 2.5)"><path d="M0 0H4V1H3V2H2V3H1V4H0Z" fill="#14181c"/><path d="M4 0H5V1H4V2H3V3H2V4H1V5H0V4H1V3H2V2H3V1H4Z" fill="#717a82"/></g></svg>`;
-const title = (words) => `<div class="art" style="width:300px;height:24px;text-align:center;font:16px/24px Cinzel;color:#dfe6ec;text-shadow:0 1px 2px #000,0 0 8px #e2492e88">${words}</div>`;
+const corner = (turn, under = "#14181c", edge = "#717a82") => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="5" height="5" shape-rendering="crispEdges"><g transform="rotate(${turn} 2.5 2.5)"><path d="M0 0H4V1H3V2H2V3H1V4H0Z" fill="${under}"/><path d="M4 0H5V1H4V2H3V3H2V4H1V5H0V4H1V3H2V2H3V1H4Z" fill="${edge}"/></g></svg>`;
+/** Windows named here are red and gold; the rest have light words with a warm glow. */
+const GOLDEN = new Set(["Dungeon Complete", "Choose your weapon"]);
+const title = (words) => `<div class="art" style="width:300px;height:24px;text-align:center;font:16px/24px Cinzel;color:${GOLDEN.has(words) ? "#ffe6a0" : "#dfe6ec"};text-shadow:0 1px 2px #000,0 0 8px ${GOLDEN.has(words) ? "#c8701e" : "#e2492e88"}">${words}</div>`;
+
+/** Just black, with a thin edge. */
+const black = `<div class="art" style="width:${WIDTH}px;height:${HEIGHT}px;background:#000"><div class="in" style="inset:1px;border:1px solid #6a6a6a"></div><div class="in" style="inset:4px;border:1px solid #242424"></div></div>`;
+
+/** Red cloth with a woven pattern, in a gold frame with a gem in each corner. */
+const PER_ROW = 44, PER_COLUMN = 60;
+const royal = `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
+  <linearGradient id="gold" x2="1" y2="1">${[[0, "#fff0b8"], [18, "#d9a441"], [40, "#8a5a17"], [55, "#f3cf74"], [78, "#9c6a1e"], [100, "#ffe9a6"]].map(([at, colour]) => `<stop offset="${at}%" stop-color="${colour}"/>`).join("")}</linearGradient>
+  <radialGradient id="light" r=".75"><stop offset="0" stop-color="#5e1218"/><stop offset=".6" stop-color="#3a0a0e"/><stop offset="1" stop-color="#170405"/></radialGradient>
+  <radialGradient id="warm" cx=".5" cy="0" r=".6"><stop offset="0" stop-color="#ffaa46" stop-opacity=".2"/><stop offset="1" stop-color="#ffaa46" stop-opacity="0"/></radialGradient>
+  <pattern id="weave" width="${PER_ROW}" height="${PER_COLUMN}" patternUnits="userSpaceOnUse"><g fill="none" stroke="#ff6a5a" stroke-opacity=".13" stroke-width="1.500">${[[22, 15], [0, 45], [44, 45]].map(([x, y]) => [17, 8].map((r) => `<path d="M${x} ${y - r * 0.7}L${x + r} ${y}L${x} ${y + r * 0.7}L${x - r} ${y}Z"/>`).join("")).join("")}</g></pattern>
+  <rect width="100%" height="100%" fill="url(#light)"/><rect width="100%" height="100%" fill="url(#weave)"/><rect width="100%" height="100%" fill="url(#warm)"/>
+  <g fill="none"><rect x=".5" y=".5" width="${WIDTH - 1}" height="${HEIGHT - 1}" stroke="#120503"/><rect x="3" y="3" width="${WIDTH - 6}" height="${HEIGHT - 6}" stroke="url(#gold)" stroke-width="4"/><rect x="6" y="6" width="${WIDTH - 12}" height="${HEIGHT - 12}" stroke="#1c0705" stroke-width="2"/><rect x="9.500" y="9.500" width="${WIDTH - 19}" height="${HEIGHT - 19}" stroke="url(#gold)"/></g>
+  ${[[0, 0, 1, 1], [WIDTH, 0, -1, 1], [0, HEIGHT, 1, -1], [WIDTH, HEIGHT, -1, -1]].map(([x, y, a, b]) => `<g transform="translate(${x} ${y}) scale(${a} ${b})"><path d="M1 1H34Q20 8 17 17Q8 20 1 34Z" fill="#120503"/><path d="M2 2H29Q17 7 15 15Q7 17 2 29Z" fill="#d9a441"/><path d="M3 3H22Q13 7 12 12Q7 13 3 22Z" fill="#f3cf74"/><circle cx="9.500" cy="9.500" r="4" fill="#7d0f16" stroke="#120503"/><circle cx="8.300" cy="8.300" r="1.200" fill="#ff9d9d"/></g>`).join("")}</svg>`;
 
 const PICTURES = {
   "30101-teleport-bosses": emblem("bosses", 24), "30102-teleport-skilling": emblem("skilling", 24), "30103-teleport-training": emblem("training", 24), "30104-teleport-wilderness": emblem("wilderness", 24),
   "30121-tab-bosses": emblem("bosses", 28), "30122-tab-skilling": emblem("skilling", 28), "30123-tab-training": emblem("training", 28), "30124-tab-wilderness": emblem("wilderness", 28), "30125-tab-cities": emblem("cities", 28), "30126-tab-dungeons": emblem("dungeons", 28),
   "30130-window": backdrop, "30131-tab": glass(96, 42, { foot: false }), "30132-tab-chosen": chosenTab, "30133-card": glass(112, 114, { label: 32 }), "30134-close": cross,
   "30135-shade": shade, ...Object.fromEntries(CORNERS.map(([name, turn], i) => [`${30136 + i}-corner-${name}`, corner(turn)])),
+  "30150-window-black": black, "30151-window-royal": royal,
+  ...Object.fromEntries(CORNERS.flatMap(([name, turn], i) => [[`${30152 + i}-black-corner-${name}`, corner(turn, "#000", "#4b4b4b")], [`${30156 + i}-royal-corner-${name}`, corner(turn, "#350a0d", "#8a6034")]])),
   ...Object.fromEntries(Object.entries(TITLES).map(([words, number]) => [`${number}-title-${words.toLowerCase().replaceAll(" ", "-")}`, title(words)])),
 };
 
