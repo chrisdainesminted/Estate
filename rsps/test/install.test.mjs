@@ -43,6 +43,8 @@ const CODE = {
     return this;
 `,
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
+  "client/config/clientEnv.ts": `        name: read(process.env.REACT_APP_DEFAULT_SERVER_NAME) ?? "Local Development",\n`,
+  "client/game/login/renderer/constants.ts": `export const FALLBACK_SERVERS: ServerListEntry[] = [\n    {\n        name: "Local Development",\n    },\n];\n`,
   ...Object.fromEntries([...EFFECT_EDITS, ...TITLE_EDITS, ...TOOL_EDITS, ...RAID_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
 };
 const NAME = JSON.parse(readFileSync(new URL("../world/world.local.json", import.meta.url), "utf8")).name;
@@ -99,6 +101,8 @@ test("the login and loading screens carry the world's name, in one place to chan
   assert.match(read(dir, "client/public/index.html"), new RegExp(`<title>${NAME}</title>[^]*/loading\\.js"`));
   assert.ok(read(dir, "client/public/loading.js").includes(`const NAME = ${JSON.stringify(NAME)};`));
   assert.deepEqual(JSON.parse(read(dir, "client/public/servers.json")).map(({ name }) => name), [NAME, "Far"]);
+  assert.ok(read(dir, "client/config/clientEnv.ts").includes(`?? ${JSON.stringify(NAME)},`));
+  assert.ok(read(dir, "client/game/login/renderer/constants.ts").includes(`name: ${JSON.stringify(NAME)},`));
   for (const [file, edits] of TITLE_EDITS) for (const [, to] of edits) assert.ok(read(dir, file).includes(to), file);
 });
 

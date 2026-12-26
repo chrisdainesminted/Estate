@@ -139,6 +139,15 @@ function addTitle(tsps, name) {
     for (const server of servers) if (/^(localhost|127\.0\.0\.1):/.test(server.address)) server.name = name;
     writeFileSync(list, JSON.stringify(servers, null, 4) + "\n");
   }
+  // And what the login screen calls this computer's own world until that list is read.
+  for (const [file, before] of [["client/config/clientEnv.ts", "read(process.env.REACT_APP_DEFAULT_SERVER_NAME) ?? "], ["client/game/login/renderer/constants.ts", "        name: "]]) {
+    const at = join(tsps, file);
+    const code = readFileSync(at, "utf8");
+    const start = code.indexOf(before + '"');
+    if (start < 0) throw new Error(`${file} has changed: our world's name does not fit in it.`);
+    const from = start + before.length;
+    writeFileSync(at, code.slice(0, from) + JSON.stringify(name) + code.slice(code.indexOf('"', from + 1) + 1));
+  }
 }
 
 export function install(tsps) {
