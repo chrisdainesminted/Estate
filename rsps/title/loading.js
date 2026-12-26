@@ -3,7 +3,7 @@
 // far the game says it is; it changes nothing in the game.
 (function () {
   "use strict";
-  const NAME = "Duskmoor";
+  const NAME = "DominionPS";
   const TIPS = [
     "The letters in your magic book take you to bosses, skilling, training and the Wilderness.",
     "Adventurer Jon, by the bank at home, can change your game mode or XP rate to something easier.",

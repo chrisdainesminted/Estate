@@ -7,6 +7,7 @@ import test from "node:test";
 import { install, TITLE_EDITS } from "../install.mjs";
 import look from "../look/look.js";
 import loading from "../title/loading.js";
+import { createRequire } from "node:module";
 import skills from "../skills/Skills2010.plugin.js";
 
 const PLUGINS = "client/runelite/client/plugins/index.ts";
@@ -94,6 +95,17 @@ test("the login and loading screens carry the world's name, in one place to chan
   assert.ok(read(dir, "client/public/loading.js").includes(`const NAME = ${JSON.stringify(NAME)};`));
   assert.deepEqual(JSON.parse(read(dir, "client/public/servers.json")).map(({ name }) => name), [NAME, "Far"]);
   for (const [file, edits] of TITLE_EDITS) for (const [, to] of edits) assert.ok(read(dir, file).includes(to), file);
+});
+
+test("the welcome page tells players how they play and who is on", (t) => {
+  const dir = fakeTsps(t);
+  install(dir);
+  const { words } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/title/Title.plugin.js"));
+  assert.match(words("easy", "hardcore", 1).left, /Hardcore Ironman<.*Easy XP \(50 x\)/);
+  assert.match(words("easy", "none", 1).right, />1<\/col> player</);
+  assert.match(words(null, "none", 2).left, /^Choose/);
+  assert.match(words(null, "none", 2).right, />2<\/col> players</);
+  assert.ok(readFileSync(join(dir, "server/data/sprites/30106-welcome.png")).length > 1000);
 });
 
 test("the loading bar follows what the game says it is doing", () => {

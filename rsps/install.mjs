@@ -168,12 +168,12 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["title", "title/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
   mkdirSync(join(tsps, "server/data/sprites"), { recursive: true });
-  cpSync(join(here, "teleports/letters"), join(tsps, "server/data/sprites"), { recursive: true });
+  for (const pictures of ["teleports/letters", "title/sprites"]) cpSync(join(here, pictures), join(tsps, "server/data/sprites"), { recursive: true });
   done.push("home, its teleports, Summoning and the game modes");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices

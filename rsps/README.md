@@ -116,13 +116,15 @@ the world to snow every winter.
 
 ## The name, the login screen and the loading screen
 
-The world's name is `"name"` in `world/world.local.json`. After changing it, run the
-installer again: it goes on the page, the login and loading screens and the list of worlds.
-Only the logo is a picture, so it has to be drawn again:
+The server is called DominionPS, and its logo says Dominion. The name is `"name"` in
+`world/world.local.json`. After changing it, run the installer again: it goes on the page,
+the login, loading and welcome screens and the list of worlds. The logo is a picture, so it
+has to be drawn again:
 
 ```
-pip install bpy
-python rsps/title/logo.py <name> <CinzelDecorative-Black.ttf> rsps/title/art/logo.png 960 64
+pip install bpy pillow
+python rsps/title/logo.py Dominion <CinzelDecorative-Black.ttf> rsps/title/art/logo.png 960 48
+python rsps/title/banner.py
 ```
 
 Everything in `title/` is our own work, apart from the two open fonts from Google Fonts:
@@ -133,6 +135,8 @@ Cinzel for the loading text (`art/text.woff2`) and Cinzel Decorative for the log
 - `title/Title2010.ts` draws the login screen: picture, logo, box, buttons, and blue flames.
 - `title/loading.js` is the loading screen. It covers the page from the moment it opens
   until the login screen is ready, and again while the world loads after logging in.
+- `title/server/` dresses the welcome page after login: our picture (cut by `banner.py`),
+  how the player plays, and how many are online.
 
 ## Game modes
 
