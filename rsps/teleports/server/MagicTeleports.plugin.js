@@ -1,6 +1,7 @@
 /** Four teleports of the magic book are ours: B for bosses, S for skilling, T for training, W for the Wilderness. */
 const path = require("path");
-const { LISTS } = require("./Places.Teleports");
+const { LISTS, CHANGES } = require("./Places.Teleports");
+const { beastOf } = require("./Beasts.Teleports");
 const Window = require("./Window.Teleports");
 
 const KNOWN = "../../interface/data/teleports.json";
@@ -18,12 +19,15 @@ function workOut(place, known) {
   if (typeof place === "string") {
     if (place.startsWith("# ")) return place.slice(2);
     if (!known.has(place)) { console.warn(`[teleports] the server has no place called ${place}`); return null; }
-    place = known.get(place);
+    place = { ...known.get(place), ...CHANGES[place] };
   }
   const wild = place.event ? 0 : wildernessAt(place.tile);
   const item = typeof place.icon === "number" ? place.icon : core.CacheDefinitions.getObjId(place.icon) ?? -1;
   const group = place.group && !/^(Bosses|Minigames)$/i.test(place.group) ? place.group : "";
-  return { ...place, item, wild, note: wild ? `Wilderness, level ${wild}` : place.note ?? group };
+  const { npc, itself } = beastOf(place) ?? {}, beast = npc === undefined ? null : core.CacheDefinitions.getNpc(npc);
+  if (npc !== undefined && !beast) console.warn(`[teleports] the game has no monster ${npc} for ${place.name}`);
+  const note = wild ? `Wilderness, level ${wild}` : place.note || (itself && beast?.combatLevel > 0 ? `Level ${beast.combatLevel}` : group);
+  return { ...place, item, wild, note, ...(beast && { npc, animation: beast.idleSeqId ?? -1 }) };
 }
 
 /** Somebody clicked a place. */

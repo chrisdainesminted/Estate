@@ -263,11 +263,12 @@ by code: `home/server/Islands.Home.js` says where everything stands, `home/land.
 `home/server/Home.plugin.js` brings the people. `home/Home2010Plugin.ts` lets players see all the islands
 while they are there; elsewhere their own draw distance counts.
 
-In the standard spellbook four city teleports are now letters, free and from level 1:
-**B** bosses, **S** skilling, **T** training, **W** Wilderness. Each opens the teleport window
+In the standard spellbook four city teleports are now symbols, free and from level 1:
+a skull for bosses, a pickaxe for skilling, swords for training, a flame for the Wilderness. Each opens the teleport window
 on its list; the old cities have a list there too. Wilderness places ask first.
 `::teleports` opens the window from any spellbook and `::home` goes home.
-The places are listed in `teleports/server/Places.Teleports.js`.
+The places are listed in `teleports/server/Places.Teleports.js`, and the monster shown for each in
+`Beasts.Teleports.js`. The window's dark steel look is drawn by `windows/art.mjs`.
 
 ## Raids
 

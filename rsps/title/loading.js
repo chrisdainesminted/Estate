@@ -5,7 +5,7 @@
   "use strict";
   const NAME = "DominionPS";
   const TIPS = [
-    "The letters in your magic book take you to bosses, skilling, training and the Wilderness.",
+    "The symbols in your magic book take you to bosses, skilling, training and the Wilderness.",
     "Adventurer Jon, by the fountain at home, can change your game mode or XP rate to something easier.",
     "Monsters all over the world drop charms. Turn them into familiars at an obelisk.",
     "The Dungeoneering tutor at home takes you to Daemonheim, where every floor is different.",

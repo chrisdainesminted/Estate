@@ -22,7 +22,7 @@ const STARTER = [[COINS, 50000], ["Iron scimitar"], ["Iron full helm"], ["Iron p
 const HOME_SPELL = "Home Teleport";
 /** Ours for the "Did you know?" line at login. */
 const TIPS = [
-  "The letters in your magic book take you to bosses, skilling, training and the Wilderness.",
+  "The symbols in your magic book take you to bosses, skilling, training and the Wilderness.",
   "Adventurer Jon, by the fountain at home, can change your game mode or XP rate to something easier.",
   "With 99 in every skill, King Roald, in the temple at home, lets you start over and earn something nobody can buy.",
   "Monsters all over the world drop charms, which turn into familiars at a Summoning obelisk.",
@@ -132,7 +132,7 @@ function welcome({ player, isNewAccount }) {
     const stacks = core.CacheDefinitions.getItem(id)?.stackability === 1;
     for (let i = 0; id !== undefined && i < (stacks ? 1 : amount); i++) player.getInventory().add(new core.Item(id, stacks ? amount : 1));
   }
-  player.sendMessage("The letters in your magic book take you around: <col=a00000>B</col>osses, <col=006000>S</col>killing, <col=0000a0>T</col>raining and <col=600080>W</col>ilderness.");
+  player.sendMessage("The symbols in your magic book take you around: <col=a00000>bosses</col>, <col=006000>skilling</col>, <col=0000a0>training</col> and the <col=600080>Wilderness</col>.");
 }
 
 function goHome(player) {

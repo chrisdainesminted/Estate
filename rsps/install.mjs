@@ -223,7 +223,7 @@ export function install(tsps) {
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
   mkdirSync(join(tsps, "server/data/sprites"), { recursive: true });
-  for (const pictures of ["teleports/letters", "title/sprites"]) cpSync(join(here, pictures), join(tsps, "server/data/sprites"), { recursive: true });
+  for (const pictures of ["windows/sprites", "title/sprites"]) cpSync(join(here, pictures), join(tsps, "server/data/sprites"), { recursive: true });
   const data = join(tsps, "server/data");
   for (const [file, bytes] of [
     ...Object.values(STAFF_MODELS).map((file) => [`models/${file}`, MODELS[basename(file, ".dat")]]),

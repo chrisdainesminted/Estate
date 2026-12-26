@@ -5,17 +5,22 @@ import { createRequire } from "node:module";
 import { ourSpells, readSettings, writeSettings } from "../teleports/spells.mjs";
 
 const require = createRequire(import.meta.url);
-const { LISTS } = require("../teleports/server/Places.Teleports.js");
-const { arrange, PICTURE } = require("../teleports/server/Window.Teleports.js");
+const { LISTS, CHANGES } = require("../teleports/server/Places.Teleports.js");
+const { arrange, noteOf, ONE_LINE, PICTURE, TAB_PICTURE } = require("../teleports/server/Window.Teleports.js");
+const { BEASTS, STAND_INS, beastOf } = require("../teleports/server/Beasts.Teleports.js");
 const { SHOPS } = require("../home/server/Shops.Home.js");
 const home = require("../home/server/Home.plugin.js");
 
 /** An item as the game keeps it: its model, then its settings. The model's number holds a 249 to trip over. */
 const spell = (name, more = []) => writeSettings(Buffer.from([44, 0, 249, 63, 110]), 5, new Map([[601, name], [602, "words"], [604, 25], [599, 1752], [600, 1832], [365, 563], [366, 1], ...more]));
 
-test("the magic book has a letter for bosses, skilling, training and the Wilderness", () => {
+test("the magic book has a symbol for bosses, skilling, training and the Wilderness", () => {
   assert.deepEqual(LISTS.filter((list) => list.spell).map((list) => list.letter), ["B", "S", "T", "W"]);
-  for (const { letter } of LISTS) assert.ok(existsSync(new URL(`../teleports/letters/${PICTURE[letter]}-teleport-${letter.toLowerCase()}.png`, import.meta.url)));
+  const drawn = (number, kind, name) => assert.ok(existsSync(new URL(`../windows/sprites/${number}-${kind}-${name.toLowerCase()}.png`, import.meta.url)), name);
+  for (const { letter, name, spell } of LISTS) {
+    drawn(TAB_PICTURE[letter], "tab", name);
+    if (spell) drawn(PICTURE[letter], "teleport", name);
+  }
 });
 
 test("four city teleports become ours and cost nothing, and every book goes home the same way", () => {
@@ -39,11 +44,22 @@ test("places are listed once each and have somewhere to go", () => {
   }
 });
 
-test("places stand two in a row under their heading", () => {
-  const { parts, height } = arrange(["One", { name: "a" }, { name: "b" }, { name: "c" }, "Two", { name: "d" }], 200);
+test("places stand four in a row under their heading", () => {
+  const { parts, height } = arrange(["One", ..."abcde".split("").map((name) => ({ name })), "Two", { name: "f" }]);
   const at = Object.fromEntries(parts.map(({ heading, place, at: [x, y] }) => [heading ?? place.name, [x, y]]));
-  assert.deepEqual(at, { One: [0, 0], a: [0, 24], b: [100, 24], c: [0, 62], Two: [0, 100], d: [0, 124] });
-  assert.equal(height, 162);
+  assert.deepEqual(at, { One: [0, 0], a: [0, 24], b: [116, 24], c: [232, 24], d: [348, 24], e: [0, 142], Two: [0, 260], f: [0, 284] });
+  assert.equal(height, 402);
+});
+
+test("every monster belongs to a place, and what a card says fits on it", () => {
+  const places = LISTS.flatMap((list) => list.places), names = new Set(places.map((place) => place.name ?? place));
+  for (const id of [...Object.keys(BEASTS), ...Object.keys(STAND_INS), ...Object.keys(CHANGES)]) assert.ok(names.has(id), id);
+  assert.deepEqual(beastOf({ key: "vorkath", name: "Vorkath" }), { npc: BEASTS.vorkath, itself: true });
+  assert.equal(beastOf({ key: "the-inferno", name: "The Inferno" }).itself, false);
+  assert.equal(beastOf({ name: "Varrock East Mine" }), undefined);
+  for (const { name, note } of places) if (note) assert.ok(noteOf({ name, note }).length <= 20, `${name}: ${note}`);
+  assert.equal(noteOf({ name: "x".repeat(ONE_LINE + 1), note: "Level 5" }), "");
+  assert.equal(noteOf({ name: "x".repeat(ONE_LINE + 1), note: "Wilderness, level 5", wild: 5 }), "Wilderness, level 5");
 });
 
 test("the home shops keep their own numbers and names", () => {
