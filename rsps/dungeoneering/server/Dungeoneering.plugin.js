@@ -18,6 +18,10 @@ const Gathering = require("./Gathering.Dungeoneering");
 const Making = require("./Making.Dungeoneering");
 const Consuming = require("./Consuming.Dungeoneering");
 const Travel = require("./Travel.Dungeoneering");
+const Windows = require("./Windows.Dungeoneering");
+const Castle = require("./Castle.Dungeoneering");
+const Shop = require("./Shop.Dungeoneering");
+const Binding = require("./Binding.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
 const EXITS = Things.table([51156, 50604, 51704, 54675, 56149]);
@@ -123,6 +127,7 @@ function clickItem(event) {
 }
 function dropItem(event) {
   const floor = floorOf(event.player);
+  if (floor && Binding.isBound(Things.oldItem(event.itemId))) { event.handled = true; return Common.message(event.player, "This is bound to you. You can only destroy it."); }
   if (floor && !event.handled && event.dropToGround) event.handled = Travel.drop(event.player, floor, event.itemId, event.slot);
 }
 /** No ordinary teleport works on a floor; the home one goes to its start. */
@@ -141,7 +146,7 @@ module.exports = {
     if (!fs.existsSync(store)) { console.warn("[dungeoneering] the game's files have no dungeons in them yet: run the installer again."); return; }
     Common.init(api);
     Things.useObjects(JSON.parse(fs.readFileSync(store, "utf8")).objects);
-    for (const part of [Record, Party, Supplies, Fighting, Bosses, Work, Consuming]) part.attach(api);
+    for (const part of [Record, Party, Supplies, Fighting, Bosses, Work, Consuming, Castle, Windows, Shop, Binding]) part.attach(api);
     api.onServerStartup(() => { Fighting.prepare(); Bosses.prepare(); Equip.prepare(); });
 
     api.onObjectInteraction(clickObject);
