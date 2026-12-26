@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-const { MODES, RATES, USUAL, refusal, modeOf, rateOf } = createRequire(import.meta.url)("../modes/server/Choices.Modes.js");
+const { MODES, RATES, USUAL, refusal, modeOf, rateOf, timesOf } = createRequire(import.meta.url)("../modes/server/Choices.Modes.js");
 
 test("there is a normal way to play, every kind of Ironman, and three XP rates", () => {
   assert.deepEqual(MODES.map(({ id }) => id), ["none", "ironman", "hardcore", "ultimate", "group", "group-hardcore"]);
   assert.deepEqual(RATES.map(({ id }) => id), ["easy", "normal", "hard"]);
-  assert.ok(RATES.every(({ times }, i) => times >= 1 && (i === 0 || times < RATES[i - 1].times)));
+  assert.ok(RATES.every(({ times }, i) => i === 0 || times[0] < RATES[i - 1].times[0]));
   assert.ok(modeOf(USUAL.mode) && rateOf(USUAL.rate));
 });
 
@@ -29,4 +29,9 @@ test("later, a player may only change to something easier", () => {
 test("only the listed choices are taken", () => {
   assert.ok(refusal(null, { mode: "admin", rate: "easy" }));
   assert.ok(refusal(null, { mode: "none", rate: "x1000" }));
+});
+
+test("each prestige slows the XP a little", () => {
+  assert.deepEqual(RATES.map(({ id }) => [0, 1, 2, 3].map((prestige) => timesOf(id, prestige))), [[150, 125, 100, 75], [50, 42, 34, 25], [15, 10, 5, 2]]);
+  assert.equal(timesOf(null, 2), 1);
 });

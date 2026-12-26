@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { install, TITLE_EDITS } from "../install.mjs";
+import { addCapes } from "../prestige/capes.mjs";
 import look from "../look/look.js";
 import loading from "../title/loading.js";
 import { createRequire } from "node:module";
@@ -29,6 +30,7 @@ const CODE = {
     ];
 }
 `,
+  "server/data/definitions/custom-items.json": '[\n  {\n    "id": 50000\n  },\n  {"id": 50001, "objType": {"name": "Horn"}}\n]\n',
   "server/plugins/quests/Quests.plugin.js": "    for (const quest of QUESTS) {\n      require(`./quests/${quest}.Quest`)(questApi);\n    }\n",
   "server/src/main/typescript/elvarg/net/packet/PacketSender.ts": `    this.player.getSession().sendClientPacket(encodeSkillsSnapshot(
       Skill.values().map((skill) => this.skillView(skill)),
@@ -102,10 +104,23 @@ test("the welcome page tells players how they play and who is on", (t) => {
   install(dir);
   const { words } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/title/Title.plugin.js"));
   assert.match(words("easy", "hardcore", 1).left, /Hardcore Ironman<.*Easy XP \(150 x\)/);
+  assert.match(words("easy", "none", 1, 3).left, /Easy XP \(75 x\)/);
   assert.match(words("easy", "none", 1).right, />1<\/col> player</);
   assert.match(words(null, "none", 2).left, /^Choose/);
   assert.match(words(null, "none", 2).right, />2<\/col> players</);
   assert.ok(readFileSync(join(dir, "server/data/sprites/30106-welcome.png")).length > 1000);
+});
+
+test("the prestige capes join the game's extra items, once however often it runs", (t) => {
+  const dir = fakeTsps(t), file = "server/data/definitions/custom-items.json";
+  install(dir);
+  const first = read(dir, file);
+  install(dir);
+  assert.equal(read(dir, file), first);
+  assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, 51001, 51002, 51003]);
+  const { RANKS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Ranks.Prestige.js"));
+  assert.deepEqual(RANKS.map(({ name, cape }) => [cape, `${name}'s cape`]), JSON.parse(first).slice(2).map(({ id, objType }) => [id, objType.name]));
+  assert.throws(() => addCapes('[\n  {"id": 51002, "objType": {"name": "Something else"}}\n]'));
 });
 
 test("the loading bar follows what the game says it is doing", () => {

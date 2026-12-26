@@ -1,6 +1,6 @@
 /**
  * The game modes and XP rates a player picks from. Change a rate's `times` to make the world
- * faster or slower. The rules of the Ironman modes themselves are the game's own.
+ * faster or slower: the first is how a player starts, the others are for after each prestige. The rules of the Ironman modes themselves are the game's own.
  */
 const MODES = [
   { id: "none", name: "Normal", item: "RUNE_SCIMITAR", lines: ["Play the way you like.", "Trade with everybody, use the Grand Exchange, and fight side by side."] },
@@ -13,9 +13,9 @@ const MODES = [
 
 /** From fastest to slowest. */
 const RATES = [
-  { id: "easy", name: "Easy", times: 150, line: "Fast levels. High-level bosses are never far away." },
-  { id: "normal", name: "Normal", times: 50, line: "Quick enough to keep moving, slow enough to matter." },
-  { id: "hard", name: "Hard", times: 15, line: "The slow road. Every level is earned." },
+  { id: "easy", name: "Easy", times: [150, 125, 100, 75], line: "Fast levels. High-level bosses are never far away." },
+  { id: "normal", name: "Normal", times: [50, 42, 34, 25], line: "Quick enough to keep moving, slow enough to matter." },
+  { id: "hard", name: "Hard", times: [15, 10, 5, 2], line: "The slow road. Every level is earned." },
 ];
 const USUAL = { mode: "none", rate: "normal" };
 
@@ -24,6 +24,11 @@ const EASIER = { none: [], ironman: ["none"], hardcore: ["ironman", "none"], ult
 
 const modeOf = (id) => MODES.find((mode) => mode.id === id) ?? null;
 const rateOf = (id) => RATES.find((rate) => rate.id === id) ?? null;
+/** How often somebody has prestiged, as the game saves it. */
+const PRESTIGE = "prestige2010:rank";
+const prestigeOf = (player) => player.getAttribute(PRESTIGE) ?? 0;
+/** How many times the usual XP a rate gives after so many prestiges. Without a rate it's the usual. */
+const timesOf = (id, prestige = 0) => { const times = rateOf(id)?.times ?? [1]; return times[Math.min(prestige, times.length - 1)]; };
 
 /** Why somebody can't go from what they are to what they want, or null when they can. `from` is null for a new player. */
 function refusal(from, to) {
@@ -37,4 +42,4 @@ function refusal(from, to) {
   return null;
 }
 
-module.exports = { MODES, RATES, USUAL, EASIER, modeOf, rateOf, refusal };
+module.exports = { MODES, RATES, USUAL, EASIER, modeOf, rateOf, timesOf, prestigeOf, PRESTIGE, refusal };

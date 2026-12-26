@@ -1,6 +1,6 @@
 /** The window where a player picks a game mode and an XP rate. */
 const path = require("path");
-const { MODES, RATES, USUAL, modeOf, rateOf } = require("./Choices.Modes");
+const { MODES, RATES, USUAL, modeOf, rateOf, timesOf, prestigeOf } = require("./Choices.Modes");
 
 const GROUP = 30117;
 const GREEN = 0x9fdc6a;
@@ -16,7 +16,7 @@ function make(items, current, choose) {
   const draw = (player) => {
     const { mode, rate } = picked.get(player);
     parts.modes.forEach(({ mark, lit }, i) => panel.show(player, mark, MODES[i].id === mode).show(player, lit, MODES[i].id === mode));
-    parts.rates.forEach(({ mark, lit }, i) => panel.show(player, mark, RATES[i].id === rate).show(player, lit, RATES[i].id === rate));
+    parts.rates.forEach(({ mark, lit, times }, i) => panel.show(player, mark, RATES[i].id === rate).show(player, lit, RATES[i].id === rate).say(player, times, `${timesOf(RATES[i].id, prestigeOf(player))} x`));
     const [first, rest] = modeOf(mode)?.lines ?? ["", ""];
     panel.say(player, parts.name, modeOf(mode)?.name ?? "").say(player, parts.first, first).say(player, parts.rest, rest).say(player, parts.speed, rateOf(rate).line);
     panel.say(player, parts.done, current(player) ? "Change" : "Start playing");
@@ -49,9 +49,9 @@ function make(items, current, choose) {
     const wide = Math.floor((RIGHT.width - 8) / RATES.length);
     RATES.forEach((rate, i) => {
       const x = RIGHT.x + i * (wide + 4);
-      parts.rates.push(option([x, 178, wide, 44], `${rate.name} XP`, { rate: rate.id }));
+      const shown = option([x, 178, wide, 44], `${rate.name} XP`, { rate: rate.id });
       p.text([x, 181, wide, 20], rate.name, { textColor: PALE, xTextAlignment: 1 });
-      p.text([x, 200, wide, 18], `${rate.times} x`, { textColor: GOLD, fontId: 496, xTextAlignment: 1 });
+      parts.rates.push({ ...shown, times: p.text([x, 200, wide, 18], "", { textColor: GOLD, fontId: 496, xTextAlignment: 1 }) });
     });
     parts.speed = p.text([RIGHT.x, 224, RIGHT.width, 18], "", { textColor: DIM, fontId: 494, xTextAlignment: 1 });
     parts.done = p.button([RIGHT.x + 54, 246, RIGHT.width - 108, 32], "Start playing", (player) => choose(player, picked.get(player)), "Confirm");

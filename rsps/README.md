@@ -148,6 +148,24 @@ Adventurer Jon, by the bank at home, changes either one later, but only to somet
 so an Ironman or a Hard rate always means what it says. `::mode` opens the same window. Jon
 also replaces lost Ironman armour. A Group Ironman starts on The Node and forms the group there.
 
+## Prestige
+
+With 99 in all 25 skills, King Roald by the bank at home (or `::prestige`, to look) lets a
+player start every skill over, three times at most. They keep their bank, things, quests and
+unlocks. They must have taken off what they wear and sent their familiar away.
+
+| | Rank | Points | Easy | Normal | Hard |
+|---|---|---|---|---|---|
+| Start | | | 150 x | 50 x | 15 x |
+| 1 | Warden | 100 | 125 x | 42 x | 10 x |
+| 2 | Overlord | 200 | 100 x | 34 x | 5 x |
+| 3 | Sovereign | 300 | 75 x | 25 x | 2 x |
+
+The rank and its moon stand before the player's name in the chat, and everybody online is told.
+The points buy a cape of each rank, rare hats, supplies and charms. Ranks, prices and stock are
+in `prestige/server/Ranks.Prestige.js`, the XP rates in `modes/server/Choices.Modes.js`.
+`prestige/capes.mjs` makes the capes from one the game has, in our own colours. Still to come: perks.
+
 ## The skills
 
 `skills/` puts Summoning and Dungeoneering in as real skills: levels, experience,

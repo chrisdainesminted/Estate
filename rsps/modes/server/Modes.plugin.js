@@ -3,7 +3,7 @@
  * the game's own; the XP rates, and the window to choose in, are ours. Adventurer Jon, by the bank
  * at home, opens the window again to change to something easier, and replaces an Ironman's armour.
  */
-const { RATES, USUAL, modeOf, rateOf, refusal } = require("./Choices.Modes");
+const { USUAL, modeOf, rateOf, timesOf, prestigeOf, refusal } = require("./Choices.Modes");
 const Window = require("./Window.Modes");
 
 const RATE = "modes2010:rate";
@@ -22,7 +22,7 @@ function modeNow(player) {
 const chosen = (player) => rateOf(player.getAttribute(RATE)) !== null;
 const current = (player) => (chosen(player) ? { mode: modeNow(player), rate: player.getAttribute(RATE) } : null);
 const nameOf = (mode) => modeOf(mode)?.name ?? "Group Ironman";
-const describe = ({ mode, rate }) => `${nameOf(mode)}, ${rateOf(rate).name.toLowerCase()} XP (${rateOf(rate).times} x)`;
+const describe = (player, { mode, rate }) => `${nameOf(mode)}, ${rateOf(rate).name.toLowerCase()} XP (${timesOf(rate, prestigeOf(player))} x)`;
 
 /** Group Ironmen begin on The Node, where groups are made. */
 function toTheNode(player) {
@@ -51,14 +51,14 @@ function choose(player, wanted) {
     if (!setMode(player, wanted.mode)) return void player.sendMessage("You can't play that mode in this world.");
     player.setAttribute(RATE, wanted.rate);
     window.panel.close(player);
-    player.sendMessage(`You play as: <col=a00000>${describe(wanted)}</col>.`);
+    player.sendMessage(`You play as: <col=a00000>${describe(player, wanted)}</col>.`);
     if (before) return;
     if (wanted.mode.startsWith("group")) toTheNode(player);
     else if (wanted.mode !== "none") giveArmour(player);
   };
   if (!before) return settle();
   window.panel.close(player);
-  api.sendMultiChatboxPrompt(player, `Change to ${describe(wanted)}? You can't go back.`, "Yes, change it.", settle, "No, leave it.", () => {});
+  api.sendMultiChatboxPrompt(player, `Change to ${describe(player, wanted)}? You can't go back.`, "Yes, change it.", settle, "No, leave it.", () => {});
 }
 
 /** Opens the window for somebody who hasn't chosen yet, once nothing else is in the way. */
@@ -83,7 +83,7 @@ function talk(event) {
   event.handled = true;
   const now = current(player);
   if (!now || now.mode === "none") return window.open(player);
-  api.sendMultiChatboxPrompt(player, `You play as: ${describe(now)}.`, "I'd like to change that.", () => window.open(player), "I've lost my armour.", () => giveArmour(player), "Never mind.", () => {});
+  api.sendMultiChatboxPrompt(player, `You play as: ${describe(player, now)}.`, "I'd like to change that.", () => window.open(player), "I've lost my armour.", () => giveArmour(player), "Never mind.", () => {});
 }
 
 module.exports = {
@@ -95,7 +95,7 @@ module.exports = {
     window = Window.make(core.ItemIdentifiers, current, choose);
     window.panel.register(api);
     api.persistAttribute(RATE, null);
-    api.onCanGainExperience((event) => { event.multiplier *= rateOf(event.player.getAttribute(RATE))?.times ?? 1; });
+    api.onCanGainExperience((event) => { event.multiplier *= timesOf(event.player.getAttribute(RATE), prestigeOf(event.player)); });
     api.onPlayerLogin(({ player }) => { gone.delete(player); soon(player); });
     api.onPlayerLogout(({ player }) => gone.add(player));
     api.onPlayerDisconnect(({ player }) => gone.add(player));
