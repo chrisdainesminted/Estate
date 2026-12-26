@@ -19,15 +19,15 @@ export const FOUNTAIN_SIZE = 7;
 
 /** Streams: [island, where it springs, which way it runs]. Each ends in a waterfall. */
 const STREAMS = [
-  ...[-1, 1].flatMap((side) => [[MAIN, -26, side * 9, "W"], [MAIN, 26, side * 9, "E"], [MAIN, side * 11, -26, "S"], [MAIN, side * 11, 26, "N"]]),
-  [TEMPLE, -18, 3, "W"], [TEMPLE, 18, 3, "E"], [TEMPLE, -14, -15, "S"], [TEMPLE, 14, -15, "S"],
-  [WEST, 6, -13, "S"], [WEST, 6, 12, "N"], [EAST, -8, -13, "S"], [EAST, -8, 12, "N"], [SOUTH, -9, -8, "S"], [SOUTH, 9, -8, "S"],
+  ...[-1, 1].flatMap((side) => [[MAIN, -20, side * 7, "W"], [MAIN, 20, side * 7, "E"], [MAIN, side * 9, -20, "S"], [MAIN, side * 9, 20, "N"]]),
+  [TEMPLE, -18, 3, "W"], [TEMPLE, 18, 3, "E"], [TEMPLE, -13, -15, "S"], [TEMPLE, 13, -15, "S"],
+  [WEST, 6, -10, "S"], [WEST, 6, 9, "N"], [EAST, -6, -10, "S"], [EAST, -6, 9, "N"], [SOUTH, -7, -7, "S"], [SOUTH, 7, -7, "S"],
 ];
 export const FALLS = [[3.6, 26], [3.6, 21], [3.6, 23]];
 export const CLOUDS = [[4, 13], [5, 16], [6, 20], [7, 15], [8, 18]];
 export const ISLETS = [[3, -5, "tree"], [4, 2, "arch"], [2.4, -10, "tree"], [3.4, 5, "tower"]];
-const CLOUDS_AT = [[24, 60], [100, 70], [222, 74], [292, 100], [22, 200], [104, 198], [218, 200], [296, 210], [60, 262], [262, 264], [110, 18], [212, 16], [14, 118], [306, 158], [96, 290], [230, 294], [40, 24], [286, 34]];
-const ISLETS_AT = [[24, 240, 0], [296, 244, 1], [30, 84, 2], [292, 60, 3], [96, 296, 2], [226, 298, 0], [96, 86, 2], [230, 96, 0], [98, 204, 3], [226, 190, 1]];
+const CLOUDS_AT = [[57, 79], [114, 86], [207, 89], [260, 109], [55, 185], [117, 184], [204, 185], [263, 193], [84, 232], [238, 234], [122, 47], [200, 45], [49, 123], [271, 153], [111, 254], [213, 257], [69, 51], [256, 59]];
+const ISLETS_AT = [[57, 216, 0], [263, 219, 1], [61, 97, 2], [260, 79, 3], [111, 258, 2], [210, 260, 0], [111, 98, 2], [213, 106, 0], [113, 188, 3], [210, 178, 1]];
 
 /** A stone bridge between two islands: the tiles it covers, from land to land. */
 function bridgeBetween(from, to, along) {
@@ -168,21 +168,21 @@ export function makeLand(piece) {
 
   const pillar = (x, y, broken) => { if (!isLand(x, y) || water.has(key(x, y)) || taken.has(key(x, y)) || solid.has(key(x, y))) return; own(`pillar:${broken}`, x, y); solid.add(key(x, y)); };
   // What is left of an avenue along each path of the main island.
-  for (const far of [21, 27, 33]) for (const side of [-4, 4]) for (const way of [-1, 1]) for (const [x, y] of [[side, way * far], [way * far, side]]) pillar(MAIN.x + x, MAIN.y + y, Math.floor(next() * 4));
+  for (const far of [16, 21, 26]) for (const side of [-4, 4]) for (const way of [-1, 1]) for (const [x, y] of [[side, way * far], [way * far, side]]) pillar(MAIN.x + x, MAIN.y + y, Math.floor(next() * 4));
 
   const inland = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => isLand(x + dx, y + dy));
   const free = (x, y) => !paved.has(key(x, y)) && !water.has(key(x, y)) && !taken.has(key(x, y)) && !solid.has(key(x, y));
   const scatter = (count, act) => { for (let i = 0, tries = 0; i < count && tries < count * 30; tries++) if (act(Math.floor(next() * TILES), Math.floor(next() * TILES))) i++; };
   const distance = (x, y) => Math.min(...ISLANDS.map((island) => Math.hypot(x - island.x, y - island.y) / island.r));
-  scatter(95, (x, y) => {
+  scatter(54, (x, y) => {
     const id = pick(TREES), [size] = SIZE[id];
     if (distance(x, y) < 0.55) return false;
     for (let dx = -1; dx <= size; dx++) for (let dy = -1; dy <= size; dy++) if (!inland(x + dx, y + dy) || !free(x + dx, y + dy)) return false;
     put(id, x, y, Math.floor(next() * 4));
     return true;
   });
-  scatter(40, (x, y) => { if (!inland(x, y) || !free(x, y)) return false; if (next() < 0.4) pillar(x, y, Math.floor(next() * 3)); else { own(`rubble:${Math.floor(next() * 3)}`, x, y, Math.floor(next() * 4)); solid.add(key(x, y)); } return true; });
-  scatter(1700, (x, y) => { if (!inland(x, y) || !free(x, y)) return false; put(pick(FLOWERS), x, y, Math.floor(next() * 4)); return true; });
+  scatter(24, (x, y) => { if (!inland(x, y) || !free(x, y)) return false; if (next() < 0.4) pillar(x, y, Math.floor(next() * 3)); else { own(`rubble:${Math.floor(next() * 3)}`, x, y, Math.floor(next() * 4)); solid.add(key(x, y)); } return true; });
+  scatter(950, (x, y) => { if (!inland(x, y) || !free(x, y)) return false; put(pick(FLOWERS), x, y, Math.floor(next() * 4)); return true; });
 
   CLOUDS_AT.forEach(([x, y], i) => own(`cloud:${i % CLOUDS.length}`, x, y, i & 3));
   ISLETS_AT.forEach(([x, y, which]) => own(`islet:${which}`, x, y));

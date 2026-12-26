@@ -177,7 +177,7 @@ test("the look never overrides a player's own choice", () => {
   assert.equal(saved.get("rl.config.hd.shadowMode"), "OFF");
   assert.equal(saved.get("rl.config.pluginHub.hdplugin"), "false");
   assert.equal(saved.get("rl.config.hd.seasonalTheme"), "SUMMER");
-  assert.equal(JSON.parse(saved.get("osrs.sidebar.v1")).collapsed, true);
+  assert.equal(JSON.parse(saved.get("osrs.sidebar.v1")).collapsed, false);
 });
 
 test("Summoning and Dungeoneering join the skills and Sailing leaves", (t) => {

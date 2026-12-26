@@ -7,7 +7,7 @@ import type { ScenerySettings } from "../ScenePresentation";
 /** Home's tiles: `ZONE` in home/server/Islands.Home.js. */
 const HOME = { minX: 4480, maxX: 4799, minY: 3840, maxY: 4159 };
 /** All of home shows, from any of its islands to the one furthest away. There is no fog in its sky. */
-const VIEW: ScenerySettings = { drawDistance: 230, detailDistance: 120, fog: { mode: "off" } };
+const VIEW: ScenerySettings = { drawDistance: 190, detailDistance: 120, fog: { mode: "off" } };
 
 /** Lets a player see all the islands of home while there. Elsewhere their own draw distance counts. */
 export class Home2010Plugin extends Plugin implements ClientPlugin {

@@ -12,11 +12,11 @@ const SKY = 1_700_001;
 const PORTAL = 65_534;
 
 /** Middle tile, radius, and a number that shapes the coast. */
-const MAIN = { name: "main", x: 160, y: 138, r: 43, seed: 1 };
-const TEMPLE = { name: "temple", x: 160, y: 229, r: 34, seed: 4 };
-const WEST = { name: "west", x: 76, y: 138, r: 26, seed: 2 };
-const EAST = { name: "east", x: 244, y: 138, r: 26, seed: 5 };
-const SOUTH = { name: "south", x: 160, y: 60, r: 21, seed: 3 };
+const MAIN = { name: "main", x: 160, y: 138, r: 32, seed: 1 };
+const TEMPLE = { name: "temple", x: 160, y: 207, r: 26, seed: 4 };
+const WEST = { name: "west", x: 97, y: 138, r: 20, seed: 2 };
+const EAST = { name: "east", x: 223, y: 138, r: 20, seed: 5 };
+const SOUTH = { name: "south", x: 160, y: 79, r: 16, seed: 3 };
 const ISLANDS = [MAIN, TEMPLE, WEST, EAST, SOUTH];
 
 const on = (island, dx, dy) => [island.x + dx, island.y + dy];
@@ -29,7 +29,7 @@ function turned([x, y], facing) {
 }
 
 /** An exchange stand in each corner of the square: [middle, front, exchange clerk, banker]. */
-const STANDS = [[-22, -18, "E", 2148, 1633], [22, -18, "W", 2149, 1634], [-22, 18, "E", 2150, 3089], [22, 18, "W", 2151, 1633]]
+const STANDS = [[-17, -14, "E", 2148, 1633], [17, -14, "W", 2149, 1634], [-17, 14, "E", 2150, 3089], [17, 14, "W", 2151, 1633]]
   .map(([dx, dy, facing, clerk, banker]) => ({ at: on(MAIN, dx, dy), facing, clerk, banker }));
 /** In a stand's own directions: where each of the two is, and the counter in front of them. */
 const CLERK = [-1, 0], BANKER = [1, 0], COUNTER = -1;
@@ -37,25 +37,25 @@ const BOOTHS = { exchange: 10061, bank: 10060 };
 
 /** Shops: [keeper, shop, south-west corner of the stall, front]. */
 const SHOPS = [
-  [2882, 9001, -15, -9, "E"], [2871, 9002, -17, -1, "E"], [2883, 9003, -15, 7, "E"], [11434, 9004, -8, 14, "S"], [1791, 9005, 1, 15, "S"], [1789, 9006, -8, -16, "N"], [8682, 9007, 1, -17, "N"],
+  [2882, 9001, -11, -8, "E"], [2871, 9002, -13, -1, "E"], [2883, 9003, -11, 6, "E"], [11434, 9004, -6, 10, "S"], [1791, 9005, 1, 11, "S"], [1789, 9006, -6, -12, "N"], [8682, 9007, 1, -13, "N"],
 ].map(([keeper, shop, dx, dy, facing]) => {
   const at = on(WEST, dx, dy), behind = { S: [0, 2], N: [0, -1], W: [2, 0], E: [-1, 0] }[facing];
   return { keeper, shop, at, facing, keeperAt: [at[0] + behind[0], at[1] + behind[1]] };
 });
 /** Stalls to steal from: baker's, silk, silver, gem. */
-const STALLS = [[11730, 10, 10, "S"], [11729, 15, 7, "S"], [11734, 10, -11, "N"], [11731, 15, -8, "N"]].map(([id, dx, dy, facing]) => ({ id, at: on(WEST, dx, dy), facing }));
+const STALLS = [[11730, 10, 8, "S"], [11729, 12, 5, "S"], [11734, 10, -9, "N"], [11731, 12, -6, "N"]].map(([id, dx, dy, facing]) => ({ id, at: on(WEST, dx, dy), facing }));
 
 /** What a player can use, by the middle of where it stands. */
 const POOL = { id: 29241, at: on(EAST, 0, 0) };
-const ALTAR = { id: 409, at: on(EAST, 0, 14), facing: "S" };
-const OCCULT = { id: 31858, at: on(EAST, 14, 0), facing: "W" };
+const ALTAR = { id: 409, at: on(EAST, 0, 11), facing: "S" };
+const OCCULT = { id: 31858, at: on(EAST, 11, 0), facing: "W" };
 /** The obelisk's south-west corner: the Summoning plugin puts it there. */
-const OBELISK = on(EAST, -1, -15), PIKKUPSTIX = on(EAST, 4, -13);
-const PORTAL_AT = on(SOUTH, 0, -5);
-const TUTOR = on(SOUTH, 6, -2);
+const OBELISK = on(EAST, -1, -12), PIKKUPSTIX = on(EAST, 4, -10);
+const PORTAL_AT = on(SOUTH, 0, -4);
+const TUTOR = on(SOUTH, 5, -2);
 
-const ARRIVAL = on(MAIN, 0, -14);
-const TURAEL = on(MAIN, -8, 0), DURADEL = on(MAIN, 8, 0), JON = on(MAIN, 5, -8);
+const ARRIVAL = on(MAIN, 0, -11);
+const TURAEL = on(MAIN, -6, 0), DURADEL = on(MAIN, 6, 0), JON = on(MAIN, 5, -7);
 
 /**
  * The temple, in tiles from its middle: a raised floor that only its steps lead up to, a hall with

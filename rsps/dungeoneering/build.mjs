@@ -13,7 +13,7 @@ import { content } from "./content.mjs";
 import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 18;
+export const VERSION = 19;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 /** Where the store keeps its items. */

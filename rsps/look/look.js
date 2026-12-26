@@ -34,9 +34,8 @@
     "hd.seasonalFoliage": false,
   };
 
-  // The strip of add-on buttons down the right side starts hidden, for a clean 2010 frame.
-  // Pointing at the right edge of the game shows an arrow that brings it back.
-  var sidebar = { key: "osrs.sidebar.v1", value: '{"open":false,"selectedId":null,"collapsed":true}' };
+  // The bar down the right side starts out in view, closed: its wrench opens the list of add-ons.
+  var sidebar = { key: "osrs.sidebar.v1", value: '{"open":false,"selectedId":null,"collapsed":false}' };
 
   function apply(storage) {
     function fill(key, value) {
