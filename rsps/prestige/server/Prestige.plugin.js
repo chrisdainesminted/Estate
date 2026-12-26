@@ -1,20 +1,22 @@
 /**
  * King Roald, by the bank at home, lets a player with 99 in every skill begin again: once, twice,
- * three times. Each time brings a diamond beside their name, points for his shop, and slower XP.
+ * three times. Each time brings an item, a dot beside their name, and slower XP. He also replaces
+ * an item somebody has lost.
  */
-const { RANKS, REWARDS, startOf, refusal, cantBuy } = require("./Ranks.Prestige");
+const { RANKS, BLADE, startOf, refusal, replacement } = require("./Ranks.Prestige");
 const Icons = require("./Icons.Prestige");
+const Seal = require("./Seal.Prestige");
 const Window = require("./Window.Prestige");
 const { PRESTIGE, prestigeOf, timesOf } = require("../modes/Choices.Modes");
-const { CHARMS } = require("../summoning/Creatures.Summoning");
 
-const POINTS = "prestige2010:points", RATE = "modes2010:rate";
+const RATE = "modes2010:rate";
 const KING = 5215, KING_AT = [3096, 3505], TALK = 1, CLOSE = 10;
 const FIREWORKS = 199;
+/** Game ticks between the blade's hits: 1.2 seconds. A whip takes four, and the quickest the game itself has three. */
+const BLADE_TICKS = 2;
 
 let api, core, window;
 
-const pointsOf = (player) => player.getAttribute(POINTS) ?? 0;
 const levelsOf = (player) => core.Skill.values().map((skill) => [skill.getName(), player.getSkillManager().getMaxLevel(skill)]);
 const isNear = (player) => {
   const at = player.getLocation();
@@ -22,10 +24,10 @@ const isNear = (player) => {
 };
 const isWearing = (player) => player.getEquipment().getItems().some((item) => item && item.getId() > 0);
 const familiarOf = (player) => require("../dungeoneering/Familiars.Dungeoneering").familiarOf(player);
-const see = (player) => ({ rank: prestigeOf(player), points: pointsOf(player), levels: levelsOf(player), rate: player.getAttribute(RATE) });
+const see = (player) => ({ rank: prestigeOf(player), levels: levelsOf(player), rate: player.getAttribute(RATE) });
 const why = (player) => refusal({ ...see(player), worn: isWearing(player), familiar: Boolean(familiarOf(player)), near: isNear(player) });
 
-/** The diamond before somebody's name, after any the game itself put there. */
+/** The dot before somebody's name, after any the game itself put there. */
 function dress(player) {
   const icons = [...player.getChatIcons().filter((icon) => !Icons.isOurs(icon)), ...(prestigeOf(player) ? [Icons.iconOf(prestigeOf(player))] : [])];
   player.setChatIcons(icons);
@@ -40,51 +42,44 @@ function sendPictures(player) {
 /** Once the game has done its own part of the same event. */
 const after = (player, act) => queueMicrotask(() => { if (player.isRegistered()) act(player); });
 
+const hasOne = (player) => (item) => [player.getInventory(), player.getEquipment(), ...player.getBanks()].some((place) => place?.contains(item));
+/** Hands over an item, or puts it in the bank when there's no room. Says where it went. */
+function give(player, id) {
+  const item = new core.Item(id, 1);
+  if (player.getInventory().getFreeSlots() > 0) player.getInventory().addItem(item);
+  else if (!Seal.hasNoBank(player) && player.getBank(0).getFreeSlots() > 0) {
+    player.getBank(0).add(item, true);
+    return ". It's in your bank";
+  } else return ". You have no room for it: ask King Roald for it when you do";
+  return "";
+}
+function replace(player) {
+  const { no, lost } = replacement({ rank: prestigeOf(player), near: isNear(player), has: hasOne(player), room: player.getInventory().getFreeSlots() });
+  if (no) return void player.sendMessage(no);
+  for (const { item, name } of lost) {
+    give(player, item);
+    player.sendMessage(`King Roald gives you another ${name}.`);
+  }
+}
+
 function prestige(player) {
   const no = why(player);
   if (no) return void player.sendMessage(no);
-  const skills = player.getSkillManager(), rank = prestigeOf(player) + 1, { times, points } = RANKS[rank - 1];
+  const skills = player.getSkillManager(), rank = prestigeOf(player) + 1, { times, name } = RANKS[rank - 1];
   for (const skill of core.Skill.values()) skills.setLevel(skill, startOf(skill.getName()));
   player.setAttribute(PRESTIGE, rank);
-  player.setAttribute(POINTS, pointsOf(player) + points);
   dress(player);
   player.performGraphic(new core.Graphic(FIREWORKS, core.GraphicHeight.HIGH));
   core.World.sendMessage(`<img=${Icons.iconOf(rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
-  player.sendMessage(`You gain ${points} prestige points. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
+  const where = give(player, RANKS[rank - 1].item);
+  player.sendMessage(`You earn the <col=a05a00>${name}</col>${where}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
   api.emitCustomEvent("prestige2010:done", { player, rank });
 }
 function go(player) {
   const no = why(player);
   if (no) return void player.sendMessage(no);
-  window.ranks.close(player);
+  window.panel.close(player);
   api.sendMultiChatboxPrompt(player, "Start all your skills over from level 1? You can't undo it.", "Yes, prestige.", () => prestige(player), "No, not yet.", () => window.open(player));
-}
-
-const idOf = (reward) => reward.id ?? (reward.charm ? require("../dungeoneering/Things.Dungeoneering").item(CHARMS[reward.charm]) : core.ItemIdentifiers[reward.item]);
-/** The rewards as they are handed out: what doesn't stack and comes by the lot is a bank note. */
-function stock() {
-  return REWARDS.map((reward) => {
-    const shown = idOf(reward), item = core.CacheDefinitions.getItem(shown), amount = reward.amount ?? 1;
-    if (!item) throw new Error(`[prestige] nothing is called ${reward.item ?? reward.name ?? reward.charm}`);
-    const noted = amount > 1 && item.stackability !== 1;
-    if (noted && !(item.note > 0)) throw new Error(`[prestige] ${item.name} has no bank note`);
-    return { ...reward, shown, amount, gives: noted ? item.note : shown, name: reward.name ?? item.name };
-  });
-}
-const hasRoom = (player, { gives, amount }) => player.getInventory().getFreeSlots() > 0 || (amount > 1 && player.getInventory().contains(gives));
-function buy(player, reward) {
-  const no = cantBuy({ ...see(player), room: hasRoom(player, reward) }, reward);
-  if (no) return void player.sendMessage(no);
-  player.setAttribute(POINTS, pointsOf(player) - reward.price);
-  player.getInventory().addItem(new core.Item(reward.gives, reward.amount));
-  player.sendMessage(`You buy ${reward.amount > 1 ? `${reward.amount} x ` : ""}${reward.name}. You have ${pointsOf(player)} prestige points left.`);
-}
-function ask(player, reward) {
-  const no = cantBuy({ ...see(player), room: hasRoom(player, reward) }, reward);
-  if (no) return void player.sendMessage(no);
-  const back = () => window.openShop(player);
-  window.shop.close(player);
-  api.sendMultiChatboxPrompt(player, `Buy ${reward.amount > 1 ? `${reward.amount} x ` : ""}${reward.name} for ${reward.price} points?`, "Yes", () => { buy(player, reward); back(); }, "No", back);
 }
 
 function talk(event) {
@@ -95,15 +90,15 @@ function talk(event) {
 
 module.exports = {
   name: "Prestige",
-  description: "Start every skill over at 99 for a diamond by the name, points and a slower XP rate, three times at most.",
+  description: "Start every skill over at 99 for an item, a dot by the name and a slower XP rate, three times at most.",
   register(given) {
     api = given;
     core = api.core;
-    window = Window.make({ see, go, goods: stock(), ask });
-    window.ranks.register(api);
-    window.shop.register(api);
+    window = Window.make({ see, go, replace });
+    window.panel.register(api);
+    Seal.register(api);
+    api.registerWeaponProfile({ itemIds: [BLADE], attackSpeed: BLADE_TICKS });
     api.persistAttribute(PRESTIGE, null);
-    api.persistAttribute(POINTS, null);
     api.onPlayerLogin(({ player }) => after(player, () => { sendPictures(player); dress(player); }));
     api.onCustomEvent("account:refresh-chat-icons", ({ player }) => after(player, dress));
     api.onServerStartup(() => {

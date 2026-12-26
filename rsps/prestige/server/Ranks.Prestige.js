@@ -1,26 +1,15 @@
 /**
  * Prestige: with 99 in every skill a player starts them all over, three times at most. Each time
- * gives a diamond to show beside their name and points for the shop, and slows their XP a little.
- * How much slower is in `../modes/Choices.Modes`, by the rate they play.
+ * brings something of its own and a dot beside their name, and slows their XP a little. How much
+ * slower is in `../modes/Choices.Modes`, by the rate they play.
  */
 const NEEDED = 99, HITPOINTS = "Hitpoints";
 const RANKS = [
-  { times: "First", points: 100, cape: 51001 },
-  { times: "Second", points: 200, cape: 51002 },
-  { times: "Third", points: 300, cape: 51003 },
+  { times: "First", item: 51001, name: "Dominion multitool", examine: "An axe, a pickaxe and a harpoon in one.", line: "Axe, pickaxe and harpoon in one." },
+  { times: "Second", item: 51002, name: "Dominion seal", examine: "Sends all you gather to your bank.", line: "All you gather goes to your bank." },
+  { times: "Third", item: 51003, name: "Dominion blade", examine: "Nothing swings faster.", line: "The fastest blade there is." },
 ];
-
-/** What the shop has: `item` is one of the game's names, `id` one of ours. Things sold by the lot come as bank notes where they don't stack. */
-const REWARDS = [
-  ...RANKS.map(({ times, cape }, i) => ({ id: cape, name: `${times} prestige cape`, price: 25 * (i + 1), rank: i + 1 })),
-  { item: "RED_PARTYHAT", price: 250 }, { item: "YELLOW_PARTYHAT", price: 250 }, { item: "BLUE_PARTYHAT", price: 250 },
-  { item: "GREEN_PARTYHAT", price: 250 }, { item: "PURPLE_PARTYHAT", price: 250 }, { item: "WHITE_PARTYHAT", price: 250 },
-  { item: "SANTA_HAT", price: 150 },
-  { item: "RED_HALLOWEEN_MASK", price: 100 }, { item: "GREEN_HALLOWEEN_MASK", price: 100 }, { item: "BLUE_HALLOWEEN_MASK", price: 100 },
-  { item: "PRAYER_POTION_4_", amount: 50, price: 10 }, { item: "SUPER_RESTORE_4_", amount: 50, price: 15 }, { item: "SARADOMIN_BREW_4_", amount: 50, price: 15 },
-  { item: "SUPER_COMBAT_POTION_4_", amount: 25, price: 15 }, { item: "SHARK", amount: 200, price: 10 }, { item: "DRAGON_BONES", amount: 200, price: 15 },
-  { charm: "gold", amount: 500, price: 5 }, { charm: "green", amount: 300, price: 10 }, { charm: "crimson", amount: 200, price: 15 }, { charm: "blue", amount: 150, price: 20 },
-];
+const [TOOL, SEAL, BLADE] = RANKS.map(({ item }) => item);
 
 /** The level a skill starts from, by its name. */
 const startOf = (skill) => (skill === HITPOINTS ? 10 : 1);
@@ -38,11 +27,13 @@ function refusal({ rank, levels, worn, familiar, near }) {
   return null;
 }
 
-/** Why somebody can't have a reward, or null. */
-function cantBuy({ rank, points, room }, reward) {
-  if (rank < (reward.rank ?? 1)) return reward.rank > 1 ? `That cape is for your ${RANKS[reward.rank - 1].times.toLowerCase()} prestige.` : "Prestige once to use this shop.";
-  if (points < reward.price) return "You don't have enough prestige points.";
-  return room ? null : "You don't have room for that.";
+/** What King Roald can replace: `{ lost }`, or `{ no }` with why he can't. `has(item)` says whether the player still has one, `room` how many more they can carry. */
+function replacement({ rank, near, has, room }) {
+  if (!rank) return { no: "Each prestige brings an item of its own. You haven't earned one yet." };
+  if (!near) return { no: "Speak to King Roald at home to get an item back." };
+  const lost = RANKS.slice(0, rank).filter(({ item }) => !has(item));
+  if (!lost.length) return { no: "You still have everything you earned. Look in your bank." };
+  return room < lost.length ? { no: "Make some room in your inventory first." } : { lost };
 }
 
-module.exports = { RANKS, REWARDS, NEEDED, startOf, short, refusal, cantBuy };
+module.exports = { RANKS, TOOL, SEAL, BLADE, NEEDED, startOf, short, refusal, replacement };

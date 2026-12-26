@@ -4,7 +4,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSyn
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
-import { addCapes } from "./prestige/capes.mjs";
+import { addItems, TOOL_EDITS } from "./prestige/items.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -176,7 +176,8 @@ export function install(tsps) {
   mkdirSync(join(tsps, "server/data/sprites"), { recursive: true });
   for (const pictures of ["teleports/letters", "title/sprites"]) cpSync(join(here, pictures), join(tsps, "server/data/sprites"), { recursive: true });
   const items = join(tsps, "server/data/definitions/custom-items.json");
-  writeFileSync(items, addCapes(readFileSync(items, "utf8")));
+  writeFileSync(items, addItems(readFileSync(items, "utf8")));
+  for (const [file, edits] of TOOL_EDITS) edit(tsps, file, "the prestige tool", edits);
   done.push("home, its teleports, Summoning, the game modes and prestige");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices

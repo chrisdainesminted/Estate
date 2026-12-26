@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { install, TITLE_EDITS } from "../install.mjs";
-import { addCapes } from "../prestige/capes.mjs";
+import { addItems, TOOL_EDITS } from "../prestige/items.mjs";
 import look from "../look/look.js";
 import loading from "../title/loading.js";
 import { createRequire } from "node:module";
@@ -40,7 +40,7 @@ const CODE = {
     return this;
 `,
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
-  ...Object.fromEntries(TITLE_EDITS.map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
+  ...Object.fromEntries([...TITLE_EDITS, ...TOOL_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
 };
 const NAME = JSON.parse(readFileSync(new URL("../world/world.local.json", import.meta.url), "utf8")).name;
 
@@ -111,7 +111,7 @@ test("the welcome page tells players how they play and who is on", (t) => {
   assert.ok(readFileSync(join(dir, "server/data/sprites/30106-welcome.png")).length > 1000);
 });
 
-test("the prestige capes join the game's extra items, once however often it runs", (t) => {
+test("the prestige items join the game's extra items, once however often it runs", (t) => {
   const dir = fakeTsps(t), file = "server/data/definitions/custom-items.json";
   install(dir);
   const first = read(dir, file);
@@ -119,8 +119,9 @@ test("the prestige capes join the game's extra items, once however often it runs
   assert.equal(read(dir, file), first);
   assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, 51001, 51002, 51003]);
   const { RANKS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Ranks.Prestige.js"));
-  assert.deepEqual(RANKS.map(({ times, cape }) => [cape, `${times} prestige cape`]), JSON.parse(first).slice(2).map(({ id, objType }) => [id, objType.name]));
-  assert.throws(() => addCapes('[\n  {"id": 51002, "objType": {"name": "Something else"}}\n]'));
+  assert.deepEqual(RANKS.map(({ item, name }) => [item, name]), JSON.parse(first).slice(2).map(({ id, objType }) => [id, objType.name]));
+  for (const [file, edits] of TOOL_EDITS) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
+  assert.throws(() => addItems('[\n  {"id": 51002, "objType": {"name": "Something else"}}\n]'));
 });
 
 test("the loading bar follows what the game says it is doing", () => {
