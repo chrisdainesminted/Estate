@@ -265,10 +265,12 @@ while they are there; elsewhere their own draw distance counts.
 
 In the standard spellbook four city teleports are now symbols, free and from level 1:
 a skull for bosses, a pickaxe for skilling, swords for training, a flame for the Wilderness. Each opens the teleport window
-on its list; the old cities have a list there too. Wilderness places ask first.
+on its list; dungeons and the old cities have a list there too. Wilderness places ask first.
 `::teleports` opens the window from any spellbook and `::home` goes home.
 The places are listed in `teleports/server/Places.Teleports.js`, and the monster shown for each in
-`Beasts.Teleports.js`. The window's dark steel look is drawn by `windows/art.mjs`.
+`Beasts.Teleports.js`. `Crevices.Teleports.js` opens the rooms of the Lizardman Caves.
+All our windows share one dark steel look: `dungeoneering/server/Panels.Dungeoneering.js` puts it together from
+the pictures that `windows/art.mjs` draws.
 
 ## Raids
 

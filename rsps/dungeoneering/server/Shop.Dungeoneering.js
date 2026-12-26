@@ -2,7 +2,7 @@
 const Common = require("./Common.Dungeoneering");
 const Things = require("./Things.Dungeoneering");
 const Record = require("./Record.Dungeoneering");
-const { Panel, thousands, GOLD, DIM } = require("./Panels.Dungeoneering");
+const { Panel, thousands, GOLD, DIM, INK } = require("./Panels.Dungeoneering");
 
 const SHOP = 30113, ROW = 34;
 /**
@@ -27,9 +27,10 @@ const nameOf = (item) => Common.core.CacheDefinitions.getItem(itemId(item))?.nam
 
 const build = (window) => {
   const tokens = window.text([18, 34, 300, 20], "", { textColor: GOLD });
+  window.well([14, 54, 466, 204]);
   const view = window.list([18, 58, 458, 196], REWARDS.length * ROW);
   const rows = REWARDS.map((reward, i) => {
-    window.box([0, i * ROW, 440, ROW - 2], {}, view);
+    window.plate([0, i * ROW, 440, ROW - 2], {}, view, { cut: false });
     const icon = window.icon([6, i * ROW, 36, 32], view);
     const name = window.text([48, i * ROW, 250, 17], "", {}, view);
     window.text([48, i * ROW + 16, 250, 14], reward[3], { fontId: 494, textColor: DIM }, view);
@@ -48,7 +49,7 @@ function draw(player) {
   REWARDS.forEach(([item, needed, price], i) => {
     const can = level >= needed;
     player.getPacketSender().sendItemOnInterface(rows[i].icon, itemId(item), 0, 1);
-    panel.say(player, rows[i].name, nameOf(item)).say(player, rows[i].price, `<col=${can ? "9fd79a" : "ff7b70"}>Level ${needed}</col><br><col=${record.tokens >= price ? "ffd27f" : "ff7b70"}>${thousands(price)}</col>`);
+    panel.say(player, rows[i].name, nameOf(item)).say(player, rows[i].price, `<col=${can ? INK.green : INK.red}>Level ${needed}</col><br><col=${record.tokens >= price ? INK.gold : INK.red}>${thousands(price)}</col>`);
   });
 }
 /** Why somebody can't have a reward, or nothing. */

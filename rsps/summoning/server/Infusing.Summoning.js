@@ -1,6 +1,6 @@
 /** Obelisks: making pouches out of charms and shards, turning pouches into scrolls, and getting summoning points back. */
 const dungeons = require("./Dungeons.Summoning");
-const Common = dungeons("Common"), Work = dungeons("Work"), { Panel, GOLD, PALE, DIM, DARK, BUTTON, LIT } = dungeons("Panels");
+const Common = dungeons("Common"), Work = dungeons("Work"), { Panel, INK, PALE, DIM, DARK, BUTTON, LIT } = dungeons("Panels");
 const Things = require("./Things.Summoning");
 const { CREATURES, BY_SCROLL } = require("./Creatures.Summoning");
 const { POWERS } = require("./Powers.Summoning");
@@ -8,7 +8,7 @@ const { POWERS } = require("./Powers.Summoning");
 const OBELISK = 28716, SMALL_OBELISK = 29938, SCROLLS_A_POUCH = 10;
 const GROUP = 30116, OPS = [1, 5, 10, Infinity], ALL_OPS = 2 | 4 | 8 | 16 | 32;
 const LIST = { x: 12, y: 74, width: 470, height: 230 }, ROW = 40;
-const READY = "ffd27f", LOCKED = "a07060", MISSING = "e8ded0";
+const READY = INK.gold, LOCKED = INK.faint, MISSING = INK.pale;
 
 /** Every scroll once: [its creatures, the first of them]. */
 const SCROLLS = [...BY_SCROLL.values()];
@@ -63,17 +63,17 @@ function build(p) {
   const actions = (word) => [word, `${word} 5`, `${word} 10`, `${word} all`];
   const tab = (i, words) => {
     const at = [LIST.x + i * 116, 40, 110, 26];
-    const text = p.button(at, words, (player) => show(player, i));
-    tabs[i] = { mark: p.box([at[0], at[1] + 24, at[2], 2], { color: GOLD, mouseOverColor: GOLD, opacity: 0 }), text };
+    p.button(at, words, (player) => show(player, i));
+    tabs[i] = { mark: [...p.chosen(at, undefined, i > 0), p.text(at, words, { xTextAlignment: 1, isHidden: i > 0, hidden: i > 0 })] };
   };
   tab(0, "Pouches");
   tab(1, "Scrolls");
   p.text([LIST.x + 240, 40, 230, 26], "Right-click a row to make more at once.", { textColor: DIM, fontId: 494, xTextAlignment: 2 });
-  p.box([LIST.x - 4, LIST.y - 4, LIST.width + 8, LIST.height + 8], { opacity: 90 });
+  p.well([LIST.x - 4, LIST.y - 4, LIST.width + 8, LIST.height + 8]);
   const list = (i, rows, word, draw, press) => {
     const view = p.list([LIST.x, LIST.y, LIST.width, LIST.height], rows.length * ROW);
     const names = rows.map((row, n) => {
-      const y = n * ROW, button = p.box([0, y, LIST.width - 20, ROW - 4], { color: DARK, mouseOverColor: LIT, opacity: 60, actions: actions(word), flags: ALL_OPS }, view);
+      const y = n * ROW, button = p.plate([0, y, LIST.width - 20, ROW - 4], { color: DARK, mouseOverColor: LIT, actions: actions(word), flags: ALL_OPS }, view, { cut: false });
       p.presses.set(button, (player, event) => press(player, row, amounts(event)));
       return draw(row, y, view);
     });
@@ -95,7 +95,7 @@ function build(p) {
     p.text([42, y + 18, 404, 15], `Level ${level}. ${POWERS[power].says}`, { textColor: DIM, fontId: 494 }, view);
     return name;
   }, transform);
-  for (const widget of p.widgets) if (widget.uid === tabs[1].view || widget.uid === tabs[1].bar || widget.uid === tabs[1].mark) Object.assign(widget, { isHidden: true, hidden: true });
+  for (const widget of p.widgets) if (widget.uid === tabs[1].view || widget.uid === tabs[1].bar) Object.assign(widget, { isHidden: true, hidden: true });
 }
 const SHOWN = "summoning2010:tab";
 function show(player, wanted) {
@@ -104,7 +104,7 @@ function show(player, wanted) {
   draw(player);
 }
 const coloured = (words, able, ready) => `<col=${!able ? LOCKED : ready ? READY : MISSING}>${words}${ready && able ? ` (${ready})` : ""}</col>`;
-/** Names what can be made in gold, with how many, and what is still too hard in brown. */
+/** Names what can be made in orange, with how many, and what is still too hard in grey. */
 function draw(player) {
   if (!panel?.isOpen(player)) return;
   const level = Common.level(player, "SUMMONING"), tab = player.getAttribute(SHOWN) ?? 0;

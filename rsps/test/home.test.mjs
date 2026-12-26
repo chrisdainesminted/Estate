@@ -6,7 +6,7 @@ import { ourSpells, readSettings, writeSettings } from "../teleports/spells.mjs"
 
 const require = createRequire(import.meta.url);
 const { LISTS, CHANGES } = require("../teleports/server/Places.Teleports.js");
-const { arrange, noteOf, ONE_LINE, PICTURE, TAB_PICTURE } = require("../teleports/server/Window.Teleports.js");
+const { arrange, tabsFor, TABS, noteOf, ONE_LINE, PICTURE, TAB_PICTURE } = require("../teleports/server/Window.Teleports.js");
 const { BEASTS, STAND_INS, beastOf } = require("../teleports/server/Beasts.Teleports.js");
 const { SHOPS } = require("../home/server/Shops.Home.js");
 const home = require("../home/server/Home.plugin.js");
@@ -49,6 +49,30 @@ test("places stand four in a row under their heading", () => {
   const at = Object.fromEntries(parts.map(({ heading, place, at: [x, y] }) => [heading ?? place.name, [x, y]]));
   assert.deepEqual(at, { One: [0, 0], a: [0, 24], b: [116, 24], c: [232, 24], d: [348, 24], e: [0, 142], Two: [0, 260], f: [0, 284] });
   assert.equal(height, 402);
+});
+
+test("the tabs fill the window, side by side", () => {
+  const tabs = tabsFor(LISTS), [last, wide] = tabs.at(-1);
+  assert.equal(tabs[0][0], TABS.x);
+  assert.equal(last + wide, TABS.x + TABS.width);
+  tabs.forEach(([x, width], i) => {
+    assert.ok(width >= TABS.picture + TABS.words[LISTS[i].letter] + 6, LISTS[i].name);
+    if (i) assert.equal(x, tabs[i - 1][0] + tabs[i - 1][1] + TABS.gap);
+  });
+});
+
+test("a crevice of the Lizardman Caves leads to its other side, from either end", () => {
+  const { otherSide } = require("../teleports/server/Crevices.Teleports.js"), at = (x, y) => ({ getX: () => x, getY: () => y });
+  assert.deepEqual(otherSide(1298, 9959, at(1299, 9959)), [1295, 9959]);
+  assert.deepEqual(otherSide(1296, 9959, at(1295, 9959)), [1299, 9959]);
+  assert.equal(otherSide(1305, 9974, at(1305, 9973)), undefined);
+});
+
+test("a dungeon is on one tab only", () => {
+  const names = (letter) => LISTS.find((list) => list.letter === letter).places.map((place) => place.name).filter(Boolean);
+  const dungeons = names("D");
+  assert.ok(dungeons.length > 50);
+  for (const letter of ["B", "T", "W"]) assert.deepEqual(names(letter).filter((name) => dungeons.includes(name)), []);
 });
 
 test("bosses are on one tab only, and that tab warns of the Wilderness", () => {

@@ -51,16 +51,15 @@ test("the ice can always be crossed, and never holds anybody for good", () => {
     const all = [...rocks, ...pads].map(String), solid = new Set(rocks.map(String));
     assert.equal(new Set(all).size, all.length);
     assert.ok(all.every((key) => !SNOW.has(key)));
-    // Walk about at random for long enough and every pad gets slid over.
-    const lit = new Set();
-    let at = [7, 1];
-    for (let step = 0; step < 60000 && lit.size < pads.length; step++) {
-      const way = [Math.floor(Math.random() * 3) - 1, Math.floor(Math.random() * 3) - 1], to = [at[0] + way[0], at[1] + way[1]];
+    // Try every way from everywhere somebody can come to rest: every pad gets slid over.
+    const lit = new Set(), rests = new Map([["7,1", [7, 1]]]);
+    for (const at of rests.values()) for (let i = 0; i < 9; i++) {
+      const way = [Math.floor(i / 3) - 1, (i % 3) - 1], to = [at[0] + way[0], at[1] + way[1]];
       if (!way.some(Boolean) || to.some((one) => one < 1 || one > 14) || solid.has(to.join())) continue;
       if (way.every(Boolean) && (solid.has(`${to[0]},${at[1]}`) || solid.has(`${at[0]},${to[1]}`))) continue;
-      const path = slide(to, way, solid);
+      const path = slide(to, way, solid), end = path.at(-1);
       for (const tile of path) { assert.ok(!solid.has(tile.join())); if (pads.some((pad) => pad.join() === tile.join())) lit.add(tile.join()); }
-      at = path.at(-1);
+      if (!rests.has(end.join())) rests.set(end.join(), end);
     }
     assert.equal(lit.size, pads.length);
   }

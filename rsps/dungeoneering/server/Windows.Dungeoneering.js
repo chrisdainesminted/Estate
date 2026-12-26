@@ -2,7 +2,7 @@
 const Common = require("./Common.Dungeoneering");
 const Record = require("./Record.Dungeoneering");
 const Things = require("./Things.Dungeoneering");
-const { Panel, thousands, GOLD, ORANGE, DIM } = require("./Panels.Dungeoneering");
+const { Panel, thousands, GOLD, DIM, INK } = require("./Panels.Dungeoneering");
 const party = () => require("./Party.Dungeoneering");
 
 const PARTY = 30110, MAP = 30111, RESULTS = 30112;
@@ -18,13 +18,13 @@ function change(what, by) {
   };
 }
 const buildParty = (panel) => {
-  panel.text([18, 34, 220, 18], "Party", { fontId: 496, textColor: ORANGE });
+  panel.text([18, 34, 220, 18], "Party", { fontId: 496, textColor: GOLD });
   const members = Array.from({ length: 5 }, (_, i) => {
-    panel.box([18, 56 + i * 30, 220, 26]);
+    panel.plate([18, 56 + i * 30, 220, 26]);
     return [panel.text([26, 56 + i * 30, 120, 26]), panel.text([146, 56 + i * 30, 86, 26], "", { textColor: DIM, xTextAlignment: 2, fontId: 494 })];
   });
-  const hint = panel.text([18, 208, 220, 44], "", { textColor: DIM, fontId: 494, yTextAlignment: 0 });
-  const line = (y, title) => { panel.box([254, y, 222, 38]); panel.text([264, y, 90, 38], title, { textColor: GOLD }); };
+  const hint = panel.text([18, 208, 220, 44], "", { textColor: DIM, fontId: 494, yTextAlignment: 0, lineHeight: 14 });
+  const line = (y, title) => { panel.plate([254, y, 222, 38]); panel.text([264, y, 90, 38], title); };
   line(56, "Floor");
   panel.button([344, 64, 24, 22], "-", change("floor", -1), "Shallower");
   const floor = panel.text([368, 56, 76, 38], "", { xTextAlignment: 1 });
@@ -33,9 +33,9 @@ const buildParty = (panel) => {
   panel.button([344, 106, 24, 22], "-", change("complexity", -1), "Simpler");
   const complexity = panel.text([368, 98, 76, 38], "", { xTextAlignment: 1 });
   panel.button([444, 106, 24, 22], "+", change("complexity", 1), "Harder");
-  panel.box([254, 140, 222, 38]);
+  panel.plate([254, 140, 222, 38]);
   const sizes = Object.fromEntries(Object.keys(SIZE_NAMES).map((size, i) => [size, panel.button([260 + i * 71, 148, 68, 22], SIZE_NAMES[size], (player) => party().choose(player, { size }))]));
-  const theme = panel.text([254, 184, 222, 16], "", { textColor: ORANGE, xTextAlignment: 1 });
+  const theme = panel.text([254, 184, 222, 16], "", { textColor: GOLD, xTextAlignment: 1 });
   const about = panel.text([254, 202, 222, 50], "", { textColor: DIM, fontId: 494, xTextAlignment: 1, yTextAlignment: 0 });
   const start = panel.button([254, 262, 222, 34], "Enter the dungeon", (player) => party().start(player));
   panel.button([18, 262, 106, 34], "Leave party", (player) => { party().leave(player); }, "Leave");
@@ -49,13 +49,13 @@ function drawParty(player) {
   if (!now) return panel.close(player);
   members.forEach(([name, level], i) => {
     const one = now.members[i];
-    panel.say(player, name, one ? `${i ? "" : "<col=ffd27f>"}${one.getUsername()}` : "<col=6f6455>Empty").say(player, level, one ? `Level ${Record.level(one)}` : "");
+    panel.say(player, name, one ? `${i ? "" : `<col=${INK.gold}>`}${one.getUsername()}` : `<col=${INK.faint}>Empty`).say(player, level, one ? `Level ${Record.level(one)}` : "");
   });
   const record = Record.recordOf(player);
   panel.say(player, hint, `Right-click a player here to invite them.<br>Floors done: ${record.done.length}   Last run: ${record.previous}<br>Tokens: ${thousands(record.tokens)}`);
   panel.say(player, floor, `${now.floor} / ${party().deepest(now)}`).say(player, complexity, now.complexity);
-  for (const [size, id] of Object.entries(sizes)) panel.say(player, id, size === now.size ? `<col=ffffff>${SIZE_NAMES[size]}` : SIZE_NAMES[size]);
-  panel.say(player, theme, `${party().themeName(now.floor)} floor${record.done.includes(now.floor) ? " <col=5fd35f>(done)" : ""}`).say(player, about, COMPLEXITY[now.complexity]);
+  for (const [size, id] of Object.entries(sizes)) panel.say(player, id, size === now.size ? `<col=${INK.gold}>${SIZE_NAMES[size]}` : SIZE_NAMES[size]);
+  panel.say(player, theme, `${party().themeName(now.floor)} floor${record.done.includes(now.floor) ? " <col=${INK.green}>(done)" : ""}`).say(player, about, COMPLEXITY[now.complexity]);
 }
 function openParty(player) {
   if (require("./Floor.Dungeoneering").floorOf(player)) return openMap(player);
@@ -80,9 +80,9 @@ function askToReset(player) {
 
 const CELL = 30, ACROSS = 8;
 const LEFT = Math.round((494 - ACROSS * CELL) / 2) - 70, TOP = 46;
-const ROOMS = { base: 0x4f7f4a, boss: 0x8c2f28, plain: 0x7a6244, unseen: 0x3a3125 };
+const ROOMS = { base: 0x4f7f4a, boss: 0x8c2f28, plain: 0x5a6875, unseen: 0x2a323a };
 const buildMap = (panel) => {
-  panel.box([LEFT - 6, TOP - 6, ACROSS * CELL + 12, ACROSS * CELL + 12]);
+  panel.well([LEFT - 6, TOP - 6, ACROSS * CELL + 12, ACROSS * CELL + 12]);
   // One of each colour per square: which one shows says what's there.
   const cells = Array.from({ length: ACROSS * ACROSS }, (_, i) => {
     const x = LEFT + (i % ACROSS) * CELL, y = TOP + (ACROSS - 1 - Math.floor(i / ACROSS)) * CELL;
@@ -91,8 +91,8 @@ const buildMap = (panel) => {
     const kinds = Object.fromEntries(Object.entries(ROOMS).map(([kind, color]) => [kind, panel.box([x + 3, y + 3, CELL - 6, CELL - 6], { color, opacity: 0, hidden: true, isHidden: true })]));
     return { east, north, kinds, mark: panel.text([x, y, CELL, CELL], "", { xTextAlignment: 1 }) };
   });
-  const info = panel.text([LEFT + ACROSS * CELL + 18, TOP, 190, 100], "", { yTextAlignment: 0 });
-  panel.text([LEFT + ACROSS * CELL + 18, TOP + 104, 190, 60], "<col=9fd79a>Green</col>: start<br><col=ff7b70>Red</col>: boss<br>?: a door you haven't opened<br>1-5: players", { yTextAlignment: 0, textColor: DIM, fontId: 494 });
+  const info = panel.text([LEFT + ACROSS * CELL + 18, TOP, 190, 100], "", { yTextAlignment: 0, lineHeight: 18 });
+  panel.text([LEFT + ACROSS * CELL + 18, TOP + 104, 190, 60], `<col=${INK.green}>Green</col>: start<br><col=${INK.red}>Red</col>: boss<br>?: a door you haven't opened<br>1-5: players`, { yTextAlignment: 0, lineHeight: 14, textColor: DIM, fontId: 494 });
   const keys = panel.text([LEFT + ACROSS * CELL + 18, TOP + 168, 190, 74], "", { yTextAlignment: 0, textColor: GOLD, fontId: 494 });
   return { cells, info, keys };
 };
@@ -124,7 +124,7 @@ function drawMap(player) {
     panel.say(player, mark, marks.get(i) ? `<col=ffffff>${marks.get(i)}` : here?.mark ?? "");
   });
   const { plan } = floor;
-  panel.say(player, info, `<col=ff981f>Floor ${plan.floor}</col> (${party().themeName(plan.floor)})<br>${SIZE_NAMES[plan.size]}, complexity ${plan.complexity}<br>Rooms opened: ${floor.opened.size}<br>Deaths: ${floor.deaths.get(player) ?? 0}<br>Time: ${clock(floor.ticks)}`);
+  panel.say(player, info, `<col=${INK.gold}>Floor ${plan.floor}</col> (${party().themeName(plan.floor)})<br>${SIZE_NAMES[plan.size]}, complexity ${plan.complexity}<br>Rooms opened: ${floor.opened.size}<br>Deaths: ${floor.deaths.get(player) ?? 0}<br>Time: ${clock(floor.ticks)}`);
   panel.say(player, keys, floor.keys.size ? `Keys:<br>${[...floor.keys].map(Things.keyName).join("<br>")}` : "");
 }
 function openMap(player) { windows.Map.open(player); drawMap(player); }
@@ -138,14 +138,14 @@ const LINES = [
 ];
 const share = (n) => `${n > 0 ? "+" : ""}${Math.round(n * 100)}%`;
 const buildResults = (panel) => {
-  const head = panel.text([18, 34, 458, 20], "", { fontId: 496, textColor: ORANGE, xTextAlignment: 1 });
+  const head = panel.text([18, 34, 458, 20], "", { fontId: 496, textColor: GOLD, xTextAlignment: 1 });
   const lines = LINES.map(([title], i) => {
-    panel.box([18, 58 + i * 21, 270, 19]);
-    panel.text([26, 58 + i * 21, 150, 19], title, { textColor: GOLD, fontId: 494 });
+    panel.plate([18, 58 + i * 21, 270, 19], {}, undefined, { cut: false });
+    panel.text([26, 58 + i * 21, 150, 19], title, { textColor: DIM, fontId: 494 });
     return panel.text([160, 58 + i * 21, 120, 19], "", { xTextAlignment: 2, fontId: 494 });
   });
-  panel.box([302, 58, 174, 187]);
-  const right = panel.text([310, 66, 158, 170], "", { xTextAlignment: 1, yTextAlignment: 0 });
+  panel.plate([302, 58, 174, 187]);
+  const right = panel.text([310, 66, 158, 170], "", { xTextAlignment: 1, yTextAlignment: 0, lineHeight: 15 });
   panel.button([18, 262, 222, 34], "Next floor", (player) => openParty(player), "Go on");
   panel.button([254, 262, 222, 34], "Done", (player) => panel.close(player), "Close");
   return { head, lines, right };
@@ -156,7 +156,7 @@ function results(result) {
   panel.open(player);
   panel.say(player, head, `Floor ${result.floor} finished in ${clock(result.ticks)}`);
   LINES.forEach(([, value], i) => panel.say(player, lines[i], value(result)));
-  panel.say(player, right, `<col=ffd27f>Experience</col><br>${thousands(result.gained)}<br><br><col=ffd27f>Tokens</col><br>${thousands(result.tokens)}<br><br>${result.titles.map((title) => `<col=ff981f>${title}</col>`).join("<br>")}`);
+  panel.say(player, right, `<col=${INK.gold}>Experience</col><br>${thousands(result.gained)}<br><br><col=${INK.gold}>Tokens</col><br>${thousands(result.tokens)}<br><br>${result.titles.map((title) => `<col=${INK.gold}>${title}</col>`).join("<br>")}`);
 }
 
 const isMember = (now) => (player) => windows.Party.isOpen(player) && party().partyOf(player) === now;

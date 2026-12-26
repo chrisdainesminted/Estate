@@ -3,6 +3,7 @@ const path = require("path");
 const { LISTS, CHANGES } = require("./Places.Teleports");
 const { beastOf } = require("./Beasts.Teleports");
 const Window = require("./Window.Teleports");
+const Crevices = require("./Crevices.Teleports");
 
 const KNOWN = "../../interface/data/teleports.json";
 /** Only what the server's own list says about a place counts, wherever we show it. */
@@ -84,6 +85,7 @@ module.exports = {
     const lists = LISTS.map((list) => ({ ...list, places: list.places.map((place) => workOut(place, known)).filter(Boolean) }));
     window = Window.make(lists, go);
     window.panel.register(api);
+    Crevices.attach(api, core);
     api.onSpellCast((event) => {
       const list = LISTS.findIndex(({ spell }) => spell && spell === event.spellName);
       if (list < 0) return;

@@ -7,7 +7,7 @@ const Things = require("./Things.Dungeoneering");
 const Goods = require("./Goods.Dungeoneering");
 const Work = require("./Work.Dungeoneering");
 const Recipes = require("./Recipes.Dungeoneering");
-const { Panel, GOLD, DIM } = require("./Panels.Dungeoneering");
+const { Panel, GOLD, DIM, LIT } = require("./Panels.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
 const TIER_COUNT = 10;
@@ -394,7 +394,8 @@ const all = (event) => event?.option === "All" || event?.opId === 2;
 const build = (window) => {
   const grid = (left, columns, count, words, press) => Array.from({ length: count }, (_, i) => {
     const at = [left + (i % columns) * CELL, 62 + Math.floor(i / columns) * (CELL - 4), 36, 32];
-    window.presses.set(window.box(at, { actions: [words, "All"], flags: 6 }), (player, event) => press(player, i, all(event)));
+    window.presses.set(window.box(at, { mouseOverColor: LIT, actions: [words, "All"], flags: 6 }), (player, event) => press(player, i, all(event)));
+    window.rim(at);
     return window.icon(at, undefined, true);
   });
   const title = window.text([18, 36, 230, 20], "", { textColor: GOLD });
