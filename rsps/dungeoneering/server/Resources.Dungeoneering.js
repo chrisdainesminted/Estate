@@ -38,7 +38,7 @@ function place(floor, room) {
     const marked = Things.object(FISHING_SPOT_TILE), spots = [];
     for (const x of [0, 1]) for (const y of [0, 1]) spots.push(...floor.area.getChunkObjects(0, room.x * 2 + x, room.y * 2 + y).filter((object) => object.getId() === marked));
     if (spots.length) {
-      const spot = floor.spawn(room, FISHING_SPOT, Common.pick(spots).getLocation(), { calm: true, still: true });
+      const spot = floor.spawn(room, FISHING_SPOT, Common.pick(spots).getLocation(), { calm: true, still: true, reach: 3 });
       if (spot) spot.dungeonFish = { tier: Math.max(0, Goods.materialTier(floor.most("FISHING")) - Common.below(3)), left: Common.between(10, 20) };
     }
   }

@@ -95,3 +95,11 @@ test("every obstacle of the maze is there in all five parts of the dungeon", () 
   const { OBSTACLES } = require("../dungeoneering/server/StoneChallenges.Dungeoneering.js");
   for (const { ids, size } of Object.values(OBSTACLES)) { assert.equal(ids.length, 5); assert.ok(size >= 1 && size <= 3); }
 });
+
+test("a clicked option reaches the rooms as the menu spells it", () => {
+  // The server hands it on in small letters, and everything here compares it with the menu's own words.
+  const { objectOption } = require("../dungeoneering/server/Dungeoneering.plugin.js");
+  const definition = { getInteractions: () => ["Infuse-pouch", "Renew-points"] };
+  assert.equal(objectOption({ option: "renew-points", clickType: 2, definition }), "Renew-points");
+  assert.equal(objectOption({ option: "open" }), "open");
+});

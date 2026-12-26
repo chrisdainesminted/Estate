@@ -9,6 +9,8 @@ const { drawFloor } = require("./Layout.Dungeoneering");
 const Fighting = require("./Fighting.Dungeoneering");
 
 const { STEP, turnTile } = Rooms;
+/** A room with fewer tiles than this to walk on from the way in has more behind a bridge, a maze or roots. */
+const OPEN_ROOM = 60;
 const ROOM = 16;
 const SCENERY = 10;
 /** How hard the monsters are at each complexity. */
@@ -136,14 +138,46 @@ class Floor {
     for (const x of [0, 1]) for (const y of [0, 1]) found.push(...this.area.getChunkObjects(0, room.x * 2 + x, room.y * 2 + y).filter((object) => object.getId() === wanted && object.getType() === type));
     return found;
   }
-  randomTile(room, size = 1, { from = 2, to = 13, near = null, within = 3 } = {}) {
+  /** Every tile of a room that can be walked to from the way in, as "x,y". Water and walls leave some out. */
+  walkable(room) {
+    if (room.walkable) return room.walkable;
+    const { RegionManager } = Common.core;
+    const side = room.parent ? [0, 1, 2, 3].find((one) => room.x + STEP[one][0] === room.parent.x && room.y + STEP[one][1] === room.parent.y) : null;
+    const start = side === null ? this.tile(room, 7, 7) : this.doorway(room, side, 2).location;
+    const key = (tile) => `${tile.getX()},${tile.getY()}`, seen = room.walkable = new Set([key(start)]), open = [start];
+    while (open.length) {
+      const at = open.pop();
+      for (const [dx, dy] of STEP) {
+        const next = at.transform(dx, dy);
+        if (seen.has(key(next)) || this.roomAt(next) !== room || !RegionManager.canMovestart(at, next, 1, 1, this.area)) continue;
+        seen.add(key(next));
+        open.push(next);
+      }
+    }
+    return seen;
+  }
+  /** The closest place to a tile that somebody can stand on. */
+  nearest(room, tile) {
+    const walkable = this.walkable(room);
+    for (let far = 0; far <= 3; far++) for (let dx = -far; dx <= far; dx++) for (let dy = -far; dy <= far; dy++) {
+      const to = tile.transform(dx, dy);
+      if (walkable.has(`${to.getX()},${to.getY()}`)) return to;
+    }
+    return tile;
+  }
+  /**
+   * A free tile somebody can walk to, unless the room only opens up bit by bit; failing that, any free one,
+   * or nothing with `orNone`.
+   */
+  randomTile(room, size = 1, { from = 2, to = 13, near = null, within = 3, orNone = false } = {}) {
+    const walkable = this.walkable(room), partly = walkable.size < OPEN_ROOM;
     for (let attempt = 0; attempt < 300; attempt++) {
       const tile = near
         ? near.transform(Common.between(-within, within), Common.between(-within, within))
         : this.tile(room, Common.between(from, to + 1 - size), Common.between(from, to + 1 - size), size, size);
-      if (this.roomAt(tile) === room && this.free(tile, size)) return tile;
+      if (this.roomAt(tile) === room && (partly || (attempt > 200 && !orNone) || walkable.has(`${tile.getX()},${tile.getY()}`)) && this.free(tile, size)) return tile;
     }
-    return this.tile(room, 7, 7, size, size);
+    return orNone ? null : this.tile(room, 7, 7, size, size);
   }
 
   // ---- putting things down ----
@@ -167,11 +201,12 @@ class Floor {
     for (const player of this.players) player.getPacketSender().sendObjectAnimation(object, new Common.core.Animation(Things.anim(id)));
   }
 
-  spawn(room, id, location, { guardian = false, face = null, calm = false, still = false, health = null } = {}) {
+  /** `reach`: how far off it can be clicked from, for things that stand where nobody can walk. */
+  spawn(room, id, location, { guardian = false, face = null, calm = false, still = false, health = null, reach = 0 } = {}) {
     const npc = Common.api.spawnNpc({ id: Things.npc(id), x: location.getX(), y: location.getY(), z: 0, wanderRadius: still ? 0 : 5 });
     if (!npc) return null;
     npc.__skipDefaultRespawn = true;
-    Object.assign(npc, { dungeonFloor: this, dungeonRoom: room, dungeonGuardian: guardian, dungeonCalm: calm });
+    Object.assign(npc, { dungeonFloor: this, dungeonRoom: room, dungeonGuardian: guardian, dungeonCalm: calm, dungeonReach: reach });
     this.area.add(npc);
     if (health) npc.setMaxHitpoints(health).setHitpoints(health);
     if (still) npc.getMovementQueue().setBlockMovement(true).reset();
@@ -236,7 +271,7 @@ class Floor {
 
     if (room.key !== null) {
       const [x, y] = room.from.key ?? [7, 1];
-      this.drop(Things.KEY + 2 * room.key, 1, this.tile(room, x, y));
+      this.drop(Things.KEY + 2 * room.key, 1, this.nearest(room, this.tile(room, x, y)));
     }
     const { kind } = room.from;
     if (kind === "normal") {
@@ -270,6 +305,16 @@ class Floor {
     if (door.to.boss) { const { location, face } = this.doorway(room, door.side, 0); this.placeAt(Things.BOSS_DOOR[this.theme], location, face); }
   }
 
+  /** Opens or shuts a door inside a room: the leaf turns on its hinge into the next tile, and back. */
+  swing(object) {
+    const id = Things.idOf(object), type = object.getType(), [back, face] = object.dungeonShut ?? [];
+    this.remove(object);
+    if (back) return this.placeAt(id, back, face, type);
+    const from = object.getLocation(), turn = object.getFace();
+    const open = this.placeAt(id, from.transform(...STEP[turn]), (turn + 1) & 3, type);
+    open.dungeonShut = [from, turn];
+    return open;
+  }
   /** A click on any door of the dungeon. Answers whether it was one of ours. */
   useDoor(player, object) {
     const room = this.roomOf(player);
@@ -332,7 +377,8 @@ class Floor {
     if (Common.oneIn(8)) { const id = Fighting.slayerCreature(this.theme, this.most("SLAYER")); if (id) ids.push(id); }
     for (const id of ids) {
       const size = Common.core.CacheDefinitions.getNpc(Things.npc(id))?.size ?? 1;
-      this.spawn(room, id, this.randomTile(room, size), { guardian: guarded });
+      const tile = this.randomTile(room, size, { orNone: true });
+      if (tile) this.spawn(room, id, tile, { guardian: guarded }); // big ones don't fit everywhere
     }
     if (this.complexity >= 4 && room.critical && Common.oneIn(4)) require("./Hunter.Dungeoneering").spawn(this, room);
   }

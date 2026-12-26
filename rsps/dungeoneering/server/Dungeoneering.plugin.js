@@ -27,29 +27,34 @@ const Familiars = require("./Familiars.Dungeoneering");
 const { floorOf } = require("./Floor.Dungeoneering");
 
 const EXITS = Things.table([51156, 50604, 51704, 54675, 56149]);
+const SCENERY = 10; // anything below it is part of a wall
 let doorIds = null;
 const doors = () => doorIds ??= new Set([
   ...Things.DOOR, ...Things.BOSS_DOOR, ...Things.GUARDIAN_DOOR, ...Things.KEY_DOOR.flatMap((base) => Array.from({ length: 64 }, (_, i) => base + i)),
   ...Array.from({ length: 64 }, (_, i) => Things.LOCK + i), ...Object.values(Things.SKILL_DOORS).flatMap(({ closed, open = [] }) => [...closed, ...open]),
 ].filter(Boolean));
 
+/** What was picked from something's menu, as the menu spells it: the event itself has it in small letters. */
+const objectOption = (event) => event.definition?.getInteractions?.()?.[event.clickType - 1] ?? event.option ?? null;
+
 /** Anything clicked on a floor. */
 function clickObject(event) {
   const { player, object } = event;
   const floor = floorOf(player);
   if (!floor || event.handled) return;
-  const id = Things.idOf(object);
+  const id = Things.idOf(object), option = objectOption(event);
   const done = () => { event.handled = true; };
   if (doors().has(id)) { if (floor.useDoor(player, object)) done(); return; }
   if (Things.LADDER.includes(id)) { floor.vote(player); return done(); }
   if (EXITS.includes(id)) { askToLeave(player); return done(); }
-  if (Travel.PORTALS.includes(id)) { Travel.portal(player, floor, event.option); return done(); }
-  if (floor.roomOf(player)?.click?.(player, id, object, event.option)) return done();
-  if (Gathering.gather(player, floor, object) || Gathering.tend(player, floor, object, event.option)) return done();
+  if (Travel.PORTALS.includes(id)) { Travel.portal(player, floor, option); return done(); }
+  if (floor.roomOf(player)?.click?.(player, id, object, option)) return done();
+  if (Gathering.gather(player, floor, object) || Gathering.tend(player, floor, object, option)) return done();
   const name = nameOf(event.objectId);
+  if (/door$/i.test(name) && object.getType() < SCENERY && option === "Open") { floor.swing(object); return done(); }
   if (/door$/i.test(name)) { if (floor.useDoor(player, object)) done(); return; }
   if (name === "Altar") { pray(player); return done(); }
-  if (Making.useStation(player, floor, name, event.option)) return done();
+  if (Making.useStation(player, floor, name, option)) return done();
 }
 const nameOf = (objectId) => Common.core.CacheDefinitions.getObject(objectId)?.name ?? "";
 function pray(player) {
@@ -144,6 +149,7 @@ function teleport(event) {
 }
 
 module.exports = {
+  objectOption,
   name: "Dungeoneering",
   description: "The floors of Daemonheim: rooms, monsters, bosses, skills and rewards.",
   register(api) {
@@ -156,6 +162,7 @@ module.exports = {
 
     api.onObjectInteraction(clickObject);
     api.onNpcInteraction(clickNpc);
+    api.onNpcRoute((event) => { if (event.npc?.dungeonReach) Object.assign(event, { range: event.npc.dungeonReach, ignoreProjectileClip: true, handled: true }); });
     api.onItemAction(clickItem);
     api.onItemOnObject(useOnObject);
     api.onItemOnItem(useOnItem);

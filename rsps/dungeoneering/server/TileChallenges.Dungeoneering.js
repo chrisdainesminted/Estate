@@ -174,7 +174,7 @@ class SlidingTiles extends Challenge {
       [pieces[this.gap], pieces[next]] = [pieces[next], null];
       seen.add(this.gap = next);
     }
-    this.pieces = pieces.map((piece, place) => (piece === null ? null : this.spawn(PIECES[this.theme] + piece, ...PLACES[place], { still: true, face: this.tile(PLACES[place][0], PLACES[place][1] - 3, 2) })));
+    this.pieces = pieces.map((piece, place) => (piece === null ? null : this.spawn(PIECES[this.theme] + piece, ...PLACES[place], { still: true, reach: 15, face: this.tile(PLACES[place][0], PLACES[place][1] - 3, 2) })));
   }
   clickNpc(player, id, npc) {
     const place = this.pieces.indexOf(npc);
