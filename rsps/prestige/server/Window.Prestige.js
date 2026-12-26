@@ -1,6 +1,6 @@
 /** The prestige window: the three times and what each brings, how far somebody is, and the button to begin again. */
 const path = require("path");
-const { RANKS, NEEDED, short } = require("./Ranks.Prestige");
+const { RANKS, WEAPONS, NEEDED, rewardOf, short } = require("./Ranks.Prestige");
 const { timesOf } = require("../modes/Choices.Modes");
 
 const GROUP = 30118, ROW = 88;
@@ -21,10 +21,10 @@ function make({ see, go, replace }) {
       const icon = p.icon([22, y + 26, 36, 32]);
       p.text([68, y + 5, 130, 20], `${times} prestige`, { textColor: GOLD, fontId: 496 });
       const state = p.text([170, y + 5, 94, 20], "", { fontId: 494, xTextAlignment: 2 });
-      p.text([68, y + 24, 200, 18], name, { textColor: PALE });
-      p.text([68, y + 41, 200, 18], line, { textColor: PALE, fontId: 494 });
+      const title = p.text([68, y + 24, 200, 18], name, { textColor: PALE });
+      const words = p.text([68, y + 41, 200, 18], line, { textColor: PALE, fontId: 494 });
       const rate = p.text([68, y + 60, 200, 18], "", { textColor: DIM, fontId: 494 });
-      return { next, mark, icon, state, rate };
+      return { next, mark, icon, title, words, state, rate };
     });
     const count = p.text([286, 38, 196, 20], "", { textColor: GOLD, fontId: 496 });
     const left = p.text([286, 60, 196, 126], "", { textColor: PALE, yTextAlignment: 0, lineHeight: 14 });
@@ -36,11 +36,11 @@ function make({ see, go, replace }) {
 
   function open(player) {
     panel.open(player);
-    const { rank, levels, rate } = see(player), { rows, count, left } = panel.parts;
+    const { rank, levels, rate, weapon } = see(player), { rows, count, left } = panel.parts;
     rows.forEach((row, i) => {
-      const state = i < rank ? `<col=${GREEN}>Done</col>` : i === rank ? "Next" : "";
-      player.getPacketSender().sendItemOnInterface(row.icon, RANKS[i].item, 0, 1);
-      panel.say(player, row.state, state).say(player, row.rate, `XP rate after it: ${timesOf(rate, i + 1)} x`).show(player, row.next, i === rank).show(player, row.mark, i === rank);
+      const reward = rewardOf(RANKS[i], { rate, weapon }), state = i < rank ? `<col=${GREEN}>Done</col>` : i === rank ? "Next" : "";
+      player.getPacketSender().sendItemOnInterface(row.icon, reward.item ?? WEAPONS[0].items[rate], 0, 1);
+      panel.say(player, row.title, reward.name).say(player, row.words, reward.line).say(player, row.state, state).say(player, row.rate, `XP rate after it: ${timesOf(rate, i + 1)} x`).show(player, row.next, i === rank).show(player, row.mark, i === rank);
     });
     const missing = short(levels), rest = missing.length - LISTED;
     panel.say(player, count, rank >= RANKS.length ? "All three done" : `${levels.length - missing.length} of ${levels.length} skills at ${NEEDED}`);

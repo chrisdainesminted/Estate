@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { RANKS, SEAL, startOf, short, refusal, replacement } = require("../prestige/server/Ranks.Prestige.js");
+const { RANKS, SEAL, WEAPONS, weaponFrom, rewardOf, startOf, short, refusal, replacement } = require("../prestige/server/Ranks.Prestige.js");
 const { ROWS, iconOf, isOurs } = require("../prestige/server/Icons.Prestige.js");
 
 const ready = { rank: 0, levels: [["Attack", 99], ["Hitpoints", 99]], worn: false, familiar: false, near: true };
@@ -24,10 +24,29 @@ test("skills start over, lowest listed first", () => {
 });
 
 test("the king replaces only what was earned and lost", () => {
-  const lost = { rank: 2, near: true, has: () => false, room: 5 };
-  assert.deepEqual(replacement(lost).lost, RANKS.slice(0, 2));
-  assert.deepEqual(replacement({ ...lost, has: (item) => item === RANKS[0].item }).lost, [RANKS[1]]);
+  const lost = { rank: 2, rate: "hard", near: true, has: () => false, room: 5 };
+  const names = (change) => replacement({ ...lost, ...change }).lost.map(({ name }) => name);
+  assert.deepEqual(names(), RANKS.slice(0, 2).map(({ name }) => name));
+  assert.deepEqual(names({ has: (item) => item === RANKS[0].item }), [RANKS[1].name]);
+  assert.equal(names({ rank: 3 }).length, 2);
+  assert.equal(replacement({ ...lost, rank: 3, weapon: "bow" }).lost[2].item, WEAPONS[1].items.hard);
   for (const [change, words] of [[{ rank: 0 }, /haven't earned/], [{ near: false }, /King Roald/], [{ has: () => true }, /still have/], [{ room: 1 }, /room/]]) assert.match(replacement({ ...lost, ...change }).no, words);
+});
+
+test("the third time brings a weapon to pick, in the colour and strength of the XP rate", async () => {
+  const { RATES } = require("../modes/server/Choices.Modes.js"), { ITEMS } = await import("../prestige/items.mjs");
+  const { ARROWS, BOLTS } = require("../prestige/server/Weapons.Prestige.js");
+  const rates = RATES.map(({ id }) => id), itemWith = (id) => ITEMS.find((item) => item.id === id);
+  assert.equal(rewardOf(RANKS[2], { rate: "easy" }).item, undefined);
+  for (const things of [ARROWS, BOLTS, ...WEAPONS.map(({ items }) => items)]) assert.deepEqual(Object.keys(things), rates);
+  for (const { id, name, items } of WEAPONS) {
+    assert.deepEqual(rates.map((rate) => rewardOf(RANKS[2], { rate, weapon: id }).item), Object.values(items));
+    const made = Object.values(items).map(itemWith), sum = ({ itemDef }) => itemDef.bonuses.reduce((a, b) => a + b);
+    assert.ok(made.every((item) => item.objType.name === name && weaponFrom(item.id).id === id));
+    assert.equal(new Set(made.map(({ objType }) => objType.recolorTo.join())).size, rates.length);
+    assert.ok(sum(made[0]) < sum(made[1]) && sum(made[1]) < sum(made[2]));
+  }
+  assert.equal(weaponFrom(SEAL), null);
 });
 
 test("each prestige has its own dot, smaller than a letter", () => {

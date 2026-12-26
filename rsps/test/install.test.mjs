@@ -117,9 +117,11 @@ test("the prestige items join the game's extra items, once however often it runs
   const first = read(dir, file);
   install(dir);
   assert.equal(read(dir, file), first);
-  assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, 51001, 51002, 51003]);
-  const { RANKS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Ranks.Prestige.js"));
-  assert.deepEqual(RANKS.map(({ item, name }) => [item, name]), JSON.parse(first).slice(2).map(({ id, objType }) => [id, objType.name]));
+  assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, ...Array.from({ length: 11 }, (_, i) => 51001 + i)]);
+  const { RANKS, WEAPONS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Ranks.Prestige.js"));
+  const named = new Map(JSON.parse(first).map(({ id, objType }) => [id, objType?.name]));
+  for (const { item, name } of RANKS.slice(0, 2)) assert.equal(named.get(item), name);
+  for (const { items, name } of WEAPONS) for (const item of Object.values(items)) assert.equal(named.get(item), name);
   for (const [file, edits] of TOOL_EDITS) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
   assert.throws(() => addItems('[\n  {"id": 51002, "objType": {"name": "Something else"}}\n]'));
 });

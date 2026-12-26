@@ -50,6 +50,7 @@ function choose(player, wanted) {
     if (refusal(current(player), wanted)) return;
     if (!setMode(player, wanted.mode)) return void player.sendMessage("You can't play that mode in this world.");
     player.setAttribute(RATE, wanted.rate);
+    api.emitCustomEvent("modes2010:chosen", { player });
     window.panel.close(player);
     player.sendMessage(`You play as: <col=a00000>${describe(player, wanted)}</col>.`);
     if (before) return;

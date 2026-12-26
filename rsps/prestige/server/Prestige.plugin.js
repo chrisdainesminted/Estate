@@ -3,19 +3,17 @@
  * three times. Each time brings an item, a dot beside their name, and slower XP. He also replaces
  * an item somebody has lost.
  */
-const { RANKS, BLADE, startOf, refusal, replacement } = require("./Ranks.Prestige");
+const { RANKS, weaponOf, weaponFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
 const Icons = require("./Icons.Prestige");
 const Seal = require("./Seal.Prestige");
 const Window = require("./Window.Prestige");
+const Weapons = require("./Weapons.Prestige");
 const { PRESTIGE, prestigeOf, timesOf } = require("../modes/Choices.Modes");
 
-const RATE = "modes2010:rate";
+const RATE = "modes2010:rate", WEAPON = "prestige2010:weapon";
 const KING = 5215, KING_AT = [3096, 3505], TALK = 1, CLOSE = 10;
 const FIREWORKS = 199;
-/** Game ticks between the blade's hits: 1.2 seconds. A whip takes four, and the quickest the game itself has three. */
-const BLADE_TICKS = 2;
-
-let api, core, window;
+let api, core, window, picker;
 
 const levelsOf = (player) => core.Skill.values().map((skill) => [skill.getName(), player.getSkillManager().getMaxLevel(skill)]);
 const isNear = (player) => {
@@ -24,7 +22,7 @@ const isNear = (player) => {
 };
 const isWearing = (player) => player.getEquipment().getItems().some((item) => item && item.getId() > 0);
 const familiarOf = (player) => require("../dungeoneering/Familiars.Dungeoneering").familiarOf(player);
-const see = (player) => ({ rank: prestigeOf(player), levels: levelsOf(player), rate: player.getAttribute(RATE) });
+const see = (player) => ({ rank: prestigeOf(player), levels: levelsOf(player), rate: player.getAttribute(RATE), weapon: player.getAttribute(WEAPON) });
 const why = (player) => refusal({ ...see(player), worn: isWearing(player), familiar: Boolean(familiarOf(player)), near: isNear(player) });
 
 /** The dot before somebody's name, after any the game itself put there. */
@@ -54,13 +52,44 @@ function give(player, id) {
   return "";
 }
 function replace(player) {
-  const { no, lost } = replacement({ rank: prestigeOf(player), near: isNear(player), has: hasOne(player), room: player.getInventory().getFreeSlots() });
+  const { no, lost } = replacement({ ...see(player), near: isNear(player), has: hasOne(player), room: player.getInventory().getFreeSlots() });
   if (no) return void player.sendMessage(no);
   for (const { item, name } of lost) {
     give(player, item);
     player.sendMessage(`King Roald gives you another ${name}.`);
   }
 }
+
+/** Gives the weapon the colour of the rate its owner plays, wherever they keep it. Only an easier rate can be changed to, so a red one was never anything less. */
+function match(player) {
+  for (const place of [player.getInventory(), player.getEquipment(), ...player.getBanks()]) {
+    let changed = false;
+    for (const item of place?.getItems() ?? []) {
+      const right = item && weaponFrom(item.getId())?.items[player.getAttribute(RATE)];
+      if (!right || right === item.getId()) continue;
+      item.setId(right);
+      changed = true;
+    }
+    if (!changed) continue;
+    if (place === player.getInventory() || place === player.getEquipment()) place.refreshItems();
+    if (place === player.getEquipment()) player.getUpdateFlag().flag(core.Flag.APPEARANCE);
+  }
+}
+
+/** Whether somebody has earned a weapon and not yet said which. */
+const canPick = (player) => prestigeOf(player) >= RANKS.length && !weaponOf(player.getAttribute(WEAPON));
+function pick(player, { id, name }) {
+  picker.panel.close(player);
+  if (!canPick(player)) return;
+  api.sendMultiChatboxPrompt(player, `Take the ${name}? You can't swap it later.`, `Yes, the ${id}.`, () => {
+    if (!canPick(player)) return;
+    player.setAttribute(WEAPON, id);
+    const { item } = rewardOf(RANKS[RANKS.length - 1], see(player));
+    player.sendMessage(`You take the <col=a05a00>${name}</col>${give(player, item)}.`);
+  }, "No, let me look again.", () => picker.open(player));
+}
+/** The prestige window, or the choice of weapon for somebody who still has it to make. */
+const open = (player) => (canPick(player) ? picker : window).open(player);
 
 function prestige(player) {
   const no = why(player);
@@ -71,9 +100,10 @@ function prestige(player) {
   dress(player);
   player.performGraphic(new core.Graphic(FIREWORKS, core.GraphicHeight.HIGH));
   core.World.sendMessage(`<img=${Icons.iconOf(rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
-  const where = give(player, RANKS[rank - 1].item);
-  player.sendMessage(`You earn the <col=a05a00>${name}</col>${where}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
+  const { item } = rewardOf(RANKS[rank - 1], see(player));
+  player.sendMessage(`You earn ${item ? `the <col=a05a00>${name}</col>${give(player, item)}` : `a <col=a05a00>${name}</col>`}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
   api.emitCustomEvent("prestige2010:done", { player, rank });
+  if (canPick(player)) picker.open(player);
 }
 function go(player) {
   const no = why(player);
@@ -85,7 +115,7 @@ function go(player) {
 function talk(event) {
   if (!event.npc?.homePrestige || event.clickType !== TALK) return;
   event.handled = true;
-  window.open(event.player);
+  open(event.player);
 }
 
 module.exports = {
@@ -97,15 +127,19 @@ module.exports = {
     window = Window.make({ see, go, replace });
     window.panel.register(api);
     Seal.register(api);
-    api.registerWeaponProfile({ itemIds: [BLADE], attackSpeed: BLADE_TICKS });
+    picker = Weapons.makePicker({ pick, rateOf: (player) => player.getAttribute(RATE) });
+    picker.panel.register(api);
+    Weapons.registerWeapons(api);
     api.persistAttribute(PRESTIGE, null);
-    api.onPlayerLogin(({ player }) => after(player, () => { sendPictures(player); dress(player); }));
+    api.persistAttribute(WEAPON, null);
+    api.onPlayerLogin(({ player }) => after(player, () => { sendPictures(player); dress(player); match(player); }));
+    api.onCustomEvent("modes2010:chosen", ({ player }) => match(player));
     api.onCustomEvent("account:refresh-chat-icons", ({ player }) => after(player, dress));
     api.onServerStartup(() => {
       const npc = api.spawnNpc({ id: KING, x: KING_AT[0], y: KING_AT[1], z: 0, wanderRadius: 0, face: core.Direction.SOUTH.getId() });
       if (npc) npc.homePrestige = true;
     });
     api.onBeforeNpcInteraction(talk);
-    api.registerCommand("prestige", ({ player }) => { window.open(player); return true; }, core.PlayerRights.NONE, "See your prestige and what it takes");
+    api.registerCommand("prestige", ({ player }) => { open(player); return true; }, core.PlayerRights.NONE, "See your prestige and what it takes");
   },
 };

@@ -159,19 +159,26 @@ unlocks. They must have taken off what they wear and sent their familiar away.
 | Start | | | 150 x | 50 x | 15 x |
 | First | Dominion multitool | Bronze | 125 x | 42 x | 10 x |
 | Second | Dominion seal | Silver | 100 x | 34 x | 5 x |
-| Third | Dominion blade | Gold | 75 x | 25 x | 2 x |
+| Third | Dominion weapon | Gold | 75 x | 25 x | 2 x |
 
 - **Multitool:** an axe, a pickaxe and a harpoon in one, as good as the dragon ones.
 - **Seal:** while it's carried, all that's gathered goes straight to the bank, so a full inventory
   stops nobody. An Ultimate Ironman gets bank notes instead. Its Toggle option turns it off and on.
-- **Blade:** hits every 1.2 seconds, where a whip takes 2.4.
+- **Weapon:** pick one of three, once: a rapier, a bow or a staff. Each hits every 1.2 seconds, where a
+  whip takes 2.4 (the bow on Rapid). The bow needs no arrows and the staff no runes. They are black, with
+  the colour of the XP rate their owner plays, and the harder the rate, the stronger they are:
 
-None of them asks for a level or can be traded, and King Roald replaces a lost one for nothing.
-A tiny dot stands before the player's name in the chat, and everybody online is told.
+  | Rate | Colour | Accuracy | Strength | The staff's magic damage |
+  |---|---|---|---|---|
+  | Easy | Green | +95 | +70 | +5% |
+  | Normal | Blue | +105 | +80 | +12% |
+  | Hard | Red | +115 | +90 | +20% |
+
+  A weapon changes with its owner's rate.
 
 Names and rules are in `prestige/server/Ranks.Prestige.js`, the XP rates in `modes/server/Choices.Modes.js`.
 `prestige/items.mjs` makes the items from the shapes of ones the game has, in our own colours, sets how
-strong the blade is, and adds the tool to the game's lists of tools. Still to come: perks.
+strong the weapons are, and adds the tool to the game's lists of tools. Still to come: perks.
 
 ## The skills
 

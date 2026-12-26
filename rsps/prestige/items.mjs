@@ -1,6 +1,6 @@
 /** The things a prestige brings: the shape of something the game has, in our own colours. Their names are in `server/Ranks.Prestige.js`. */
 import { createRequire } from "node:module";
-const { RANKS } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
+const { RANKS, WEAPONS, TOOL } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
 
 const SKILLS = 25;
 /** The game writes a colour as one number: hue (0-63), how strong (0-7), how light (0-127). */
@@ -8,37 +8,68 @@ const colour = (hue, strong, light) => (hue << 10) | (strong << 7) | light;
 const recolour = (pairs) => ({ recolorFrom: pairs.map(([from]) => from), recolorTo: pairs.map(([, to]) => colour(...to)) });
 const WIELD = [null, "Wield", null, null, "Drop"];
 
-/** Bronze, silver and gold, as the dots by a name. */
+/** Bronze and silver, as the first two dots by a name. */
 const LOOKS = [
   // A dragon pickaxe's shape: its head, then its handle.
   { baseItemId: 11920, objType: { inventoryActions: WIELD, ...recolour([[935, [5, 6, 62]], [924, [5, 6, 48]], [45, [6, 2, 28]]]) } },
   // A seal: its face, then its edge and marks.
   { baseItemId: 9040, objType: { inventoryActions: ["Toggle", null, null, null, "Drop"], ...recolour([[10283, [36, 1, 88]], [24, [36, 2, 30]]]) } },
-  // A curved blade, then its hilt from dark to light.
-  { baseItemId: 23995, objType: { inventoryActions: WIELD, ...recolour([[33001, [8, 7, 68]], [32995, [7, 7, 56]], [6554, [36, 3, 14]], [6430, [36, 3, 18]], [6435, [36, 3, 22]], [6439, [36, 3, 26]], [6315, [36, 2, 34]]]) } },
 ];
-// Stab, slash, crush, magic and ranged; the same again for defence; then strength, ranged strength, magic damage and prayer.
-const BLADE = [90, 105, 0, 0, 0, 0, 0, 0, 0, 0, 70, 0, 0, 0];
+/** Each XP rate's colour and strength. The colour is hue, how strong and how light; the harder the rate, the better the weapon. */
+const TIERS = {
+  easy: { colour: [21, 6, 44], accuracy: 95, strength: 70, magic: 5, says: "Green: its owner plays on Easy." },
+  normal: { colour: [41, 6, 52], accuracy: 105, strength: 80, magic: 12, says: "Blue: its owner plays on Normal." },
+  hard: { colour: [0, 7, 46], accuracy: 115, strength: 90, magic: 20, says: "Red: its owner took the hard road." },
+};
+const black = (light) => [0, 0, light];
+const shades = ([hue, strong, light], pairs) => pairs.map(([from, times]) => [from, [hue, strong, Math.round(light * times)]]);
+/** The three weapons: a shape the game has, painted black, with the tier's colour on it. The 14 bonuses are for stab, slash, crush, magic and ranged; the same again for defence; then strength, ranged strength, magic damage and prayer. */
+const SHAPES = {
+  // The hilt has the colour.
+  rapier: {
+    baseItemId: 25734,
+    paint: (tint) => [[43090, black(16)], [43113, black(24)], [90, black(16)], [43294, black(12)], ...shades(tint, [[6695, 0.75], [6709, 1], [6736, 1.35], [6744, 1.5]])],
+    bonuses: ({ accuracy, strength }) => [accuracy, accuracy - 25, 0, 0, 0, 0, 0, 0, 0, 0, strength, 0, 0, 0],
+  },
+  // The grip and the edges have it.
+  bow: {
+    baseItemId: 27187, itemDef: { weaponInterface: "SHORTBOW" },
+    paint: (tint) => [[4, black(14)], ...shades(tint, [[268, 0.6], [398, 0.75], [404, 1], [406, 1.2], [664, 1.2]])],
+    bonuses: ({ accuracy, strength }) => [0, 0, 0, 0, accuracy, 0, 0, 0, 0, 0, 0, strength, 0, 0],
+  },
+  // The head has it.
+  staff: {
+    baseItemId: 24422, itemDef: { weaponInterface: "POWERED_STAFF", standAnim: 813 },
+    paint: (tint) => [[7326, black(24)], [7333, black(30)], [7442, black(16)], ...shades(tint, [[61962, 0.7], [61838, 0.85], [61718, 1.1], [61598, 1.4]])],
+    bonuses: ({ accuracy, magic }) => [0, 0, 0, accuracy, 0, 0, 0, 0, 0, 0, 0, 0, magic, 0],
+  },
+};
 
-export const ITEMS = RANKS.map(({ item, name, examine }, i) => ({
-  id: item, baseItemId: LOOKS[i].baseItemId,
-  objType: { name, examine, isTradable: false, subops: [], ...LOOKS[i].objType },
+const make = (id, name, examine, baseItemId, objType, itemDef) => ({
+  id, baseItemId, objType: { name, examine, isTradable: false, subops: [], ...objType },
   // No levels to use them, as somebody who has just prestiged has none. Worth nothing, as King Roald replaces them for nothing.
-  itemDef: { tradeable: false, requirements: Array(SKILLS).fill(0), value: 0, highAlch: 0, lowAlch: 0, ...(i === 2 && { bonuses: BLADE }) },
-}));
+  itemDef: { tradeable: false, requirements: Array(SKILLS).fill(0), value: 0, highAlch: 0, lowAlch: 0, ...itemDef },
+});
+export const ITEMS = [
+  ...LOOKS.map(({ baseItemId, objType }, i) => make(RANKS[i].item, RANKS[i].name, RANKS[i].examine, baseItemId, objType)),
+  ...WEAPONS.flatMap(({ id, name, items }) => Object.entries(items).map(([rate, item]) => {
+    const { baseItemId, paint, bonuses, itemDef } = SHAPES[id], tier = TIERS[rate];
+    return make(item, name, tier.says, baseItemId, { inventoryActions: WIELD, ...recolour(paint(tier.colour)) }, { ...itemDef, bonuses: bonuses(tier) });
+  })),
+];
 
 /** Puts them at the end of the game's list of extra items, in place of any of ours already there. `text` is that file. */
 export function addItems(text) {
-  const ours = new Map(ITEMS.map(({ id, objType }) => [id, objType.name]));
-  if (JSON.parse(text).some(({ id, objType }) => ours.has(id) && ours.get(id) !== objType?.name)) throw new Error("The game has items of its own with the prestige items' numbers.");
-  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":5100[123],/.test(line)).join("\n").replace(/,$/, "");
+  const ours = new Set(ITEMS.map(({ id }) => id));
+  if (JSON.parse(text).some(({ id, objType }) => ours.has(id) && !objType?.name?.startsWith("Dominion "))) throw new Error("The game has items of its own with the prestige items' numbers.");
+  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1[01]),/.test(line)).join("\n").replace(/,$/, "");
   const out = `${rest},\n${ITEMS.map((item) => `  ${JSON.stringify(item)}`).join(",\n")}\n]\n`;
   JSON.parse(out);
   return out;
 }
 
 /** The game's own lists of axes, pickaxes and harpoons, with our tool in each: as good as a dragon one, and picked before a rune one. */
-const TOOL = RANKS[0].item, SKILL_FILES = "server/plugins/skills";
+const SKILL_FILES = "server/plugins/skills";
 const OURS = "  // Our prestige tool: a dragon one that asks for no level.\n";
 const line = (file, before, ours) => [file, [[before, `${OURS}${ours}\n${before}`]]];
 export const TOOL_EDITS = [

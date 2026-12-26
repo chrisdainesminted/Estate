@@ -7,9 +7,23 @@ const NEEDED = 99, HITPOINTS = "Hitpoints";
 const RANKS = [
   { times: "First", item: 51001, name: "Dominion multitool", examine: "An axe, a pickaxe and a harpoon in one.", line: "Axe, pickaxe and harpoon in one." },
   { times: "Second", item: 51002, name: "Dominion seal", examine: "Sends all you gather to your bank.", line: "All you gather goes to your bank." },
-  { times: "Third", item: 51003, name: "Dominion blade", examine: "Nothing swings faster.", line: "The fastest blade there is." },
+  { times: "Third", name: "Dominion weapon", line: "A rapier, a bow or a staff: your pick." },
 ];
-const [TOOL, SEAL, BLADE] = RANKS.map(({ item }) => item);
+const [{ item: TOOL }, { item: SEAL }] = RANKS;
+/** The third time brings one of these, to pick. Each has a colour and a strength for the XP rate its owner plays. */
+const WEAPONS = [
+  { id: "rapier", name: "Dominion rapier", style: "Melee", about: "Hits every 1.2 seconds.<br>Goes with a shield.", items: { easy: 51003, normal: 51004, hard: 51005 } },
+  { id: "bow", name: "Dominion bow", style: "Ranged", about: "Fires every 1.2 seconds on Rapid.<br>Never needs arrows.", items: { easy: 51006, normal: 51007, hard: 51008 } },
+  { id: "staff", name: "Dominion staff", style: "Magic", about: "Casts every 1.2 seconds.<br>Never needs runes.", items: { easy: 51009, normal: 51010, hard: 51011 } },
+];
+const weaponOf = (id) => WEAPONS.find((weapon) => weapon.id === id) ?? null;
+/** The weapon a thing is, in whichever colour, or null. */
+const weaponFrom = (item) => WEAPONS.find(({ items }) => Object.values(items).includes(item)) ?? null;
+/** What a prestige brought somebody: `{ item, name, line }`. The third has no item until they have picked. */
+function rewardOf(rank, { rate, weapon }) {
+  const picked = rank.item ? null : weaponOf(weapon);
+  return picked ? { item: picked.items[rate] ?? picked.items.normal, name: picked.name, line: `${picked.style}, a hit every 1.2 seconds.` } : rank;
+}
 
 /** The level a skill starts from, by its name. */
 const startOf = (skill) => (skill === HITPOINTS ? 10 : 1);
@@ -28,12 +42,12 @@ function refusal({ rank, levels, worn, familiar, near }) {
 }
 
 /** What King Roald can replace: `{ lost }`, or `{ no }` with why he can't. `has(item)` says whether the player still has one, `room` how many more they can carry. */
-function replacement({ rank, near, has, room }) {
+function replacement({ rank, rate, weapon, near, has, room }) {
   if (!rank) return { no: "Each prestige brings an item of its own. You haven't earned one yet." };
   if (!near) return { no: "Speak to King Roald at home to get an item back." };
-  const lost = RANKS.slice(0, rank).filter(({ item }) => !has(item));
+  const lost = RANKS.slice(0, rank).map((one) => rewardOf(one, { rate, weapon })).filter(({ item }) => item && !has(item));
   if (!lost.length) return { no: "You still have everything you earned. Look in your bank." };
   return room < lost.length ? { no: "Make some room in your inventory first." } : { lost };
 }
 
-module.exports = { RANKS, TOOL, SEAL, BLADE, NEEDED, startOf, short, refusal, replacement };
+module.exports = { RANKS, TOOL, SEAL, WEAPONS, NEEDED, weaponOf, weaponFrom, rewardOf, startOf, short, refusal, replacement };
