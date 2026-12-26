@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { EFFECT_EDITS, install, TITLE_EDITS } from "../install.mjs";
 import { addItems, TOOL_EDITS } from "../prestige/items.mjs";
+import { RAID_EDITS } from "../raids/edits.mjs";
 import { addShots } from "../prestige/shots.mjs";
 import look from "../look/look.js";
 import loading from "../title/loading.js";
@@ -42,7 +43,7 @@ const CODE = {
     return this;
 `,
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
-  ...Object.fromEntries([...EFFECT_EDITS, ...TITLE_EDITS, ...TOOL_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
+  ...Object.fromEntries([...EFFECT_EDITS, ...TITLE_EDITS, ...TOOL_EDITS, ...RAID_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
 };
 const NAME = JSON.parse(readFileSync(new URL("../world/world.local.json", import.meta.url), "utf8")).name;
 
@@ -124,7 +125,7 @@ test("the prestige items join the game's extra items, once however often it runs
   const named = new Map(JSON.parse(first).map(({ id, objType }) => [id, objType?.name]));
   for (const { item, name } of RANKS.slice(0, 2)) assert.equal(named.get(item), name);
   for (const { items, name } of WEAPONS) assert.deepEqual(Object.values(items).map((item) => named.get(item)), ["T1", "T2", "T3"].map((tier) => `${name} (${tier})`));
-  for (const [file, edits] of [...EFFECT_EDITS, ...TOOL_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
+  for (const [file, edits] of [...EFFECT_EDITS, ...TOOL_EDITS, ...RAID_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
   const { BOLTS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Weapons.Prestige.js"));
   const { assets } = JSON.parse(read(dir, "server/data/definitions/custom-definitions.json"));
   assert.deepEqual(assets.map(({ id }) => id), [50000, ...Object.values(BOLTS).flat()]);

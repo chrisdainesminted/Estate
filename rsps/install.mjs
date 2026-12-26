@@ -7,6 +7,7 @@ import { makeArt, VERSION } from "./frame/art.mjs";
 import { addItems, STAFF_MODELS, TOOL_EDITS } from "./prestige/items.mjs";
 import { addShots, SHOTS } from "./prestige/shots.mjs";
 import { MODELS } from "./prestige/staff.mjs";
+import { RAID_EDITS } from "./raids/edits.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -183,7 +184,7 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
@@ -202,6 +203,7 @@ export function install(tsps) {
   const items = join(data, "definitions/custom-items.json");
   writeFileSync(items, addItems(readFileSync(items, "utf8")));
   for (const [file, edits] of TOOL_EDITS) edit(tsps, file, "the prestige tool", edits);
+  for (const [file, edits] of RAID_EDITS) edit(tsps, file, "raids for one", edits);
   done.push("home, its teleports, Summoning, the game modes and prestige");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices
