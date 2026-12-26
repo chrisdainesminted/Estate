@@ -7,11 +7,12 @@ import { Archive2010 } from "../cache/archive2010.mjs";
 import { Merge } from "../cache/merge.mjs";
 import { Store } from "../cache/store.mjs";
 import { bzip2From } from "../frame/art.mjs";
+import { newBars } from "../frame/bars.mjs";
 import { content } from "./content.mjs";
 import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 16;
+export const VERSION = 17;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 /** Where the store keeps its items. */
@@ -61,11 +62,13 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   const info = join(to, "info.json");
   writeFileSync(info, JSON.stringify({ ...JSON.parse(readFileSync(info, "utf8")), name, timestamp: `${name.split("_")[1]}T00:00:00Z` }));
   const store = new Store(to, { write: true, bzip2 });
-  const merge = new Merge(new Archive2010(files, { bzip2, log, ...(get && { get }) }), store, { log });
+  const old = new Archive2010(files, { bzip2, log, ...(get && { get }) });
+  const merge = new Merge(old, store, { log });
   await merge.add(wanted);
   const items = store.files(SETTINGS, ITEMS);
   ourSpells(items);
   store.put(SETTINGS, ITEMS, items);
+  await newBars(store, old);
   store.save();
   store.close();
   mkdirSync(dirname(noted), { recursive: true });

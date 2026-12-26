@@ -87,6 +87,10 @@ scrollbars and window borders are the 2010 ones too.
 
 - `frame/art.mjs` fetches the 2010 pictures and puts them together. They belong to
   Jagex, so the result stays in the TSPS folder on the PC and is never added here.
+- `frame/bars.mjs` gives the bars over heads (health, shields, charges) the rounded, glossy shape they had
+  from the end of 2010 on. Health uses that game's own two pictures, also fetched on the PC; the other lengths
+  and colours of today's bars are drawn in the same shape. They go into the copy of the game's files that
+  `dungeoneering/build.mjs` makes.
 - `frame/Frame2010Plugin.ts` is the part inside the game. It takes today's
   "Resizable - Modern" layout, moves each part to its 2010 place and swaps the
   pictures. Everything keeps working because it is still the same layout underneath.
