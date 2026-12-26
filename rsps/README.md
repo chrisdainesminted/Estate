@@ -53,7 +53,7 @@ Tried on Linux, not yet on Windows:
    TSPS says `yarn start`, but a new PC has no `yarn` command. The long line does
    the same without it.
 
-3. Open <http://localhost:3000>. The first start downloads the game files.
+3. Open <http://localhost:3000>. The game files are downloaded once.
 
 Before starting it, put our settings and look in place. From the folder that holds
 `tsps`:
@@ -72,6 +72,8 @@ Run it again whenever this folder or TSPS is updated. It:
 - puts Summoning and Dungeoneering among the skills and takes Sailing out;
 - sets each new player's graphics to the look below, leaving alone anything a
   player has already chosen;
+- downloads the game's files if they aren't there yet, and builds a copy of them with
+  the dungeons and familiars in it, which takes a few minutes the first time;
 - lets only this computer connect, unless TSPS already has an `.env` file.
 
 Don't add a `WEBRTC_WORLD_TOKEN`: that token is what lists a world publicly.

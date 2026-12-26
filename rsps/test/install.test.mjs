@@ -144,3 +144,14 @@ test("Sailing can't be trained and always reads level 1", () => {
   assert.equal(manager.addExperience(Skill.SAILING, 50), manager);
   assert.deepEqual(manager.addExperience(Skill.HUNTER, 50), ["addExperience", 50]);
 });
+
+test("the game's own files are fetched when they aren't there, and a failure says what to do", async (t) => {
+  const { installStore } = await import("../dungeoneering/build.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "tsps-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  mkdirSync(join(dir, "server"), { recursive: true });
+  writeFileSync(join(dir, "server/target.txt"), "osrs-1_2026-01-01\n");
+  const asked = [];
+  await assert.rejects(installStore(dir, { bzip2: null, wanted: {}, log() {}, fetchStock: (tsps) => asked.push(tsps) }), /aren't there/);
+  assert.deepEqual(asked, [dir]);
+});

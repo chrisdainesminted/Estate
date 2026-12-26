@@ -1,4 +1,5 @@
 // Adds the 2010 dungeons to a TSPS folder: a copy of its own game files with ours merged in.
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,21 +26,31 @@ export function installPlugin(tsps) {
   for (const file of ours) cpSync(join(here, "server", file), join(to, file));
 }
 
+/** Has TSPS download its own game files, as its first start would. */
+function download(tsps) {
+  const server = join(tsps, "server");
+  const { status } = spawnSync(process.execPath, ["node_modules/ts-node/dist/bin.js", "scripts/ensure-cache.ts"],
+    { cwd: server, stdio: "inherit", env: { ...process.env, TS_NODE_COMPILER_OPTIONS: '{"target":"es2020"}' } });
+  if (status !== 0) throw new Error("The game's own files could not be downloaded. Check the internet connection, and that \"npm run setup\" has run.");
+}
+
 /** The game's stock store: named in `target.txt` until we replace it, and in our own note after that. */
-function stock(tsps, note) {
+function stock(tsps, note, fetchStock) {
   const caches = join(tsps, "server/caches");
   const named = readFileSync(join(tsps, "server/target.txt"), "utf8").trim();
   const from = named === note?.name ? note.from : named;
-  if (!from || !existsSync(join(caches, from, "info.json"))) throw new Error("The game's own files aren't there yet. Run the game's setup first.");
+  const there = () => from && existsSync(join(caches, from, "info.json"));
+  if (!there() && from === named) fetchStock(tsps);
+  if (!there()) throw new Error("The game's own files aren't there. Start the game once without our changes, then run this again.");
   return from;
 }
 
 /** Builds the store with the dungeons in it, unless this version of it is already there. */
-export async function installStore(tsps, { files = join(tsps, "server/caches-2010"), get, bzip2 = bzip2From(tsps), log = console.log, wanted = content() } = {}) {
+export async function installStore(tsps, { files = join(tsps, "server/caches-2010"), get, bzip2 = bzip2From(tsps), log = console.log, wanted = content(), fetchStock = download } = {}) {
   const caches = join(tsps, "server/caches");
   const noted = join(tsps, PLUGIN, "store.json");
   const note = existsSync(noted) ? JSON.parse(readFileSync(noted, "utf8")) : null;
-  const from = stock(tsps, note);
+  const from = stock(tsps, note, fetchStock);
   // The client tells one store from the next by its date, so ours is dated to when the dungeons are from.
   const name = from.replace(/_.*$/, "_2010-12-") + String(VERSION).padStart(2, "0");
   if (note?.name === name && note.from === from && existsSync(join(caches, name, "info.json"))) return false;
