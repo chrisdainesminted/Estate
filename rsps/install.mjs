@@ -7,7 +7,8 @@ import { makeArt, VERSION } from "./frame/art.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const TAG = '<script src="%PUBLIC_URL%/look.js"></script>';
+/** Our own scripts on the game page. */
+const SCRIPTS = ["look.js", "loading.js"];
 
 function copy(from, to) {
   mkdirSync(dirname(to), { recursive: true });
@@ -68,6 +69,65 @@ function addSkills(tsps) {
   ]);
 }
 
+/** A file of the login screen, with what changes in it. One that uses our part gets the line that brings it in, above a line it has. */
+const title = (file, above, ours, edits) => [`client/game/login/${file}`, above ? [[above, `import * as Title2010 from "${ours}";\n${above}`], ...edits] : edits];
+export const TITLE_EDITS = [
+  title("renderer/assets.ts", 'import { LoginScreenAnimation } from "../LoginScreenAnimation";', "../title2010/Title2010", [
+    ["`${PUBLIC_PATH}/images/logo.png`", "Title2010.LOGO_FILE"],
+    ["        if (cache) {\n            try {\n                const image = await loadCacheTitleBackground(cache);", "        if (await Title2010.loadPicture(host)) return true;\n        if (cache) {\n            try {\n                const image = await loadCacheTitleBackground(cache);"],
+    ['host.logoSprite = loadSprite(spriteIndex, "logo");', "host.logoSprite = undefined;"],
+    ['host.hardcoreLogoSprite = loadSprite(spriteIndex, "logo_hcmain");', "host.hardcoreLogoSprite = undefined;"],
+    ["new LoginScreenAnimation(host.runesSprites, flamePalettes)", "new LoginScreenAnimation(host.runesSprites, Title2010.FLAMES)"],
+  ]),
+  // Our picture has more dots than the classic one, but the same shape: it is laid out as wide as that.
+  title("renderer/layout/geometry.ts", null, null, [
+    ["(host.customTitleBackgroundImage ?? host.titleBackgroundImage)?.width || LOGIN_LAYOUT.TITLE_BG_WIDTH;", "(host.customTitleBackgroundImage ?? (host.titleBackgroundFromCache ? host.titleBackgroundImage : undefined))?.width || LOGIN_LAYOUT.TITLE_BG_WIDTH;"],
+  ]),
+  title("renderer/render/drawUtils.ts", 'import type { BitmapFont } from "../../../../rs/font/BitmapFont";', "../../title2010/Title2010", [
+    ["logo.subWidth : image?.width ?? 0;", "logo.subWidth : Title2010.logoSize(image).width;"],
+    ["logo.subHeight : image?.height ?? 0;", "logo.subHeight : Title2010.logoSize(image).height;"],
+    ["ctx.drawImage(image, logoX, logoY);", "ctx.imageSmoothingQuality = \"high\";\n                ctx.drawImage(image, logoX, logoY, logoW, logoH);"],
+    ["if (!host.titleBackgroundImage || !host.titleBackgroundFromCache || host.customTitleBackgroundImage) {", "if (!host.titleBackgroundImage || host.customTitleBackgroundImage) {"],
+    ["drawSprite(host, ctx, host.titlebuttonSprite, buttonX, buttonY);\n        drawCenteredText(host, ctx, font, text, centerX, centerY + 5, 0xffffff, true);", "Title2010.drawPlate(ctx, buttonX, buttonY, buttonW, buttonH);\n        drawCenteredText(host, ctx, font, text, centerX, centerY + 5, 0xffe0a3, true);"],
+  ]),
+  title("renderer/render/loginScreensRouter.ts", 'import { drawSprite } from "./drawUtils";', "../../title2010/Title2010", [
+    ["drawSprite(host, ctx, host.titleboxSprite, host.LOGIN_BOX_X, host.TITLEBOX_Y);", "Title2010.drawBox(host, ctx);"],
+  ]),
+  title("renderer/render/loginScreensPrimary.ts", 'import { isCaretVisible } from "../canvas";', "../../title2010/Title2010", [
+    ['        // Username field\n', '        Title2010.drawField(ctx, host.loginBoxX + 60, textY, 240, state.currentLoginField === 0);\n        Title2010.drawField(ctx, host.loginBoxX + 60, textY + 15, 240, state.currentLoginField === 1);\n        // Username field\n'],
+  ]),
+  title("renderer/render/loginScreensSecondary.ts", 'import { isCaretVisible } from "../canvas";', "../../title2010/Title2010", [
+    ["drawSprite(host, ctx, host.titlebuttonLargeSprite, button.x, button.y);", "Title2010.drawPlate(ctx, button.x, button.y, button.width, button.height);"],
+  ]),
+  title("renderer/render/titleScene.ts", 'import { drawLogoToCtx, drawSprite, drawCenteredText, ellipsis } from "./drawUtils";', "../../title2010/Title2010", [
+    ["drawSprite(host, ctx, buttonSprite, buttonPos.x, buttonPos.y);", "Title2010.drawPlate(ctx, buttonPos.x, buttonPos.y, buttonSprite.subWidth, buttonSprite.subHeight);"],
+  ]),
+  title("LoginState.ts", null, null, [["`${name.trim()} - RSPS.app` : \"RSPS.app\"", 'name.trim() : "Online"']]),
+];
+
+/** Our login and loading screens, and the world's name wherever the game page says it. */
+function addTitle(tsps, name) {
+  for (const file of ["login.jpg", "loading.jpg", "logo.png", "text.woff2"]) copy(`title/art/${file}`, join(tsps, "client/public/title", file));
+  copy("title/Title2010.ts", join(tsps, "client/game/login/title2010/Title2010.ts"));
+  const words = readFileSync(join(here, "title/loading.js"), "utf8").replace(/const NAME = ".*";/, () => `const NAME = ${JSON.stringify(name)};`);
+  writeFileSync(join(tsps, "client/public/loading.js"), words);
+
+  for (const [file, edits] of TITLE_EDITS) edit(tsps, file, "our login screen", edits);
+
+  // The world's name on the page itself, and in the list of worlds.
+  const page = join(tsps, "client/public/index.html");
+  const html = readFileSync(page, "utf8");
+  writeFileSync(page, html.replace(/<title>[^<]*<\/title>/, () => `<title>${name}</title>`)
+    .replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*/, (_, start) => start + name)
+    .replace(/(<meta\s+name="description"\s+content=")[^"]*/, (_, start) => start + name));
+  const list = join(tsps, "client/public/servers.json");
+  if (existsSync(list)) {
+    const servers = JSON.parse(readFileSync(list, "utf8"));
+    for (const server of servers) if (/^(localhost|127\.0\.0\.1):/.test(server.address)) server.name = name;
+    writeFileSync(list, JSON.stringify(servers, null, 4) + "\n");
+  }
+}
+
 export function install(tsps) {
   const page = join(tsps, "client/public/index.html");
   const definitions = join(tsps, "server/data/definitions");
@@ -85,12 +145,16 @@ export function install(tsps) {
   done.push("world settings");
 
   copy("look/look.js", join(tsps, "client/public/look.js"));
-  const html = readFileSync(page, "utf8");
-  if (!html.includes("look.js")) {
+  for (const script of SCRIPTS) {
+    const html = readFileSync(page, "utf8");
+    if (html.includes(`/${script}"`)) continue;
     if (!html.includes("</head>")) throw new Error("The game page has changed: no </head> to add the look to.");
-    writeFileSync(page, html.replace("</head>", `  ${TAG}\n  </head>`));
+    writeFileSync(page, html.replace("</head>", `  <script src="%PUBLIC_URL%/${script}"></script>\n  </head>`));
   }
   done.push("look");
+
+  addTitle(tsps, merged.name);
+  done.push(`the login and loading screens of ${merged.name}`);
 
   copy("frame/Frame2010.plugin.js", join(tsps, "server/plugins/imported/Frame2010.plugin.js"));
   addClientPlugin(tsps, "Frame2010Plugin", "frame", "the 2010 frame");
@@ -104,13 +168,13 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
   mkdirSync(join(tsps, "server/data/sprites"), { recursive: true });
   cpSync(join(here, "teleports/letters"), join(tsps, "server/data/sprites"), { recursive: true });
-  done.push("home, its teleports and Summoning");
+  done.push("home, its teleports, Summoning and the game modes");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices
   // on the same network can connect.

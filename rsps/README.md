@@ -69,6 +69,7 @@ Run it again whenever this folder or TSPS is updated. It:
   takes a few seconds and only happens once;
 - opens each player in that frame the first time they log in;
 - turns Tutorial Island off;
+- puts the world's name, login screen and loading screen in place;
 - puts Summoning and Dungeoneering among the skills and takes Sailing out;
 - sets each new player's graphics to the look below, leaving alone anything a
   player has already chosen;
@@ -112,7 +113,36 @@ the world to snow every winter.
   and limits a slow one to 12 or 20 tiles.
 - The strip of add-on buttons on the right starts hidden. Point at the right edge of
   the game for an arrow that shows it, or press Ctrl+F11.
-- The login screen is already the old stone archway with the two fires.
+
+## The name, the login screen and the loading screen
+
+The world's name is `"name"` in `world/world.local.json`. After changing it, run the
+installer again: it goes on the page, the login and loading screens and the list of worlds.
+Only the logo is a picture, so it has to be drawn again:
+
+```
+pip install bpy
+python rsps/title/logo.py <name> <CinzelDecorative-Black.ttf> rsps/title/art/logo.png 960 64
+```
+
+Everything in `title/` is our own work, apart from the two open fonts from Google Fonts:
+Cinzel for the loading text (`art/text.woff2`) and Cinzel Decorative for the logo.
+
+- `title/scene.py` builds the castle on the moor and takes both pictures of it. The two
+  bowls stand where the game draws its flames.
+- `title/Title2010.ts` draws the login screen: picture, logo, box, buttons, and blue flames.
+- `title/loading.js` is the loading screen. It covers the page from the moment it opens
+  until the login screen is ready, and again while the world loads after logging in.
+
+## Game modes
+
+Everybody chooses once, right after making their character: Normal, Ironman, Hardcore,
+Ultimate, Group or Hardcore Group Ironman, and an XP rate. Easy is 50 times the usual XP,
+Normal 10 times and Hard the usual. The numbers are in `modes/server/Choices.Modes.js`.
+
+Adventurer Jon, by the bank at home, changes either one later, but only to something easier,
+so an Ironman or a Hard rate always means what it says. `::mode` opens the same window. Jon
+also replaces lost Ironman armour. A Group Ironman starts on The Node and forms the group there.
 
 ## The skills
 
@@ -196,7 +226,8 @@ Each step ends with something to play.
    tokens and rewards: done here.
 4. **Home and teleports.** Done here.
 5. **Summoning.** Charms, pouches, scrolls and 78 familiars: done here.
-6. **Raids.** Play each one and fix what is still missing.
+6. **Game modes, XP rates, login and loading screens.** Done here.
+7. **Raids.** Play each one and fix what is still missing.
 
 Summoning and Dungeoneering were never in Old School, so their monsters, items and
 rooms are not in its game files. The installer fetches RuneScape's own from 2010.

@@ -4,8 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { install } from "../install.mjs";
+import { install, TITLE_EDITS } from "../install.mjs";
 import look from "../look/look.js";
+import loading from "../title/loading.js";
 import skills from "../skills/Skills2010.plugin.js";
 
 const PLUGINS = "client/runelite/client/plugins/index.ts";
@@ -36,7 +37,9 @@ const CODE = {
     return this;
 `,
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
+  ...Object.fromEntries(TITLE_EDITS.map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
 };
+const NAME = JSON.parse(readFileSync(new URL("../world/world.local.json", import.meta.url), "utf8")).name;
 
 function fakeTsps(t) {
   const dir = mkdtempSync(join(tmpdir(), "tsps-"));
@@ -47,7 +50,8 @@ function fakeTsps(t) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     writeFileSync(join(dir, file), code);
   }
-  writeFileSync(join(dir, "client/public/index.html"), "<html><head></head><body></body></html>");
+  writeFileSync(join(dir, "client/public/index.html"), "<html><head><title>RSPS.app</title></head><body></body></html>");
+  writeFileSync(join(dir, "client/public/servers.json"), JSON.stringify([{ name: "Local Development", address: "localhost:43594" }, { name: "Far", address: "far.example:1" }]));
   return dir;
 }
 const read = (dir, file) => readFileSync(join(dir, file), "utf8");
@@ -72,14 +76,37 @@ test("puts the settings and look in place, and running it twice changes nothing"
 test("keeps other settings already made on the computer", (t) => {
   const dir = fakeTsps(t);
   const world = "server/data/definitions/world.local.json";
-  writeFileSync(join(dir, world), JSON.stringify({ name: "My world", gameframe: "modern-fixed", plugins: { Other: false } }));
+  writeFileSync(join(dir, world), JSON.stringify({ maxPlayers: 5, gameframe: "modern-fixed", plugins: { Other: false } }));
   writeFileSync(join(dir, ".env"), "PORT=4000\n");
   install(dir);
   const merged = JSON.parse(read(dir, world));
-  assert.equal(merged.name, "My world");
+  assert.equal(merged.maxPlayers, 5);
   assert.equal(merged.gameframe, "modern-fixed");
   assert.deepEqual(merged.plugins, { Other: false, TutorialIsland: false, Sailing: false });
   assert.equal(read(dir, ".env"), "PORT=4000\n");
+});
+
+test("the login and loading screens carry the world's name, in one place to change it", (t) => {
+  const dir = fakeTsps(t);
+  install(dir);
+  for (const file of ["login.jpg", "loading.jpg", "logo.png", "text.woff2"]) assert.ok(readFileSync(join(dir, "client/public/title", file)).length > 1000, file);
+  assert.match(read(dir, "client/public/index.html"), new RegExp(`<title>${NAME}</title>[^]*/loading\\.js"`));
+  assert.ok(read(dir, "client/public/loading.js").includes(`const NAME = ${JSON.stringify(NAME)};`));
+  assert.deepEqual(JSON.parse(read(dir, "client/public/servers.json")).map(({ name }) => name), [NAME, "Far"]);
+  for (const [file, edits] of TITLE_EDITS) for (const [, to] of edits) assert.ok(read(dir, file).includes(to), file);
+});
+
+test("the loading bar follows what the game says it is doing", () => {
+  const { progress, TIPS } = loading;
+  assert.equal(progress(undefined, {}).part, null);
+  assert.deepEqual(progress(-1, { downloadCurrent: 50, downloadTotal: 100, downloadLabel: "Maps" }), { part: 0.35, words: "Maps – 50%" });
+  assert.equal(progress(0, { loadingPercent: 50 }, false).part, 0.5);
+  assert.equal(progress(0, { loadingPercent: 0 }, true).part, 0.7);
+  assert.equal(progress(10, {}), null);
+  assert.equal(progress(20, {}), null);
+  assert.equal(progress(25, {}).part, null);
+  assert.equal(progress(30, {}), null);
+  assert.ok(TIPS.length > 4);
 });
 
 test("takes back the 317 frame an earlier version of this forced on", (t) => {

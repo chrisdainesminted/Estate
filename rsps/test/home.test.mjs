@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 const { LISTS } = require("../teleports/server/Places.Teleports.js");
 const { arrange, PICTURE } = require("../teleports/server/Window.Teleports.js");
 const { SHOPS } = require("../home/server/Shops.Home.js");
+const home = require("../home/server/Home.plugin.js");
 
 /** An item as the game keeps it: its model, then its settings. The model's number holds a 249 to trip over. */
 const spell = (name, more = []) => writeSettings(Buffer.from([44, 0, 249, 63, 110]), 5, new Map([[601, name], [602, "words"], [604, 25], [599, 1752], [600, 1832], [365, 563], [366, 1], ...more]));
@@ -48,4 +49,13 @@ test("places stand two in a row under their heading", () => {
 test("the home shops keep their own numbers and names", () => {
   assert.equal(new Set(SHOPS.map((shop) => shop.id)).size, SHOPS.length);
   for (const { name, stock } of SHOPS) assert.ok(stock.length > 10, name);
+});
+
+test("the tips at login tell of this world and not of boats", () => {
+  const tips = ["Did you know? Boats have an escape option.</col>", "Did you know? You can hide your roofs.</col>"];
+  home.tell(tips);
+  const first = [...tips];
+  home.tell(tips);
+  assert.deepEqual(tips, first);
+  assert.ok(tips.length > 5 && tips.every((tip) => tip.startsWith("Did you know? ") && tip.endsWith("</col>") && !/boat/i.test(tip)));
 });

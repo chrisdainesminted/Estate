@@ -206,6 +206,7 @@ const POWERS = {
   "essence shipment": {
     xp: 1.9, cost: 6, looks: [7698, 1457], says: "Sends all the essence you and it carry to your bank.",
     use(familiar, player) {
+      if (!Things.hasBank(player)) return false;
       const held = familiar.pack.filter(({ id }) => ESSENCE.includes(id));
       if (!held.length && !ESSENCE.some((id) => Things.count(player, id))) { Common.message(player, "Neither of you carries any essence."); return false; }
       let sent = 0;
@@ -225,6 +226,7 @@ const POWERS = {
   "winter storage": {
     xp: 4.8, cost: 12, looks: [8058, 1316], says: "Sends one item from your pack to your bank.",
     use(familiar, player) {
+      if (!Things.hasBank(player)) return false;
       const carried = [...new Set(player.getInventory().getValidItems().map((item) => item.getId()))].filter((id) => id !== Things.item(familiar.kind.scroll));
       if (!carried.length) { Common.message(player, "You carry nothing to send."); return false; }
       Things.choose(player, "What should go to your bank?", carried.slice(0, 18), (id) => {

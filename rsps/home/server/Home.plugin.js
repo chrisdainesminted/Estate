@@ -19,8 +19,18 @@ const POOL = 29241;
 const STARTED = "home2010:started";
 const COINS = 995;
 /** By name, or by number where several things share a name: [what, how many]. */
-const STARTER = [[COINS, 50000], ["Iron scimitar"], ["Iron full helm"], ["Iron platebody"], ["Iron platelegs"], ["Iron kiteshield"], ["Shortbow"], ["Bronze arrow", 500], ["Staff of air"], ["Mind rune", 500], ["Bronze pickaxe"], ["Bronze axe"], ["Tinderbox"], ["Small fishing net"], ["Hammer"], ["Trout", 10]];
+const STARTER = [[COINS, 50000], ["Iron scimitar"], ["Iron full helm"], ["Iron platebody"], ["Iron platelegs"], ["Iron kiteshield"], ["Shortbow"], ["Bronze arrow", 500], ["Staff of air"], ["Mind rune", 500], ["Bronze pickaxe"], ["Bronze axe"], ["Tinderbox"], ["Small fishing net"], ["Hammer"], ["Trout", 8]];
 const HOME_SPELL = "Home Teleport";
+/** Ours for the "Did you know?" line at login. */
+const TIPS = [
+  "The letters in your magic book take you to bosses, skilling, training and the Wilderness.",
+  "Adventurer Jon, by the bank at home, can change your game mode or XP rate to something easier.",
+  "Monsters all over the world drop charms, which turn into familiars at a Summoning obelisk.",
+  "The Dungeoneering tutor at home takes you to Daemonheim, where every floor is different.",
+  "The pool at home restores everything, as often as you like.",
+  "Deaths inside Daemonheim are safe, even for a Hardcore Ironman.",
+  "Your familiar can come into the dungeons of Daemonheim with you.",
+];
 
 let core, api;
 const names = new Map();
@@ -37,6 +47,12 @@ function itemCalled(name) {
     }
   }
   return names.get(name)?.id;
+}
+
+/** Puts our tips in the game's own list, and takes out those about boats. */
+function tell(tips) {
+  const others = tips.filter((tip) => !/\bboats?\b/i.test(tip) && !TIPS.some((ours) => tip.includes(ours)));
+  tips.splice(0, tips.length, ...others, ...TIPS.map((tip) => `Did you know? ${tip}</col>`));
 }
 
 function openShops() {
@@ -117,9 +133,11 @@ function goHome(player) {
 module.exports = {
   name: "Home",
   description: "Home in Edgeville: shops, altars, a healing pool, stalls and Slayer masters around the bank, and a starter kit.",
+  tell,
   register(given) {
     api = given;
     core = api.core;
+    tell(require("../../interface/data/login-tips.json").tips);
     api.persistAttribute(STARTED, 0);
     api.onServerStartup(() => { openShops(); furnish(); });
     api.onBeforeNpcInteraction(clickPerson);

@@ -27,6 +27,8 @@ function give(player, id, amount = 1) {
 }
 /** Whether an item, by its number in this world, may be put in the bank from here. */
 const mayBank = (player, id) => !Common.core.ItemDefinition.forId(id).isNoted() && Common.api.emitCanBankItem(player, new Common.core.Item(id, 1)) !== false;
+/** Whether somebody has a bank to send things to. An Ultimate Ironman has none, and is told so. */
+const hasBank = (player) => Common.api.emitCanBank(player, "familiar") !== false;
 /** Puts items, by their number in this world, straight in the bank. Answers whether there was room. */
 function bank(player, id, amount) {
   const { Bank, Item } = Common.core, tab = player.getBank(Bank.getTabForItem(player, id));
@@ -52,4 +54,4 @@ function teleport(player, x, y) {
 const poisoned = (player) => player.getPoisonDamage() > 0 || player.isVenomed?.() === true;
 function cure(player) { player.setPoisonDamage(0); player.setVenomed?.(false); }
 
-module.exports = { SHARED, isSummoning, item, oldItem, gfx, object, idOf, make, nameOf, count, take, give, drop, mayBank, bank, choose, teleport, poisoned, cure };
+module.exports = { SHARED, isSummoning, item, oldItem, gfx, object, idOf, make, nameOf, count, take, give, drop, mayBank, hasBank, bank, choose, teleport, poisoned, cure };
