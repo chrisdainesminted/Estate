@@ -29,9 +29,8 @@ is listed below it.
 
 Seen working, on Linux with a test character: logging in, the character creator,
 Lumbridge, spawning and wearing gear, General Graardor fighting back, the scythe
-landing three hits on him, and the Gauntlet up to its boss. The entrances to all
-three raids load; nobody has gone inside one yet. The bow and the fang spawn but
-have not been used in a fight.
+landing three hits on him, all three raids and both Gauntlets from the way in to
+the loot (see Raids).
 
 `src/combat` holds our own version of the three weapons, written before we found
 TSPS. TSPS has its own, so ours is not needed there.
@@ -259,7 +258,7 @@ The three raids and the Gauntlet are in the base game; here they are played thro
 a small server. For the Chambers of Xeric nobody has to set up a chat-channel first: walking in
 alone, or "Make party" at the board, does it (`raids/server/`). The Theatre of Blood's board works
 at once, without its stranger's introduction. The pyramid over the Tombs of Amascut stands open without
-its quest, and the Gauntlet lets anyone in without theirs, but no familiars. `raids/edits.mjs` keeps the game
+its quest, and the Gauntlet lets anyone in without theirs, but no familiars; the Corrupted one still asks for one win first. `raids/edits.mjs` keeps the game
 page from building the Olm's room over and over, which left the screen black for minutes afterwards.
 
 ## Build order
@@ -274,7 +273,8 @@ Each step ends with something to play.
 4. **Home and teleports.** Done here.
 5. **Summoning.** Charms, pouches, scrolls and 78 familiars: done here.
 6. **Game modes, XP rates, login and loading screens.** Done here.
-7. **Raids.** All three raids played through here (the Tombs in Entry mode); the Gauntlet is next.
+7. **Raids.** All three raids played through here (the Tombs in Entry mode), and both Gauntlets. Not tried
+   yet: the Tombs in Normal and Expert, and any raid with two players.
 
 Summoning and Dungeoneering were never in Old School, so their monsters, items and
 rooms are not in its game files. The installer fetches RuneScape's own from 2010.

@@ -44,6 +44,15 @@ export const RAID_EDITS = [
   }
 `,
   ]]],
+  // The way out of the Gauntlet asks in one line, and that one was cut off at both ends.
+  ["server/plugins/minigames/gauntlet/Run.Gauntlet.js", [[
+    "Are you sure you wish to exit the Gauntlet? All of your progress will be lost and you will start again upon re-entering.",
+    "Leave the Gauntlet? You will lose all your progress.",
+  ], [
+    // The run says "you are dead" itself, so the death doesn't have to say it as well.
+    "  api.onPlayerDeath(dieInRun);\n",
+    "  api.onPlayerBeforeDeath?.((death) => { const run = runIn(death.player); if (run && !run.echo) death.announce = false; });\n  api.onPlayerDeath(dieInRun);\n",
+  ]]],
   // The Olm's floor changes all the time, and each change had the game page build the room again, on top of the
   // builds still waiting. After the fight those came first, so the next place stayed black for minutes. Now the
   // changes made during a build wait for its end, and are built together.
