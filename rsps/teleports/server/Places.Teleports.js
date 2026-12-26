@@ -153,8 +153,6 @@ const WILDERNESS = [
   "# Safe places",
   own("Mage Bank", [2539, 4716, 0], 2412, "Safe, with a bank"),
   "ferox-enclave",
-  "# Bosses",
-  "king-black-dragon", "callisto", "artio", "venenatis", "spindel", "vetion", "calvarion", "chaos-elemental", "chaos-fanatic", "crazy-archaeologist", "scorpia",
   "# Monsters",
   own("Lava Dragons", [3202, 3821, 0], 11992),
   own("Green Dragons, east", [3338, 3690, 0], 1753),
@@ -194,9 +192,9 @@ const CHANGES = {
   "duel-arena": { icon: 4151 }, barrows: { icon: 4718 },
 };
 
-/** The window's lists, in order. The first four are the symbols in the magic book. */
+/** The window's lists, in order. The first four are the symbols in the magic book. `warns`: its cards in the Wilderness say so in red. */
 const LISTS = [
-  { letter: "B", name: "Bosses", spell: "Boss Teleports", text: "Teleports you to any boss or raid", places: BOSSES },
+  { letter: "B", name: "Bosses", spell: "Boss Teleports", text: "Teleports you to any boss or raid", warns: true, places: BOSSES },
   { letter: "S", name: "Skilling", spell: "Skilling Teleports", text: "Teleports you to a place to train a skill", places: SKILLING },
   { letter: "T", name: "Training", spell: "Training Teleports", text: "Teleports you to monsters to train on", places: TRAINING },
   { letter: "W", name: "Wilderness", spell: "Wilderness Teleports", text: "Teleports you into the Wilderness", places: WILDERNESS },

@@ -51,6 +51,13 @@ test("places stand four in a row under their heading", () => {
   assert.equal(height, 402);
 });
 
+test("bosses are on one tab only, and that tab warns of the Wilderness", () => {
+  const keys = (letter) => LISTS.find((list) => list.letter === letter).places.filter((place) => typeof place === "string" && !place.startsWith("# "));
+  assert.deepEqual(keys("W").filter((key) => keys("B").includes(key)), []);
+  assert.ok(keys("B").includes("king-black-dragon"));
+  assert.deepEqual(LISTS.filter((list) => list.warns).map((list) => list.letter), ["B"]);
+});
+
 test("every monster belongs to a place, and what a card says fits on it", () => {
   const places = LISTS.flatMap((list) => list.places), names = new Set(places.map((place) => place.name ?? place));
   for (const id of [...Object.keys(BEASTS), ...Object.keys(STAND_INS), ...Object.keys(CHANGES)]) assert.ok(names.has(id), id);

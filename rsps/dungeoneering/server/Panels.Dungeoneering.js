@@ -56,7 +56,7 @@ class Panel {
 /** The pictures of a dark steel window, drawn by `windows/art.mjs`: numbers for `data/sprites`. */
 const STEEL = { window: 30130, tab: 30131, chosenTab: 30132, card: 30133, close: 30134 };
 /** Its colours. `card` and `hot` are a card at rest and under the mouse; the glass over it does the shading. */
-const INK = { text: 0xdfe6ec, dim: 0x97a3ad, lit: 0xffd5c2, ember: 0xff8a5c, red: 0xff6b5a, well: 0x0a0c0f, edge: 0x39434c, card: 0x46525d, hot: 0xa83c22 };
+const INK = { text: 0xdfe6ec, dim: 0x97a3ad, lit: 0xffd5c2, ember: 0xff8a5c, red: 0xff6b5a, warning: 0xff2a1f, well: 0x0a0c0f, edge: 0x39434c, card: 0x46525d, hot: 0xa83c22 };
 
 /** A window in dark steel, with its name as a picture. It has its own frame, so the game's frame script stays out of it. */
 class SteelPanel extends Panel {

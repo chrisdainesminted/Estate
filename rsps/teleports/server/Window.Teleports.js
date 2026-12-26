@@ -5,7 +5,7 @@ const GROUP = 30115, LIST_ATTRIBUTE = "teleports2010:list", TITLE = 30140;
 /** Where things go in the window, in pixels. */
 const TABS = { x: 10, y: 36, width: 96, height: 42, step: 98 };
 const WELL = { x: 10, y: 78, width: 488, height: 242 }, LIST = { x: 14, y: 81, width: 482, height: 236 };
-const CARD = { width: 112, height: 114, gap: 4 }, HEADING = 24, COLUMNS = 4;
+const CARD = { width: 112, height: 114, gap: 4 }, HEADING = 24, COLUMNS = 4, WARNING = 14;
 /** Our own symbols, for the magic book and for the tabs: numbers for `data/sprites`. */
 const PICTURE = { B: 30101, S: 30102, T: 30103, W: 30104 }, TAB_PICTURE = { B: 30121, S: 30122, T: 30123, W: 30124, C: 30125 };
 
@@ -58,7 +58,9 @@ function make(lists, go) {
         const button = p.box([left, top, width, tall], { color: INK.card, mouseOverColor: INK.hot, opacity: 0, actions: [`Teleport <col=ff9040>${place.name}</col>`], flags: 2 }, view);
         p.presses.set(button, (player) => go(player, place));
         p.picture([left, top, width, tall], STEEL.card, view);
-        if (place.npc !== undefined) p.beast([left + 6, top + 4, width - 12, tall - 38], place.npc, place.animation, view);
+        const down = list.warns && place.wild ? WARNING : 0;
+        if (down) p.text([left + 2, top + 4, width - 4, WARNING], "Warning", { ...middle, fontId: 496, textColor: INK.warning }, view);
+        if (place.npc !== undefined) p.beast([left + 6, top + 4 + down, width - 12, tall - 38 - down], place.npc, place.animation, view);
         else p.put(5, [left + (width - 72) / 2, top + 9, 72, 64], { itemId: place.item, itemQuantity: 1, itemQuantityMode: 0 }, view);
         const note = noteOf(place);
         p.text([left + 2, top + tall - 31, width - 4, note ? 16 : 30], place.name, { ...middle, textColor: INK.text }, view);
