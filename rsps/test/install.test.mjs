@@ -207,6 +207,12 @@ test("Slayer masters give Frost Dragons without Sailing, and Gryphons and Aquani
   assert.deepEqual(aquanites.statsAll, [{ skill: 18, level: 78 }, { skill: 23, level: Infinity }]);
 });
 
+test("the Slayer shop sells our ten items", () => {
+  const { GOODS } = skills;
+  assert.deepEqual(GOODS.map(([item, price]) => [item, price]), [[21183, 30], [21177, 30], [4170, 50], [8901, 400], [4081, 150], [13116, 300], [23083, 40], [23490, 60], [989, 25], [12863, 500]]);
+  for (const [, , info] of GOODS) assert.match(info, /^[A-Z].*\.$/);
+});
+
 test("the Slayer shop loses what Gryphon and Aquanite tasks needed, and opens every block slot", async () => {
   const { changeShop } = await import("../skills/shop.mjs");
   const row = (name, at) => { const data = Buffer.alloc(8); data.writeInt32BE(at[0], 0); data.writeInt32BE(at[1], 4); return Buffer.concat([Buffer.from(`\0${name}\0`), Buffer.from([6, 2, 0, 0, 1]), data, Buffer.from([255])]); };

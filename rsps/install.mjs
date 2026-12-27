@@ -147,6 +147,8 @@ export const SHOP_EDITS = [["server/plugins/skills/slayer/Rewards.Slayer.js", [
     '  // The screen takes 5% off when more than one is left, and never shows less than 2.\n  const price = cost > 0 && locked.length > 1 ? Math.max(2, Math.floor(cost * 95 / 100)) : cost;\n  if (!spend(player, price, "extend everything")) return;'],
   ["    && slotOpen(player, candidate) && State.varbit(player, blockVarbit(master, candidate)) === 0);",
     "    && State.varbit(player, blockVarbit(master, candidate)) === 0);"],
+  // The Buy tab only listened to clicks on its first six items.
+  ["sender.sendInterfaceFlagsRange(BUY_ITEMS, 0, 5, ", "sender.sendInterfaceFlagsRange(BUY_ITEMS, 0, core.CacheDefinitions.getEnumValues(BUY_ITEMS_ENUM).size - 1, "],
 ]]];
 
 /** Our login and loading screens, and the world's name wherever the game page says it. */
