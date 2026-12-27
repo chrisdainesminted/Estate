@@ -1,0 +1,13 @@
+{
+ "title": "The Golden Spring",
+ "kind": "New quest",
+ "new": [
+  "A quest for everyone who wears the Completionist cape. Speak to King Roald to begin",
+  "Find the three lost keepers in Lumbridge, Canifis and the desert, and learn their incantations",
+  "Light the pedestals under the temple and face your only real enemy",
+  "Give 10,000 souls to the spring, dip your cape and wear one more relic"
+ ],
+ "fixed": [
+  "The game no longer freezes for a moment every 5 seconds"
+ ]
+}

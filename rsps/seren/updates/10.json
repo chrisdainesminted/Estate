@@ -1,0 +1,11 @@
+{
+ "title": "Upgrading Station",
+ "kind": "New feature",
+ "new": [
+  "Make weapons and armour from the Abyssal whip up stronger, from (I) to (V)",
+  "Each level adds 4% to all of the item's bonuses",
+  "It can fail, and the higher the level, the bigger the risk",
+  "Bosses drop rune shards, and the Dark mage gives upgrade tokens for your spare gear",
+  "Changed your mind? The Dark mage gives back 75% of the tokens"
+ ]
+}

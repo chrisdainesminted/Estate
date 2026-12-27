@@ -1,0 +1,12 @@
+{
+ "title": "Raids",
+ "kind": "And the Gauntlet",
+ "new": [
+  "Chambers of Xeric, Theatre of Blood and Tombs of Amascut",
+  "The Gauntlet and the Corrupted Gauntlet",
+  "Go in alone or with a group. The Corrupted Gauntlet asks for one normal win first"
+ ],
+ "fixed": [
+  "No more black screen after the Great Olm"
+ ]
+}

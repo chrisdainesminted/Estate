@@ -1,0 +1,12 @@
+{
+ "title": "Slayer Rewards",
+ "kind": "New shop",
+ "new": [
+  "Ten new items to buy with your Slayer points, with helpers for your tasks, keys and cannon supplies",
+  "Block monsters with points alone",
+  "Frost Dragons can be a task, with a teleport to them"
+ ],
+ "changed": [
+  "Gryphon and Aquanite tasks are out"
+ ]
+}

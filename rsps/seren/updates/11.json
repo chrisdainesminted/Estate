@@ -1,0 +1,10 @@
+{
+ "title": "Player Stores",
+ "kind": "Grand Exchange",
+ "new": [
+  "Every player has a store with room for 32 items",
+  "It keeps selling while you're away, and your coins wait for you there",
+  "Search for an item to see every price, cheapest first",
+  "Only plain items can be sold, no upgraded ones"
+ ]
+}
