@@ -109,11 +109,14 @@ def limb(pts,ws,st,r):
             q=S[i]*e; a,b=P[i],P[i+1]; A,B=a+S[i]*e*ws[i],b+S[i+1]*e*ws[i+1]; v=.5+.42*(q@np.array([-.6,-.62]))
             s+=poly([a,A,B],hx(ramp(st,v+r.uniform(-.06,.06))))+poly([a,B,b],hx(ramp(st,v+r.uniform(-.1,.04))))
     return s
-def hand(x,y,e,st,r):
-    s=''
-    for a,l in((-.95,34),(-.6,44),(-.25,46),(.1,40),(.75,26)):
-        d=np.array([e*math.cos(a),math.sin(a)-.15]); s+=lock([(x,y),(x+d[0]*l*.4,y+d[1]*l*.4),(x+d[0]*l*.7,y+d[1]*l*.7),(x+d[0]*l,y+d[1]*l-4)],5.5,st,r)
-    return s
+def hand(x,y,e,r):
+    # open, the palm up and the fingers spread
+    s=''; at=lambda a,b:(x+e*a,y+b)
+    for a,l,b in ((-.62,30,-5),(-.36,36,-2),(-.1,37,1),(.2,31,4)):
+        d=(math.cos(a),math.sin(a)); s+=lock([at(13,b),at(13+d[0]*l*.35,b+d[1]*l*.35),at(13+d[0]*l*.7,b+d[1]*l*.75),at(13+d[0]*l,b+d[1]*l-3)],3.6,DARK,r)
+    s+=lock([at(4,-3),at(9,-12),at(13,-20),at(20,-29)],3.8,DARK,r)
+    q=[at(-3,-5),at(8,-9),at(20,-8),at(22,2),at(16,9),at(2,6)]; m=at(10,-1)
+    return s+''.join(poly([q[n],q[(n+1)%6],m],hx(ramp(MID,.35+.1*((n*2)%5)))) for n in range(6))
 TORSO=[(0,-232,0),(20,-232,-14),(19,-196,-10),(0,-190,6),(44,-178,-16),(78,-166,-40),(90,-146,-58),(0,-146,22),(36,-150,14),(72,-128,-22),(50,-112,34),(18,-112,26),(0,-100,16),(66,-88,-26),(42,-66,20),(0,-56,20),(48,-42,-22),(24,-26,16),(0,-14,18),(41,0,-24),(44,22,-22),(24,16,16),(0,30,22),(58,58,-26),(30,54,18),(70,100,-30),(0,110,20),(36,104,14)]
 EDGE=[(-232,20),(-196,19),(-178,46),(-146,92),(-128,74),(-88,67),(-42,49),(0,42),(22,45),(58,59),(100,72)]
 # Tall: the body is pulled long and slim.
@@ -147,8 +150,8 @@ def make(seed,bgs,crown,light='#8ff7ff'):
     for e in(1,-1):
         for i in range(6): s+=lock([(e*(20+i*4),-66),(e*(52+i*9),0),(e*(26+i*12),150),(e*(30+i*20),318-i*30-((i*47)%26))],15,(MID,DARK)[i%2],r)
     for e in(1,-1):
-        s+=limb([(e*56,-250),(e*74,-222),(e*98,-184),(e*108,-172),(e*142,-196),(e*180,-228),(e*190,-236)],[11.5,11.5,9,8.5,8.5,6,5],DARK,r)
-        s+=f'<g transform="translate({e*189},-236) scale(.78)">{hand(0,0,e,DARK,r)}</g>'
+        s+=limb([(e*56,-250),(e*74,-222),(e*100,-190),(e*112,-179),(e*146,-184),(e*184,-196),(e*196,-200)],[11.5,11.5,9,8.5,8.5,6,5],DARK,r)
+        s+=hand(e*194,-199,e,r)
         for i in range(3): s+=lock([(e*(80+i*11),-206+i*14),(e*(92+i*11),-150+i*12),(e*(92+i*15),-96),(e*(104+i*24),-34+((i*41)%40))],7,(MID,DARK)[i%2],r)
     s+=leg(-1,r)+leg(1,r)+body(r)
     # belt, collar and heart
@@ -161,9 +164,8 @@ def make(seed,bgs,crown,light='#8ff7ff'):
     for e in(1,-1):
         for i in range(4): s+=lock([(e*1,-404+i*2),(e*(28+i*3),-407+i*2),(e*(46+i*3),-362),(e*(50+i*9),-268+i*20)],6.4-i*.8,DARK,r)
     for t,l in((-.62,30),(-.32,40),(0,52),(.32,40),(.62,30)): s+=shard(42*math.sin(t),-358-42*math.cos(t),t,l,5.5,GEM,r)
-    lights=''.join(f'<circle cx="{e*203}" cy="-282" r="24" fill="{light}" opacity=".9" filter="url(#g1)"/>'+shard(e*203,-260,0,54,11,GEM,r) for e in(1,-1))
     behind=''.join(x for a,x in ring if a==0); front=''.join(x for a,x in ring if a)
-    return page(bgs,back+behind+f'<g filter="url(#edge)">{s}</g>'+lights+front+dust(r,24,'#ffffff'),vb="-450 -472 900 900")
+    return page(bgs,back+behind+f'<g filter="url(#edge)">{s}</g>'+front+dust(r,24,'#ffffff'),vb="-450 -472 900 900")
 def head2(r,light):
     s=mesh(FACE,DARK,r,j=.02,face=True)
     for e in(1,-1):
