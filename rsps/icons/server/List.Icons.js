@@ -1,10 +1,10 @@
 /** The icons a player can choose for their name in the chat: what each one counts, its steps, and its pictures. */
-const { DOTS } = require("./Pictures.Icons");
+const { GEMS } = require("./Pictures.Icons");
 
 /** `steps`: how much each step takes. The highest one somebody has is the one that shows. */
 const ICONS = [
   { key: "veteran", name: "Veteran", counts: "Hours played", steps: [{ need: 1000, name: "Silver" }, { need: 2500, name: "Gold" }], first: 203, large: 210 },
-  { key: "prestige", name: "Prestige", counts: "Times prestiged", steps: [{ need: 1, name: "Bronze" }, { need: 2, name: "Silver" }, { need: 3, name: "Gold" }], first: DOTS, large: 213 },
+  { key: "prestige", name: "Prestige", counts: "Times prestiged", steps: [{ need: 1, name: "1st" }, { need: 2, name: "2nd" }, { need: 3, name: "3rd" }], first: GEMS, large: 213 },
 ];
 const BY_KEY = new Map(ICONS.map((icon) => [icon.key, icon]));
 /** What somebody has who wants none, and what shows before they ever chose. */

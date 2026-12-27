@@ -163,12 +163,12 @@ With 99 in all 25 skills, King Roald in the temple at home (or `::prestige`, to 
 player start every skill over, three times at most. They keep their bank, things, quests and
 unlocks. They must have taken off what they wear and sent their familiar away.
 
-| Prestige | What it brings | Dot | Easy | Normal | Hard |
+| Prestige | What it brings | Gem | Easy | Normal | Hard |
 |---|---|---|---|---|---|
 | Start | | | 150 x | 50 x | 15 x |
-| First | A pet: monkey, imp or gargoyle, by the rate | Bronze | 125 x | 42 x | 10 x |
-| Second | A pick of three: loot ring, quick gloves or Slayer gem | Silver | 100 x | 34 x | 5 x |
-| Third | Dominion weapon | Gold | 75 x | 25 x | 2 x |
+| First | A pet: monkey, imp or gargoyle, by the rate | Orange | 125 x | 42 x | 10 x |
+| Second | A pick of three: loot ring, quick gloves or Slayer gem | Blue | 100 x | 34 x | 5 x |
+| Third | Dominion weapon | Pink | 75 x | 25 x | 2 x |
 
 - **Pet:** a monkey on Easy (T1), an imp on Normal (T2) or a gargoyle on Hard (T3). Drop it and it follows, and
   the first time it asks for a name: everybody sees that name over it, and Name on its menu changes it.
@@ -367,9 +367,9 @@ none. An Ironman's helmet and a staff member's crown always show, before it. The
 | Icon | What it counts | Steps |
 |---|---|---|
 | Veteran: a pair of wings | All hours online, as the journal's Time Played | Silver at 1,000, gold at 2,500 |
-| Prestige: a dot | Times prestiged | Bronze, silver, gold |
+| Prestige: a gem | Times prestiged | Orange, blue, pink |
 
-Before somebody chooses, their prestige shows. The wings are sent as outlines (`Pictures.Icons.js`), which the game page
+Before somebody chooses, their prestige shows. The pictures are sent as outlines (`Pictures.Icons.js`), which the game page
 draws as sharp as each screen allows; `icons/edits.mjs` teaches it that. Icons show in public chat, as the game's own do, and
 not in channel or clan chat.
 

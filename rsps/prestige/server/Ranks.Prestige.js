@@ -1,6 +1,6 @@
 /**
  * Prestige: with 99 in every skill a player starts them all over, three times at most. Each time
- * brings something of its own and a dot beside their name, and slows their XP a little. How much
+ * brings something of its own and a gem beside their name, and slows their XP a little. How much
  * slower is in `../modes/Choices.Modes`, by the rate they play.
  */
 const NEEDED = 99, HITPOINTS = "Hitpoints";

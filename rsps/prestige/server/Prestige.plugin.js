@@ -1,6 +1,6 @@
 /**
  * King Roald, in the temple at home, lets a player with 99 in every skill begin again: once, twice,
- * three times. Each time brings an item, a dot beside their name, and slower XP. He also replaces
+ * three times. Each time brings an item, a gem beside their name, and slower XP. He also replaces
  * an item somebody has lost, and swaps the second one for a Royal seal.
  */
 const { RANKS, PETS, SEAL, pickedOf, thingFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
@@ -153,7 +153,7 @@ function hold(event) {
 
 module.exports = {
   name: "Prestige",
-  description: "Start every skill over at 99 for an item, a dot by the name and a slower XP rate, three times at most.",
+  description: "Start every skill over at 99 for an item, a gem by the name and a slower XP rate, three times at most.",
   register(given) {
     api = given;
     core = api.core;
