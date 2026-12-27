@@ -5,7 +5,7 @@
  *   node seren/post.mjs update.json poster.png        shows what would be sent, and sends nothing
  *   node seren/post.mjs update.json poster.png send CHANNEL
  *
- * An update is { title, kind, new: [...], fixed: [...] }. The key comes from DISCORD_TOKEN, or is added on the way out by the
+ * An update is { title, kind, new: [...], fixed: [...] }. Another message has a `text` in place of the lists. The key comes from DISCORD_TOKEN, or is added on the way out by the
  * environment's network secret for discord.com; it is never written down here.
  */
 import { readFileSync } from "node:fs";
@@ -16,8 +16,8 @@ const LISTS = [["New", "new"], ["Changed", "changed"], ["Fixed", "fixed"]];
 
 export function notes(update) {
   const lists = LISTS.filter(([, key]) => update[key]?.length).map(([name, key]) => `**${name}**\n${update[key].map((line) => `- ${line}`).join("\n")}`);
-  if (!update.title || !lists.length) throw new Error("An update needs a title and something new, changed or fixed.");
-  const text = lists.join("\n\n");
+  const text = update.text ?? lists.join("\n\n");
+  if (!update.title || !text) throw new Error("An update needs a title and something new, changed or fixed.");
   if (text.length > MOST) throw new Error(`The notes are ${text.length} letters long; Discord takes ${MOST}.`);
   return text;
 }

@@ -5,6 +5,7 @@ import { make, RIGHTS, ROLES } from "../seren/server.mjs";
 
 test("Seren's notes have a list for each kind of change, and only those there are", () => {
   assert.equal(notes({ title: "A", new: ["one", "two"], fixed: ["three"] }), "**New**\n- one\n- two\n\n**Fixed**\n- three");
+  assert.equal(notes({ title: "Rules", text: "Be kind." }), "Be kind.");
   assert.throws(() => notes({ title: "A", new: [] }));
   assert.throws(() => notes({ new: ["one"] }));
   assert.throws(() => notes({ title: "A", new: ["x".repeat(4000)] }));
