@@ -28,15 +28,21 @@ export const message = (update) => ({
   attachments: [{ id: 0, filename: "poster.png" }],
 });
 
-async function ask(path, options = {}) {
+/** Asks Discord something, and waits when it says that it is too much at once. */
+export async function ask(path, options = {}, tries = 5) {
   const answer = await fetch(API + path, { ...options, headers: { Authorization: `Bot ${process.env.DISCORD_TOKEN ?? "added-on-the-way"}`, "User-Agent": "DiscordBot (https://discord.com, 1.0)", ...options.headers } });
   const body = await answer.text();
+  if (answer.status === 429 && tries > 1) {
+    await new Promise((go) => setTimeout(go, ((JSON.parse(body).retry_after ?? 1) + 0.2) * 1000));
+    return ask(path, options, tries - 1);
+  }
   if (!answer.ok) throw new Error(`Discord said ${answer.status}: ${body.slice(0, 300)}`);
   return body ? JSON.parse(body) : null;
 }
+export const tell = (method, path, body) => ask(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 async function hello() {
   const avatar = `data:image/png;base64,${readFileSync(new URL("seren.png", import.meta.url)).toString("base64")}`;
-  const me = await ask("/users/@me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "Seren", avatar }) });
+  const me = await tell("PATCH", "/users/@me", { username: "Seren", avatar });
   console.log(`I am ${me.username}.`);
   for (const { id, name } of await ask("/users/@me/guilds")) for (const channel of await ask(`/guilds/${id}/channels`)) if ([0, 5].includes(channel.type)) console.log(`${name}  #${channel.name}  ${channel.id}`);
 }
