@@ -15,7 +15,7 @@ const BEASTS = {
   Experiments: 1273, "Dark Wizards": 5089, "Varrock Guards": 11917, "White Knights": 1799, Minotaurs: 2483, "Flesh Crawlers": 2499, "Hill Giants": 2101, "Desert Bandits": 695,
   "Moss Giants": 2092, "Ice Giants": 2089, Ogres: 2095, Kalphites: 958, Dagannoths: 970, Ankous: 2516, "Fire Giants": 2080, "Lesser Demons": 7247, "Greater Demons": 7246, "Black Demons": 2048,
   Hellhounds: 7256, "Blue Dragons": 268, "Red Dragons": 250, "Metal Dragons": 275,
-  "Lizardman Shamans": 6767, "Skeletal Wyverns": 465, Waterfiends: 2917, "Mithril Dragons": 2919, "Brutal Black Dragons": 7275, "Demonic Gorillas": 7149, "Rune Dragons": 8031, "Adamant Dragons": 8030,
+  "Lizardman Shamans": 6767, "Skeletal Wyverns": 465, Waterfiends: 2917, "Mithril Dragons": 2919, "Brutal Black Dragons": 7275, "Demonic Gorillas": 7149, "Rune Dragons": 8031, "Frost Dragons": 14922, "Adamant Dragons": 8030,
   Wyrms: 8610, Drakes: 8612, Hydras: 8609,
 
   "Lava Dragons": 6593, "Green Dragons, east": 260, "Green Dragons, west": 264, "Black Chinchompas": 2912, Mammoths: 6604, "Elder Chaos Druids": 6607, "Ice Warriors": 2841, "Rogues' Castle": 526, "Pirates' Hideout": 523,

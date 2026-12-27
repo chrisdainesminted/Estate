@@ -135,6 +135,8 @@ const DUNGEONS = [
   own("Myths' Guild Dungeon", [1937, 9008, 1], 1747, "Every colour dragon"),
   own("Evil Chicken's Lair", [2455, 4364, 0], 1747, "Black Dragons"),
   own("Ancient Cavern", [1767, 5363, 0], 11335, "Brutal Green Dragons"),
+  // A corner of the west chamber: nobody can walk to a dragon from the cave's own way in.
+  own("Frost Dragons", [2850, 10446, 0], 31729, "Level 202"),
   own("Lithkren Vault", [1567, 5061, 0], 21918, "Adamant, Rune"),
   own("Meiyerditch Labs", [3597, 9739, 0], 4151, "Mutated Bloodvelds"),
   own("Iorwerth Dungeon", [3224, 12445, 0], 11235, "Elves to Dark Beasts"),

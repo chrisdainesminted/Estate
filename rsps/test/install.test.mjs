@@ -199,6 +199,13 @@ test("the game's tables get our skills in Sailing's place", () => {
   assert.equal(skills.changed(680, [[22, "Construction"], [23, "Sailing"]]).some(([, name]) => name === "Sailing"), false);
 });
 
+test("Frost Dragons take no Sailing, and other tasks stay as they are", () => {
+  const frost = { statsAll: [{ skill: 23, level: 87 }] }, aquanites = { statsAll: [{ skill: 18, level: 78 }, { skill: 23, level: 73 }] };
+  skills.openFrostDragons({ taskById: new Map([[130, frost], [129, aquanites]]) });
+  assert.deepEqual(frost.statsAll, []);
+  assert.equal(aquanites.statsAll.length, 2);
+});
+
 test("Sailing can't be trained and always reads level 1", () => {
   const Skill = { SAILING: {}, HUNTER: {} };
   class SkillManager {}

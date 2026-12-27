@@ -88,16 +88,17 @@ test("each prestige has its own dot, smaller than a letter", () => {
 /** A pet's bag in a game of our own making: logs are 1 (their note 2), coins 3 stack, a sword with a charge is 4, and 5 can't be banked. */
 function carrying({ rate = "normal", mode = "none", bankSlots = 100 } = {}) {
   const items = { 1: { note: 2, noteTemplate: -1, stackability: 0 }, 2: { note: 1, noteTemplate: 799, stackability: 1 }, 3: { note: -1, noteTemplate: -1, stackability: 1 }, 4: { note: -1, noteTemplate: -1, stackability: 0 }, 5: { note: -1, noteTemplate: -1, stackability: 0 } };
-  class Item { constructor(id, amount = 1, meta = null) { Object.assign(this, { id, amount, meta }); } getId() { return this.id; } getAmount() { return this.amount; } getMeta() { return this.meta; } isUnbankable() { return false; } isPresetItem() { return false; } }
+  class Item { constructor(id, amount = 1, meta = null) { Object.assign(this, { id, amount, meta }); } getId() { return this.id; } getAmount() { return this.amount; } getMeta() { return this.meta; } isUnbankable() { return false; } isPresetItem() { return false; } isPlayerTradeable() { return this.id !== 4; } }
+  const hooks = [() => {}], on = {};
   const pack = Array(28).fill(null), bank = [], set = {}, clock = { now: 1e12 }, stacks = (id) => items[id].stackability === 1;
   const inventory = { getItems: () => pack, getFreeSlots: () => pack.filter((item) => !item).length, contains: (id) => pack.some((item) => item?.id === id), getAmount: (id) => pack.reduce((sum, item) => sum + (item?.id === id ? item.amount : 0), 0),
     deleteAtSlot: (slot) => { pack[slot] = null; }, add: (item) => { const pile = stacks(item.id) && pack.find((one) => one?.id === item.id); if (pile) pile.amount += item.amount; else pack[pack.indexOf(null)] = item; } };
   const player = { getInventory: () => inventory, getBank: () => ({ getFreeSlots: () => bankSlots - bank.length, contains: (id) => bank.some((item) => item.id === id), add: (item) => bank.push(item) }), getAttribute: (key) => set[key], setAttribute: (key, value) => { set[key] = value; }, sendMessage() {} };
   const { register, ...bag } = require("../prestige/server/Bag.Prestige.js"), pet = petFor(rate);
-  register({ core: { Item, CacheDefinitions: { getItem: (id) => items[id] }, Bank: { getTabForItem: () => 0 }, PluginManager: { emitCanBankItem: (_, { id }) => (id === 5 ? false : null) } }, persistAttribute() {}, emitCustomEvent: (_, query) => { query.mode = mode; } }, () => clock.now);
+  register({ core: { Item, CacheDefinitions: { getItem: (id) => items[id] }, Bank: { getTabForItem: () => 0 }, PluginManager: { playerDeathDropsHooks: hooks, emitCanBankItem: (_, { id }) => (id === 5 ? false : null) } }, persistAttribute() {}, onPlayerDeathDrops: (act) => hooks.push(act), onServerStartup: (act) => act(), onCustomEvent: (name, act) => { on[name] = act; }, emitCustomEvent: (_, query) => { query.mode = mode; } }, () => clock.now);
   const fill = (id, count, amount, meta) => { for (let i = 0; i < count; i++) pack[pack.indexOf(null)] = new Item(id, amount, meta); };
   const putAll = () => pack.map((item, i) => (item ? bag.put(player, i, pet) : null)).filter(Boolean);
-  return { ...bag, player, pet, pack, bank, clock, fill, putAll, held: () => bag.inside(player).map(({ id, amount }) => [id, amount]) };
+  return { ...bag, player, pet, pack, bank, clock, hooks, on, fill, putAll, held: () => bag.inside(player).map(({ id, amount }) => [id, amount]) };
 }
 
 test("each rate has a pet of its own, that carries more and rests less", async () => {
@@ -162,6 +163,32 @@ test("what the bank has no room for stays in the bag, and a trip for nothing cos
   none.putAll();
   assert.deepEqual(none.send(none.player, none.pet), { sent: 4, stayed: 1, notes: true });
   assert.deepEqual([none.pack.find(Boolean).id, none.player.getInventory().getAmount(2), none.held(), none.bank.length], [2, 4, [[4, 1]], 0]);
+});
+
+test("a death takes the whole bag, before a grave or anybody else looks at what's lost", () => {
+  const dies = (change, killer = null) => {
+    const all = carrying(change), event = { player: all.player, killer, items: [], extras: [], untradeables: [] };
+    all.fill(1, 2); all.fill(3, 1, 500); all.fill(4, 1, 1, { charges: 7 });
+    all.putAll();
+    // The game's own hook was there first, and hears of it last.
+    assert.equal(all.hooks.length, 3);
+    all.hooks[0](event);
+    assert.deepEqual(all.held(), []);
+    const query = { item: event.items[0], survives: false, stays: true };
+    all.on["gravestones:survives-wilderness"](query);
+    all.on["gravestones:pvp-stays"](query);
+    assert.deepEqual([query.survives, query.stays], [true, false]);
+    assert.deepEqual(event.extras, event.items);
+    // Where nobody gets a grave, what's left of the bag doesn't come back either. What else they own does.
+    const cape = { id: 9 }, left = { untradeables: [cape, ...event.untradeables] };
+    all.hooks[2](left);
+    assert.deepEqual(left.untradeables, [cape]);
+    return [event.items, event.untradeables].map((items) => items.map(({ id, amount }) => [id, amount]));
+  };
+  assert.deepEqual(dies(), [[[1, 1], [1, 1], [3, 500], [4, 1]], []]);
+  // Whoever killed them gets what can be traded, and the rest goes to their own grave. An Ultimate Ironman has no grave.
+  assert.deepEqual(dies({}, {}), [[[1, 1], [1, 1], [3, 500]], [[4, 1]]]);
+  assert.deepEqual(dies({ mode: "ultimate" }, {}), [[[1, 1], [1, 1], [3, 500], [4, 1]], []]);
 });
 
 test("the second time brings a ring, gloves or a gem, coloured like the weapons, stronger by the rate and worth nothing in a fight", async () => {

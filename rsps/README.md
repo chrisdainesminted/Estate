@@ -171,6 +171,7 @@ unlocks. They must have taken off what they wear and sent their familiar away.
   - **Bag:** put what you like in it: 14, 21 or 28 things. Bank on its menu sends all of it to the bank, and
     then it rests for 20, 10 or 2 minutes (`PETS` in `prestige/server/Ranks.Prestige.js`). An Ultimate Ironman gets
     bank notes in the pack. What the bank has no room for stays in the bag.
+    When its owner dies they lose all of it, however many things that death lets them keep.
   - **Tools:** it also keeps up to 30 plain tools, one of each kind: use one on it, or open Tools. Skills find
     them as if they were in the pack. Use logs, a gem and the like on it and it lends the knife, chisel or needle for them.
   - Where pets can't go, such as the dungeons and the Gauntlet, it's no help.

@@ -15,6 +15,9 @@ const DUNGEONEERING_ICON = -20113;
 /** Summoning's cell in the skills panel. */
 const SUMMONING_CELL = 24;
 
+/** The Slayer task for Frost Dragons. Their cave is at sea, but a teleport of ours goes there. */
+const FROST_DRAGONS = 130;
+
 /** The game's tables that list every skill: what a row holds, the row Sailing leaves, and ours. */
 const TABLES = {
   // skill -> name
@@ -52,6 +55,12 @@ function forgetSailing({ Skill, SkillManager }) {
   }
 }
 
+/** Slayer masters give Frost Dragons without the Sailing level they'd ask for. */
+function openFrostDragons({ taskById }) {
+  const task = taskById.get(FROST_DRAGONS);
+  task.statsAll = task.statsAll.filter(({ skill }) => skill !== SAILING);
+}
+
 module.exports = {
   name: "Skills2010",
   description: "Summoning and Dungeoneering in the skills panel, and no Sailing.",
@@ -59,8 +68,10 @@ module.exports = {
   DUNGEONEERING,
   changed,
   forgetSailing,
+  openFrostDragons,
   register(api) {
     forgetSailing(api.core);
+    api.onServerStartup(() => openFrostDragons(require("../skills/slayer/Data.Slayer").get()));
     const { CacheDefinitions } = api.core;
     const stock = CacheDefinitions.getEnumValues.bind(CacheDefinitions);
     const ours = Object.fromEntries(Object.keys(TABLES).map((id) => [id, new Map(changed(id, stock(Number(id))))]));

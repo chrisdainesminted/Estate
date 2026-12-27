@@ -113,7 +113,7 @@ function toBank(player) {
 const act = (press, draw) => (player, i, every) => { if (helps(player)) press(player, i, every); else player.sendMessage(NOT_HERE); draw(player); };
 const toolkit = () => require(path.join(__dirname, "../dungeoneering/Panels.Dungeoneering"));
 function buildBag(p) {
-  const { GOLD } = toolkit();
+  const { GOLD, DIM } = toolkit();
   const title = p.text([16, 36, 156, 20], "", { textColor: GOLD });
   p.text([326, 36, 152, 20], "Your pack", { textColor: GOLD });
   const theirs = p.slots(16, 60, 4, PACK, "Take", act(take, drawBag)), ours = p.slots(326, 60, 4, PACK, "Put in", act(put, drawBag));
@@ -124,6 +124,7 @@ function buildBag(p) {
   p.button([180, 216, 134, 24], "Put everything in", act(putAll, drawBag), "Put in");
   p.button([180, 244, 134, 24], "Take everything", act(takeAll, drawBag), "Take");
   p.button([180, 272, 134, 24], "Tools", (player) => openTools(player), "Open");
+  p.text([16, 298, 462, 16], "You lose everything in the bag when you die.", { fontId: 494, textColor: DIM, xTextAlignment: 1 });
   return { title, theirs, ours, bodies, state };
 }
 function drawBag(player) {
