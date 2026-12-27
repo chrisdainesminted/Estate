@@ -1,6 +1,6 @@
-"""Draws the two chat icons of black and gold metal with a gem, from scratch, in Blender:
-python icons/draw.py boss-slayer|achiever [size of the picture] [samples]   (needs bpy, shapely and pillow)
-Leaves icons/art/<name>.png for the game page and icons/art/<name>-not-yet.png for who doesn't have it."""
+"""Draws the chat icons of black and gold metal with a gem, from scratch, in Blender:
+python icons/draw.py boss-slayer|achiever|prestige-<1|2|3>-<blue|red|gold> [size of the picture] [samples]   (needs bpy, shapely and pillow)
+Leaves icons/art/<name>.png for the game page and icons/art/<name>-not-yet.png for who doesn't have it (prestige has one for all of its)."""
 import math, os, re, sys, tempfile
 import bpy
 from mathutils import Vector
@@ -45,7 +45,15 @@ def achiever():
         leaves.append(translate(rotate(outline(f"M0,0 Q{long*.45},-9 {long},0 Q{long*.45},7 0,0"), turn, origin=(0, 0)), x, y))
         leaves.append(translate(rotate(outline(f"M0,0 Q{long*.4},-7 {long*.8},0 Q{long*.4},6 0,0"), turn + 62, origin=(0, 0)), x + 3, y - 3))
     return both(*leaves, "M49,92 Q30,88 20,66 Q34,84 49,87 Z"), [unary_union(points)], (50, 34, .42)
-black, gold, (gx, gy, gr) = {"boss-slayer": boss, "achiever": achiever}[which]()
+def prestige(times):
+    """As many wings on each side as somebody has prestiged."""
+    wings = ["M8,-6 Q-4,30 29,50 L33,36 Q14,24 8,-6", "M8,38 Q14,60 34,68 L35,55 Q18,52 8,38", "M18,66 Q24,80 40,84 L37,72 Q26,72 18,66"][:times]
+    point = [translate(g, 0, (-7, -4, 0)[times - 1]).difference(STONE.buffer(3)) for g in both("M49.4,78 L41,72 L45,90 L49.4,100 Z")]
+    return [g.difference(STONE.buffer(3)) for g in both(*wings)], point, (50, 38, 17)
+# The stone of a prestige is large and pointed. The others are small, with six sides.
+LONG = 1.75; STONE = Polygon([(50, 38 - 17 * LONG), (67, 38), (50, 38 + 17 * LONG), (33, 38)])
+pointed = which.startswith("prestige")
+black, gold, (gx, gy, gr) = prestige(int(which.split("-")[1])) if pointed else {"boss-slayer": boss, "achiever": achiever}[which]()
 
 # ---- the metal ----
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -60,7 +68,13 @@ def mat(name, colour, metal, rough, glow=None, strength=0, coat=0, uneven=.12):
     if glow: b.inputs["Emission Color"].default_value = (*glow, 1); b.inputs["Emission Strength"].default_value = strength
     return m
 GOLD, ONYX = mat("gold", (1, .72, .22), .55, .35), mat("onyx", (.012, .012, .02), .2, .6)
-GEM = mat("ruby", (.55, .01, .015), .5, .3, coat=.8) if which == "boss-slayer" else mat("ice", (.05, .55, .8), .4, .2, (.02, .45, .8), .35, coat=1)
+GEM = {
+    "boss-slayer": lambda: mat("ruby", (.55, .01, .015), .5, .3, coat=.8),
+    "achiever": lambda: mat("ice", (.05, .55, .8), .4, .2, (.02, .45, .8), .35, coat=1),
+    "blue": lambda: mat("blue", (.03, .22, .95), .25, .2, (.02, .2, 1), .22, coat=1),
+    "red": lambda: mat("red", (.8, .015, .02), .25, .2, (1, .02, .02), .16, coat=1),
+    "gold": lambda: mat("amber", (1, .36, .005), .35, .2, (1, .3, 0), .2, coat=1),
+}[which.split("-")[-1] if pointed else which]()
 def add(data, m):
     data.materials.append(m); o = bpy.data.objects.new("o", data); sc.collection.objects.link(o); return o
 def plate(loops, y, depth, bevel, m):
@@ -72,7 +86,7 @@ def plate(loops, y, depth, bevel, m):
 
 # A thin gold rim around everything; the star's leaves lie close, so theirs is smoothed less.
 near = .5 if which == "achiever" else .8
-rim = unary_union([g.buffer(1.7) for g in black + gold]).buffer(near).buffer(-2 * near).buffer(near)
+rim = unary_union([g.buffer(1.7) for g in black + gold] + ([STONE.buffer(2.4, join_style=2)] if pointed else [])).buffer(near).buffer(-2 * near).buffer(near)
 a, b, c, d = unary_union([rim, *black, *gold]).bounds; k = 8.9 / max(c - a, d - b)
 at = lambda x, y: ((x - (a + c) / 2) * k, ((b + d) / 2 - y) * k)
 for shapes, m, y, bevel in (([rim], GOLD, .05, .05), (black, ONYX, -.3, .16), (gold, GOLD, -.42, .16)):
@@ -81,11 +95,20 @@ for shapes, m, y, bevel in (([rim], GOLD, .05, .05), (black, ONYX, -.3, .16), (g
         for g in getattr(shape, "geoms", [shape]):
             if g.geom_type != "Polygon" or g.area < 1: continue
             g = orient(g, 1); plate([[at(*p) for p in ring.coords[:-1]] for ring in (g.exterior, *g.interiors)], y, .12, bevel, m)
-(x, z), rx, rz, n = at(gx, gy), gr * 1.7, gr * 1.25 * 1.7, 6
-edge = lambda grow, s=1: [(x + (rx + grow) * s * math.cos(2 * math.pi * (i + .5) / n), z + (rz + grow) * s * math.sin(2 * math.pi * (i + .5) / n)) for i in range(n)]
-plate([edge(.1), edge(-.02)[::-1]], -.92, .08, .03, GOLD)
-mesh = bpy.data.meshes.new("gem"); low = [(p, -.95, q) for p, q in edge(0)]; top = [(p, -.95 - rx * .55, q) for p, q in edge(0, .55)]
-mesh.from_pydata(low + top, [], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n))]); mesh.update(); add(mesh, GEM)
+(x, z), mesh = at(gx, gy), bpy.data.meshes.new("gem")
+def cut(n, rx, rz, turn, y, deep, inner):
+    """A stone of `n` sides, whose flat face is `inner` as large as its edge."""
+    edge = lambda s: [(x + rx * s * math.cos(2 * math.pi * (i + turn) / n), z + rz * s * math.sin(2 * math.pi * (i + turn) / n)) for i in range(n)]
+    mesh.from_pydata([(p, y, q) for p, q in edge(1)] + [(p, y - rx * deep, q) for p, q in edge(inner)], [], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n))])
+    mesh.update(); add(mesh, GEM); return edge
+if pointed:
+    edge = cut(4, gr * k, gr * k * LONG, 0, -.35, .42, .46)
+    plate([edge(1.1), edge(.97)[::-1]], -.3, .12, .1, GOLD)
+else:
+    rx, rz = gr * 1.7, gr * 1.25 * 1.7
+    cut(6, rx, rz, .5, -.95, .55, .55)
+    ring = lambda grow: [(x + (rx + grow) * math.cos(2 * math.pi * (i + .5) / 6), z + (rz + grow) * math.sin(2 * math.pi * (i + .5) / 6)) for i in range(6)]
+    plate([ring(.1), ring(-.02)[::-1]], -.92, .08, .03, GOLD)
 
 # ---- the light and the picture ----
 for place, sx, sy, power, colour in (((-5, -7, 8), 5, 3, 1500, (1, .93, .8)), ((8, -5, 2), 1.5, 8, 520, (1, .62, .4)), ((-9, -4, -2), 1.5, 8, 420, (.45, .55, 1)), ((0, -6, -8), 7, 2, 380, (.35, .75, 1)), ((2, -12, 3), 3, 3, 300, (1, 1, 1))):
@@ -104,4 +127,4 @@ image = Image.open(raw).convert("RGBA"); image = image.crop(image.getbbox()); al
 # Chat pictures are at most 32 high, and no screen draws them more than ten times larger.
 def save(colours, name): colours.putalpha(alpha); colours.thumbnail((320, 320), 3); colours.save(os.path.join(HERE, "art", name + ".png"), optimize=True)
 save(ImageEnhance.Brightness(image.convert("RGB")).enhance(1.12), which)
-save(ImageOps.colorize(ImageOps.grayscale(image.convert("RGB")), "#2b251f", "#6b6155"), which + "-not-yet")
+if which in ("boss-slayer", "achiever", "prestige-3-gold"): save(ImageOps.colorize(ImageOps.grayscale(image.convert("RGB")), "#2b251f", "#6b6155"), ("prestige" if pointed else which) + "-not-yet")

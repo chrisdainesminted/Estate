@@ -402,11 +402,11 @@ none. An Ironman's helmet and a staff member's crown always show, before it. The
 | Icon | What it counts | Steps |
 |---|---|---|
 | Veteran: a pair of wings | All hours online, as the journal's Time Played | Silver at 1,000, gold at 2,500 |
-| Prestige: a gem | Times prestiged | Orange, blue, pink |
+| Prestige: a gem between black and gold wings | Times prestiged | A wing on each side for each time. The gem is blue on Easy, red on Normal and gold on Hard |
 | Boss Slayer: a horned skull with a ruby | Bosses killed, as the achievements count them | 5,000 |
 | Achiever: a star in a wreath | Achievements done | All 379 |
 
-Before somebody chooses, their prestige shows. The wings and gems are sent as outlines (`Pictures.Icons.js`), and the other two are
+Before somebody chooses, their prestige shows. The wings are sent as outlines (`Pictures.Icons.js`), and the others are
 pictures of our own (`icons/art`, drawn by `icons/draw.py`), which the game page draws as sharp as each screen allows; `icons/edits.mjs` teaches it that. Icons show in public chat, as the game's own do, and
 not in channel or clan chat.
 

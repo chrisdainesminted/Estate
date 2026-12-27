@@ -9,6 +9,7 @@ const { makePage, PAGE } = require("./Window.Icons");
 const CHOICE = "icons2010:choice", TOLD = (icon) => `icons2010:${icon.key}`;
 /** The journal's fourth tab, which it shares with the relics. */
 const TAB = 3, HOUR = 3_600_000;
+const RATE = "modes2010:rate";
 /** How often the hours are looked at, in ticks: every half a minute. */
 const OFTEN = 50;
 /** What somebody reads when they get an icon, by how much it took. Prestige says so itself. */
@@ -30,14 +31,14 @@ function hoursOf(player) {
 function amountsOf(player) {
   const standing = { player, done: 0, bosses: 0 };
   api.emitCustomEvent("relics2010:standing", standing);
-  return { veteran: hoursOf(player), prestige: require("../modes/Choices.Modes").prestigeOf(player), bosses: standing.bosses, achievements: standing.done };
+  return { veteran: hoursOf(player), prestige: require("../modes/Choices.Modes").prestigeOf(player), bosses: standing.bosses, achievements: standing.done, rate: player.getAttribute(RATE) };
 }
 const see = (player) => ({ choice: player.getAttribute(CHOICE), amounts: amountsOf(player), name: player.getDisplayName(), frames: player.getChatIcons() });
 
 /** Puts their icon after what the game itself has before their name. */
 function dress(player) {
   const { choice, amounts } = see(player), icon = shownOf(choice, amounts);
-  const frames = [...player.getChatIcons().filter((frame) => !isOurs(frame)), ...(icon ? [frameOf(icon, stepOf(icon, amounts))] : [])];
+  const frames = [...player.getChatIcons().filter((frame) => !isOurs(frame)), ...(icon ? [frameOf(icon, stepOf(icon, amounts), amounts.rate)] : [])];
   player.setChatIcons(frames);
   player.getSession()?.sendClientPacket?.(core.encodePluginMessage("account:chat-icons", { chatIcons: frames }));
 }
@@ -84,7 +85,7 @@ module.exports = {
     api.onCustomEvent("icons2010:open", ({ player }) => open(player));
     api.onCustomEvent("side-journal:mounted", ({ player, groupId }) => { if (groupId === PAGE) page.draw(player); });
     api.onPlayerLogin(({ player }) => after(player, () => { sendPictures(player); dress(player); }));
-    api.onCustomEvent("account:refresh-chat-icons", ({ player }) => after(player, () => { dress(player); if (page.panel.isOpen(player)) page.draw(player); }));
+    for (const change of ["account:refresh-chat-icons", "modes2010:chosen"]) api.onCustomEvent(change, ({ player }) => after(player, () => { dress(player); if (page.panel.isOpen(player)) page.draw(player); }));
     let ticks = 0;
     require("../dungeoneering/Common.Dungeoneering").everyTick(() => {
       if (++ticks % OFTEN) return;

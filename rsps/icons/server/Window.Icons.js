@@ -26,7 +26,7 @@ function makePage(press, see) {
       const on = cell(p, at, { ground: 0x604622, rim: 0xffc850 }, undefined, { isHidden: true, hidden: true });
       // The game stands a picture on the line of the letters: this much lower puts it in the middle, whatever its height.
       const { height } = ROWS.find(({ frame }) => frame === largeOf(icon, 0));
-      const face = p.text([at[0], at[1] + 6 + Math.round((height - 22) / 2), at[2], at[3]], "", { xTextAlignment: 1 });
+      const face = p.text([at[0], at[1] + 6 + Math.round((height - 22) * 0.65), at[2], at[3]], "", { xTextAlignment: 1 });
       p.presses.set(p.box(at, { opacity: 255, actions: [`Choose <col=ff9040>${icon.name}</col>`], flags: 2 }), (player) => look(player, icon));
       return { icon, on, face };
     }).filter(Boolean);
@@ -51,7 +51,7 @@ function makePage(press, see) {
   function draw(player) {
     const { cells, name, step, counts, far, bar, chat, none } = panel.parts, { choice, amounts, name: called, frames } = see(player);
     const shown = shownOf(choice, amounts), one = looking.get(player) ?? shown ?? ICONS[0];
-    for (const { icon, on, face } of cells) panel.show(player, on, icon === shown).say(player, face, picture(largeOf(icon, stepOf(icon, amounts))));
+    for (const { icon, on, face } of cells) panel.show(player, on, icon === shown).say(player, face, picture(largeOf(icon, stepOf(icon, amounts), amounts.rate)));
     const has = stepOf(one, amounts), next = one.steps[has], amount = Math.floor(amounts[one.key] ?? 0);
     panel.say(player, name, one.name).say(player, step, has ? one.steps[has - 1].name : "Not yet").say(player, counts, one.counts);
     panel.say(player, far, next ? `${thousands(amount)} / ${thousands(next.need)}` : thousands(amount));

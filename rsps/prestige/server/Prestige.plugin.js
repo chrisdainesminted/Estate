@@ -1,6 +1,6 @@
 /**
  * King Roald, in the temple at home, lets a player with 99 in every skill begin again: once, twice,
- * three times. Each time brings an item, a gem beside their name, and slower XP. He also replaces
+ * three times. Each time brings an item, an icon beside their name, and slower XP. He also replaces
  * an item somebody has lost, and swaps the second one for a Royal seal.
  */
 const { RANKS, PETS, SEAL, pickedOf, thingFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
@@ -120,7 +120,7 @@ function prestige(player) {
   player.setAttribute(PRESTIGE, rank);
   api.emitCustomEvent("account:refresh-chat-icons", { player });
   player.performGraphic(new core.Graphic(FIREWORKS, core.GraphicHeight.HIGH));
-  core.World.sendMessage(`<img=${frameOf(BY_KEY.get("prestige"), rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
+  core.World.sendMessage(`<img=${frameOf(BY_KEY.get("prestige"), rank, player.getAttribute(RATE))}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
   const { item, name } = rewardOf(rank - 1, see(player));
   const earned = item ? `You earn ${/^[AEIOU]/.test(name) ? "an" : "a"} <col=a05a00>${name}</col>${give(player, item)}` : `You earn a pick of three: the ${RANKS[rank - 1].choice.map(({ id }) => id).join(", the ")}`;
   player.sendMessage(`${earned}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
@@ -155,7 +155,7 @@ function hold(event) {
 
 module.exports = {
   name: "Prestige",
-  description: "Start every skill over at 99 for an item, a gem by the name and a slower XP rate, three times at most.",
+  description: "Start every skill over at 99 for an item, an icon by the name and a slower XP rate, three times at most.",
   register(given) {
     api = given;
     core = api.core;

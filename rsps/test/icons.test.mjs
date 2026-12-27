@@ -42,7 +42,7 @@ test("before somebody chooses, their prestige shows; after that only what they c
 test("every icon has its pictures, each with a number of its own that the game can send", () => {
   const frames = ROWS.map(({ frame }) => frame);
   assert.equal(new Set(frames).size, frames.length);
-  const wanted = ICONS.flatMap((icon) => [...icon.steps.map((_, i) => frameOf(icon, i + 1)), ...Array.from({ length: icon.steps.length + 1 }, (_, i) => largeOf(icon, i))]);
+  const wanted = [...new Set(ICONS.flatMap((icon) => Object.keys(icon.rates ?? { all: 1 }).flatMap((rate) => [...icon.steps.map((_, i) => frameOf(icon, i + 1, rate)), ...Array.from({ length: icon.steps.length + 1 }, (_, i) => largeOf(icon, i, rate))])))];
   assert.deepEqual([...frames].sort(), wanted.sort());
   for (const { frame, width, height, rgba, shape, picture } of ROWS) {
     assert.ok(frame <= 255 && width <= 32 && height <= 32, `${frame}`);
@@ -52,14 +52,14 @@ test("every icon has its pictures, each with a number of its own that the game c
     if (picture) assert.ok(existsSync(new URL(`../icons/art/${picture.split("/").at(-1)}`, import.meta.url)), picture);
     assert.ok(rgba || picture || shape.length);
   }
-  assert.ok(isOurs(203) && isOurs(200) && !isOurs(HELMET) && !isOurs(210));
+  assert.ok(isOurs(203) && isOurs(200) && isOurs(226) && !isOurs(227) && !isOurs(HELMET) && !isOurs(210));
   // Before a name they stand no higher than a line of the chat.
   for (const { height } of ROWS.filter(({ frame }) => isOurs(frame))) assert.ok(height <= 14);
 });
 
 /** The plugin in a game of our own making, with one player who has been online for `hours`. */
-function world({ bosses = 0, done = 0, hours = 0, prestige = 0, icons = [] } = {}) {
-  const heard = new Map(), pressed = new Map(), had = new Map([[PRESTIGE, prestige]]), said = new Map(), shown = new Set(), told = [], sent = [], mounted = [];
+function world({ rate = "easy", bosses = 0, done = 0, hours = 0, prestige = 0, icons = [] } = {}) {
+  const heard = new Map(), pressed = new Map(), had = new Map([[PRESTIGE, prestige], ["modes2010:rate", rate]]), said = new Map(), shown = new Set(), told = [], sent = [], mounted = [];
   const on = (name) => (act) => heard.set(name, [...(heard.get(name) ?? []), act]);
   const me = {
     hours, bosses, done, icons, isPlayer: () => true, isRegistered: () => true, getDisplayName: () => "hero", getAttribute: (key) => had.get(key), setAttribute: (key, value) => had.set(key, value),
@@ -151,6 +151,19 @@ test("5,000 bosses and all achievements each bring an icon, told once", async ()
   assert.deepEqual(me.icons, [206]);
   await login();
   assert.deepEqual(me.icons, [206]);
+});
+
+test("the prestige's gem goes with the XP rate, and changes along with it", async () => {
+  const { me, api, login, words } = world({ prestige: 2, rate: "hard" });
+  await login();
+  assert.deepEqual(me.icons, [225]);
+  api.emitCustomEvent("icons2010:open", { player: me });
+  assert.ok(words().includes("<img=231>"));
+  me.setAttribute("modes2010:rate", "normal");
+  api.emitCustomEvent("modes2010:chosen", { player: me });
+  await null;
+  assert.deepEqual(me.icons, [222]);
+  assert.ok(words().includes("<img=228>"));
 });
 
 test("the page stays inside the journal", () => {
