@@ -45,8 +45,8 @@ test("Seren adds what a server lacks, once, and leaves the rest alone", async (t
   assert.ok(calls.some(([method, path]) => method === "PUT" && path.startsWith("/guilds/1/members/9/roles/")));
   const find = (name) => server.channels.find((one) => one.name === name), VIEW = 1n << 10n, WRITE = 1n << 11n;
   for (const name of ["Staff", "staff-chat", "bot-log"]) assert.ok(BigInt(find(name).permission_overwrites[0].deny) & VIEW, name);
-  assert.ok(BigInt(find("updates").permission_overwrites[0].deny) & WRITE);
-  assert.ok(BigInt(find("updates").permission_overwrites.at(-1).allow) & WRITE);
+  assert.ok(BigInt(find("dev-updates").permission_overwrites[0].deny) & WRITE);
+  assert.ok(BigInt(find("dev-updates").permission_overwrites.at(-1).allow) & WRITE);
   assert.deepEqual(find("help").permission_overwrites, []);
   for (const one of [...server.roles.slice(1).map((role) => role.permissions), ...server.channels.flatMap((channel) => (channel.permission_overwrites ?? []).flatMap(({ allow, deny }) => [allow, deny]))]) assert.equal(BigInt(one ?? 0) & ~RIGHTS, 0n);
   const before = calls.length;

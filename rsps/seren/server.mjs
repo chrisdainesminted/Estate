@@ -17,7 +17,7 @@ const MODERATOR = all("kick", "tidy", "timeOut"), ADMIN = MODERATOR | all("ban",
 /** Discord lets a bot hand out only what it may do itself. */
 export const RIGHTS = Object.values(CAN).reduce((a, b) => a | b, 0n);
 
-/** From the top down. The server's owner may do everything already, so that role is only for show. */
+/** From the top down: Discord puts those made first above the others. The server's owner may do everything already, so that role is only for show. */
 export const ROLES = [
   { name: "Owner", color: 0xf1c40f, hoist: true, may: 0n },
   { name: "Admin", color: 0xe74c3c, hoist: true, may: ADMIN, staff: true },
@@ -29,7 +29,7 @@ export const ROLES = [
 ];
 /** "!": only staff and Seren write there. "*": only staff see it. "~": for voices. */
 export const CHANNELS = [
-  ["Information", ["!welcome", "!rules", "!announcements", "!updates", "!coming-soon"]],
+  ["Information", ["!welcome", "!rules", "!announcements", "!dev-updates", "!coming-soon"]],
   ["Community", ["general", "screenshots", "drops-and-achievements", "off-topic"]],
   ["Game", ["help", "guides", "suggestions", "bug-reports", "market"]],
   ["Groups", ["find-a-team", "raids", "dungeoneering", "bossing"]],
@@ -63,7 +63,6 @@ export async function make(server, say = console.log) {
     say(`Role: ${name}`);
   }
   const idOf = (name) => known.find((one) => same(one.name, name)).id;
-  if (lacks.roles.length === ROLES.length) await tell("PATCH", `/guilds/${server}/roles`, ROLES.map(({ name }, i) => ({ id: idOf(name), position: ROLES.length - i })));
   if (lacks.roles.some(({ name }) => name === "Owner")) await ask(`/guilds/${server}/members/${owner}/roles/${idOf("Owner")}`, { method: "PUT" });
   const staff = ROLES.filter((role) => role.staff).map(({ name }) => idOf(name));
   for (const group of lacks.groups) {
