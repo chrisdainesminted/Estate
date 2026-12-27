@@ -207,6 +207,17 @@ test("Slayer masters give Frost Dragons without Sailing, and Gryphons and Aquani
   assert.deepEqual(aquanites.statsAll, [{ skill: 18, level: 78 }, { skill: 23, level: Infinity }]);
 });
 
+test("the Slayer shop loses its longer Gryphon and Aquanite tasks, and closes the gap", async () => {
+  const { changeShop } = await import("../skills/shop.mjs");
+  const row = (name, at) => { const data = Buffer.alloc(8); data.writeInt32BE(at[0], 0); data.writeInt32BE(at[1], 4); return Buffer.concat([Buffer.from(`\0${name}\0`), Buffer.from([6, 2, 0, 0, 1]), data, Buffer.from([255])]); };
+  const shop = (change = {}) => new Map(Object.entries({ 5: ["Other", [1, 25]], 9418: ["Let's Stay All Aquanite", [1, 26]], 9642: ["Gryphon and on", [1, 27]], 16388: ["I see Dragons", [1, 28]], ...change }).map(([id, [name, at]]) => [Number(id), row(name, at)]));
+  let kept;
+  const store = (rows) => ({ files: () => rows, put: (...given) => { kept = given; } });
+  changeShop(store(shop()));
+  assert.deepEqual(kept, [2, 38, shop({ 9418: ["Let's Stay All Aquanite", [-1, -1]], 9642: ["Gryphon and on", [-1, -1]], 16388: ["I see Dragons", [1, 26]] })]);
+  assert.throws(() => changeShop(store(shop({ 9642: ["Something else", [1, 27]] }))), /Gryphon and on/);
+});
+
 test("Sailing can't be trained and always reads level 1", () => {
   const Skill = { SAILING: {}, HUNTER: {} };
   class SkillManager {}
