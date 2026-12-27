@@ -141,6 +141,14 @@ export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
   `    const own = modelId === ${SKY};\n    return data && buildSkyboxGeometry(data.light(textureLoader, own ? 128 : 64, own ? 1e6 : 768, -50, -10, -50));`,
 ]]]];
 
+/** The server's side of the Slayer shop (skills/shop.mjs has the screen's): what it charges is what it shows, and blocking only takes points. */
+export const SHOP_EDITS = [["server/plugins/skills/slayer/Rewards.Slayer.js", [
+  ['  if (!spend(player, cost, "extend everything")) return;',
+    '  // The screen takes 5% off when more than one is left, and never shows less than 2.\n  const price = cost > 0 && locked.length > 1 ? Math.max(2, Math.floor(cost * 95 / 100)) : cost;\n  if (!spend(player, price, "extend everything")) return;'],
+  ["    && slotOpen(player, candidate) && State.varbit(player, blockVarbit(master, candidate)) === 0);",
+    "    && State.varbit(player, blockVarbit(master, candidate)) === 0);"],
+]]];
+
 /** Our login and loading screens, and the world's name wherever the game page says it. */
 function addTitle(tsps, name) {
   for (const file of ["login.jpg", "loading.jpg", "logo.png", "text.woff2"]) copy(`title/art/${file}`, join(tsps, "client/public/title", file));
@@ -210,6 +218,9 @@ export function install(tsps) {
   copy("skills/Skills2010.plugin.js", join(tsps, "server/plugins/imported/Skills2010.plugin.js"));
   addClientPlugin(tsps, "Skills2010Plugin", "skills", "the 2010 skills panel");
   done.push("Summoning and Dungeoneering");
+
+  for (const [file, edits] of SHOP_EDITS) edit(tsps, file, "the Slayer shop's prices and block slots", edits);
+  done.push("the Slayer shop");
 
   for (const [file, edits] of EFFECT_EDITS) edit(tsps, file, "effects on monsters", edits);
   done.push("effects on monsters");

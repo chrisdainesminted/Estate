@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { EFFECT_EDITS, SKY_EDITS, install, LOOK_EDITS, TITLE_EDITS } from "../install.mjs";
+import { EFFECT_EDITS, SHOP_EDITS, SKY_EDITS, install, LOOK_EDITS, TITLE_EDITS } from "../install.mjs";
 import { addItems } from "../prestige/items.mjs";
 import { RAID_EDITS } from "../raids/edits.mjs";
 import { addShots } from "../prestige/shots.mjs";
@@ -45,7 +45,7 @@ const CODE = {
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
   "client/config/clientEnv.ts": `        name: read(process.env.REACT_APP_DEFAULT_SERVER_NAME) ?? "Local Development",\n`,
   "client/game/login/renderer/constants.ts": `export const FALLBACK_SERVERS: ServerListEntry[] = [\n    {\n        name: "Local Development",\n    },\n];\n`,
-  ...Object.fromEntries([...LOOK_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...TITLE_EDITS, ...RAID_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
+  ...Object.fromEntries([...LOOK_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SHOP_EDITS, ...TITLE_EDITS, ...RAID_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
 };
 const NAME = JSON.parse(readFileSync(new URL("../world/world.local.json", import.meta.url), "utf8")).name;
 
@@ -129,7 +129,7 @@ test("the prestige items join the game's extra items, once however often it runs
   const named = new Map(JSON.parse(first).map(({ id, objType }) => [id, objType?.name]));
   assert.deepEqual([...Object.values(PETS), SEAL].map(({ item }) => named.get(item)), ["Monkey (T1)", "Imp (T2)", "Gargoyle (T3)", "Royal seal"]);
   for (const { items, name } of [...BOONS, ...WEAPONS]) assert.deepEqual(Object.values(items).map((item) => named.get(item)), ["T1", "T2", "T3"].map((tier) => `${name} (${tier})`));
-  for (const [file, edits] of [...LOOK_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...RAID_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
+  for (const [file, edits] of [...LOOK_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SHOP_EDITS, ...RAID_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
   const { BOLTS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Weapons.Prestige.js"));
   const { assets } = JSON.parse(read(dir, "server/data/definitions/custom-definitions.json"));
   assert.deepEqual(assets.map(({ id }) => id), [50000, ...Object.values(BOLTS).flat()]);
@@ -207,15 +207,23 @@ test("Slayer masters give Frost Dragons without Sailing, and Gryphons and Aquani
   assert.deepEqual(aquanites.statsAll, [{ skill: 18, level: 78 }, { skill: 23, level: Infinity }]);
 });
 
-test("the Slayer shop loses its longer Gryphon and Aquanite tasks, and closes the gap", async () => {
+test("the Slayer shop loses what Gryphon and Aquanite tasks needed, and opens every block slot", async () => {
   const { changeShop } = await import("../skills/shop.mjs");
   const row = (name, at) => { const data = Buffer.alloc(8); data.writeInt32BE(at[0], 0); data.writeInt32BE(at[1], 4); return Buffer.concat([Buffer.from(`\0${name}\0`), Buffer.from([6, 2, 0, 0, 1]), data, Buffer.from([255])]); };
-  const shop = (change = {}) => new Map(Object.entries({ 5: ["Other", [1, 25]], 9418: ["Let's Stay All Aquanite", [1, 26]], 9642: ["Gryphon and on", [1, 27]], 16388: ["I see Dragons", [1, 28]], ...change }).map(([id, [name, at]]) => [Number(id), row(name, at)]));
-  let kept;
-  const store = (rows) => ({ files: () => rows, put: (...given) => { kept = given; } });
-  changeShop(store(shop()));
-  assert.deepEqual(kept, [2, 38, shop({ 9418: ["Let's Stay All Aquanite", [-1, -1]], 9642: ["Gryphon and on", [-1, -1]], 16388: ["I see Dragons", [1, 26]] })]);
-  assert.throws(() => changeShop(store(shop({ 9642: ["Something else", [1, 27]] }))), /Gryphon and on/);
+  const GONE = [-1, -1];
+  const shop = (change = {}) => new Map(Object.entries({
+    5: ["Other", [1, 25]], 9417: ["Lured In", [0, 21]], 9420: ["Wings Spread", [0, 22]], 16387: ["Chance of Heavy Frost", [0, 23]],
+    9418: ["Let's Stay All Aquanite", [1, 26]], 9642: ["Gryphon and on", [1, 27]], 16388: ["I see Dragons", [1, 28]], ...change,
+  }).map(([id, [name, at]]) => [Number(id), row(name, at)]));
+  const script = (...steps) => new Map([[0, Buffer.concat([[9, 1], ...steps, [9, 2]].map(([kind, value]) => { const data = Buffer.alloc(6); data.writeUInt16BE(kind, 0); data.writeInt32BE(value, 2); return data; }))]]);
+  const run = (rows, drawn) => { const kept = {}; changeShop({ files: (index) => (index === 2 ? rows : drawn), put: (index, group, files) => { kept[`${index}:${group}`] = files; } }); return kept; };
+  assert.deepEqual(run(shop(), script([25, 4538], [1, 101])), {
+    "2:38": shop({ 9417: ["Lured In", GONE], 9420: ["Wings Spread", GONE], 16387: ["Chance of Heavy Frost", [0, 21]],
+      9418: ["Let's Stay All Aquanite", GONE], 9642: ["Gryphon and on", GONE], 16388: ["I see Dragons", [1, 26]] }),
+    "12:426": script([0, 1], [0, 300]),
+  });
+  assert.throws(() => run(shop({ 9642: ["Something else", [1, 27]] }), script([25, 4538], [1, 101])), /Gryphon and on/);
+  assert.throws(() => run(shop(), script([25, 4538])), /quest points/);
 });
 
 test("Sailing can't be trained and always reads level 1", () => {
