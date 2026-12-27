@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
@@ -43,24 +44,25 @@ test("every icon has its pictures, each with a number of its own that the game c
   assert.equal(new Set(frames).size, frames.length);
   const wanted = ICONS.flatMap((icon) => [...icon.steps.map((_, i) => frameOf(icon, i + 1)), ...Array.from({ length: icon.steps.length + 1 }, (_, i) => largeOf(icon, i))]);
   assert.deepEqual([...frames].sort(), wanted.sort());
-  for (const { frame, width, height, rgba, shape } of ROWS) {
+  for (const { frame, width, height, rgba, shape, picture } of ROWS) {
     assert.ok(frame <= 255 && width <= 32 && height <= 32, `${frame}`);
     if (rgba) assert.equal(Buffer.from(rgba, "base64").length, width * height * 4);
     // Every line of a drawn one stays inside its picture.
     for (const [x, y] of (shape ?? []).flatMap(({ points }) => points)) assert.ok(x >= 0 && y >= 0 && x <= width && y <= height, `${frame}: ${x},${y}`);
-    assert.ok(rgba || shape.length);
+    if (picture) assert.ok(existsSync(new URL(`../icons/art/${picture.split("/").at(-1)}`, import.meta.url)), picture);
+    assert.ok(rgba || picture || shape.length);
   }
   assert.ok(isOurs(203) && isOurs(200) && !isOurs(HELMET) && !isOurs(210));
   // Before a name they stand no higher than a line of the chat.
-  for (const { height } of ROWS.filter(({ frame }) => isOurs(frame))) assert.ok(height <= 13);
+  for (const { height } of ROWS.filter(({ frame }) => isOurs(frame))) assert.ok(height <= 14);
 });
 
 /** The plugin in a game of our own making, with one player who has been online for `hours`. */
-function world({ hours = 0, prestige = 0, icons = [] } = {}) {
+function world({ bosses = 0, done = 0, hours = 0, prestige = 0, icons = [] } = {}) {
   const heard = new Map(), pressed = new Map(), had = new Map([[PRESTIGE, prestige]]), said = new Map(), shown = new Set(), told = [], sent = [], mounted = [];
   const on = (name) => (act) => heard.set(name, [...(heard.get(name) ?? []), act]);
   const me = {
-    hours, icons, isPlayer: () => true, isRegistered: () => true, getDisplayName: () => "hero", getAttribute: (key) => had.get(key), setAttribute: (key, value) => had.set(key, value),
+    hours, bosses, done, icons, isPlayer: () => true, isRegistered: () => true, getDisplayName: () => "hero", getAttribute: (key) => had.get(key), setAttribute: (key, value) => had.set(key, value),
     getChatIcons: () => me.icons, setChatIcons: (all) => { me.icons = [...all]; }, sendMessage: (line) => told.push(line), getSession: () => ({ sendClientPacket: (packet) => sent.push(packet) }),
     getPacketSender: () => new Proxy({
       sendString: (words, id) => said.set(id, words), sendInterfaceDisplayState: (id, hidden) => (hidden ? shown.delete(id) : shown.add(id)), isSubInterfaceOpen: (id) => mounted.at(-1) === id,
@@ -73,6 +75,7 @@ function world({ hours = 0, prestige = 0, icons = [] } = {}) {
     onCustomEvent: (name, act) => on(name)(act),
     emitCustomEvent(name, event) {
       if (name === "account:play-time") event.milliseconds = me.hours * 3_600_000;
+      if (name === "relics2010:standing") Object.assign(event, { bosses: me.bosses, done: me.done });
       if (name === "side-journal:mount") { mounted.push(event.groupId); api.emitCustomEvent("side-journal:mounted", event); }
       for (const act of heard.get(name) ?? []) act(event);
     },
@@ -127,6 +130,27 @@ test("playing on brings the wings, says so once, and turns them to gold by itsel
   assert.equal(told.length, 2);
   assert.match(told[1], /2,500 hours.*gold wings are yours\.$/);
   assert.deepEqual(me.icons, [204]);
+});
+
+test("5,000 bosses and all achievements each bring an icon, told once", async () => {
+  const { me, told, click, api, login, wait, words } = world({ bosses: 4999, done: 378 });
+  await login();
+  wait(50);
+  api.emitCustomEvent("icons2010:open", { player: me });
+  click("Choose Boss Slayer");
+  assert.deepEqual([told.length, me.icons], [0, []]);
+  for (const line of ["Boss Slayer", "Not yet", "4,999 / 5,000"]) assert.ok(words().includes(line), line);
+  Object.assign(me, { bosses: 5000, done: 379 });
+  wait(100);
+  assert.equal(told.length, 2);
+  assert.match(told[0], /killed 5,000 bosses!.*choose it in your journal/);
+  assert.match(told[1], /all 379 achievements!/);
+  click("Choose Boss Slayer");
+  assert.deepEqual(me.icons, [205]);
+  click("Choose Achiever");
+  assert.deepEqual(me.icons, [206]);
+  await login();
+  assert.deepEqual(me.icons, [206]);
 });
 
 test("the page stays inside the journal", () => {

@@ -258,6 +258,7 @@ export function install(tsps) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
+  cpSync(join(here, "icons/art"), join(tsps, "client/public/icons"), { recursive: true });
   mkdirSync(join(tsps, "server/data/sprites"), { recursive: true });
   for (const pictures of ["windows/sprites", "title/sprites"]) cpSync(join(here, pictures), join(tsps, "server/data/sprites"), { recursive: true });
   const data = join(tsps, "server/data");

@@ -2,6 +2,7 @@
 const path = require("path");
 const { cell, meter, fill, pages } = require("../relics/Window.Relics");
 const { ICONS, NONE, stepOf, shownOf, largeOf } = require("./List.Icons");
+const { ROWS } = require("./Pictures.Icons");
 
 const PAGE = 30109, WIDTH = 184, BOLD = 496;
 const ORANGE = 0xffb83f, WHITE = 0xffffff, DIM = 0xb4aba0;
@@ -23,8 +24,9 @@ function makePage(press, see) {
       cell(p, at, icon ? { ground: 0x322b23, rim: 0x5c5246 } : { ground: 0x2a241d });
       if (!icon) return null;
       const on = cell(p, at, { ground: 0x604622, rim: 0xffc850 }, undefined, { isHidden: true, hidden: true });
-      // The game stands a picture on the line of the letters: this much lower puts it in the middle.
-      const face = p.text([at[0], at[1] + 6, at[2], at[3]], "", { xTextAlignment: 1 });
+      // The game stands a picture on the line of the letters: this much lower puts it in the middle, whatever its height.
+      const { height } = ROWS.find(({ frame }) => frame === largeOf(icon, 0));
+      const face = p.text([at[0], at[1] + 6 + Math.round((height - 22) / 2), at[2], at[3]], "", { xTextAlignment: 1 });
       p.presses.set(p.box(at, { opacity: 255, actions: [`Choose <col=ff9040>${icon.name}</col>`], flags: 2 }), (player) => look(player, icon));
       return { icon, on, face };
     }).filter(Boolean);

@@ -396,19 +396,19 @@ is missing, and `make SERVER` adds only that. It never changes or deletes what i
 ## Chat icons
 
 Players earn icons for their name in the chat and choose one of them in the journal, under the orange star and then Icons, or
-none. An Ironman's helmet and a staff member's crown always show, before it. There are two so far (`ICONS` in
+none. An Ironman's helmet and a staff member's crown always show, before it. There are four (`ICONS` in
 `icons/server/List.Icons.js`), and the highest step somebody has is the one that shows:
 
 | Icon | What it counts | Steps |
 |---|---|---|
 | Veteran: a pair of wings | All hours online, as the journal's Time Played | Silver at 1,000, gold at 2,500 |
 | Prestige: a gem | Times prestiged | Orange, blue, pink |
+| Boss Slayer: a horned skull with a ruby | Bosses killed, as the achievements count them | 5,000 |
+| Achiever: a star in a wreath | Achievements done | All 379 |
 
-Before somebody chooses, their prestige shows. The pictures are sent as outlines (`Pictures.Icons.js`), which the game page
-draws as sharp as each screen allows; `icons/edits.mjs` teaches it that. Icons show in public chat, as the game's own do, and
+Before somebody chooses, their prestige shows. The wings and gems are sent as outlines (`Pictures.Icons.js`), and the other two are
+pictures of our own (`icons/art`, drawn by `icons/draw.py`), which the game page draws as sharp as each screen allows; `icons/edits.mjs` teaches it that. Icons show in public chat, as the game's own do, and
 not in channel or clan chat.
-
-`icons/ideas/` has five more, for goals, which are drawn but on hold: nothing in the game uses them.
 
 ## Raids
 

@@ -46,6 +46,9 @@ function gem(frame, height, [rim, ...faces], edge, { width = Math.ceil(2 * CUT.h
   ] };
 }
 
+/** A PNG of `icons/art`, 320 wide and 307 or 308 high, which the game page has too: `height` high, with `gap` free after it. */
+const painted = (frame, name, height, gap = 0) => ({ frame, width: Math.ceil((height * 320) / 307) + gap, height, picture: `/icons/${name}.png` });
+
 const SHUT = "#4f473d", NOT_YET = ["#3a332b", "#5a5146", "#645a4e", "#463f36", "#4f473d"];
 /** Darker before a name, where they lie on the pale chat, than on the dark page. */
 const ROWS = [
@@ -53,6 +56,7 @@ const ROWS = [
   wings(203, 19, "#56647e", 3), wings(204, 19, "#dc8600", 3),
   wings(210, 32, SHUT), wings(211, 32, "#c4ccd8"), wings(212, 32, "#f6b21c"),
   ...[NOT_YET, ...STONES].map((stone, i) => gem(213 + i, 22, stone, 0.7)),
+  ...["boss-slayer", "achiever"].flatMap((name, i) => [painted(205 + i, name, 14, 2), painted(217 + 2 * i, `${name}-not-yet`, 28), painted(218 + 2 * i, name, 28)]),
 ];
 
 module.exports = { GEMS, ROWS };

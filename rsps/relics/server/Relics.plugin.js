@@ -39,10 +39,10 @@ const wearsIt = (player) => isTrimmed(player.getEquipment().getItems()[CAPE_SLOT
 const seeTree = (player) => ({ points: pointsOf(player), chosen: chosenOf(player), room: hasRoom(player), extra: player.getAttribute(EXTRA) ?? null });
 const seeList = (player) => ({ ...stateOf(player), iron: isAlone(player) });
 const has = (player, relic) => isReal(player) && (Tree.has(relic, pointsOf(player), chosenOf(player)) || (player.getAttribute(EXTRA) === relic && wearsIt(player)));
-/** How far somebody is with all of it: { done, all, open, columns, picked, left }. */
+/** How far somebody is with all of it: { done, all, columns, picked, left, bosses }. */
 function standing(player) {
   const state = stateOf(player), left = Progress.left(state, isAlone(player)), points = pointsOf(player), chosen = chosenOf(player);
-  return { all: Progress.ACHIEVEMENTS.length, done: Progress.ACHIEVEMENTS.length - left.length, left, columns: Tree.COLUMNS.length, picked: Tree.COLUMNS.filter((_, i) => Tree.picked(i, points, chosen)).length };
+  return { all: Progress.ACHIEVEMENTS.length, done: Progress.ACHIEVEMENTS.length - left.length, left, columns: Tree.COLUMNS.length, picked: Tree.COLUMNS.filter((_, i) => Tree.picked(i, points, chosen)).length, bosses: state.counts.boss ?? 0 };
 }
 
 /** Something that counts happened to somebody. */

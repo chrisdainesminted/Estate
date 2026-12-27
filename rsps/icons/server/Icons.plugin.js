@@ -6,12 +6,18 @@ const { ICONS, BY_KEY, NONE, stepOf, shownOf, frameOf, isOurs } = require("./Lis
 const { ROWS } = require("./Pictures.Icons");
 const { makePage, PAGE } = require("./Window.Icons");
 
-const CHOICE = "icons2010:choice", TOLD = "icons2010:veteran";
+const CHOICE = "icons2010:choice", TOLD = (icon) => `icons2010:${icon.key}`;
 /** The journal's fourth tab, which it shares with the relics. */
 const TAB = 3, HOUR = 3_600_000;
 /** How often the hours are looked at, in ticks: every half a minute. */
 const OFTEN = 50;
-const VETERAN = BY_KEY.get("veteran");
+/** What somebody reads when they get an icon, by how much it took. Prestige says so itself. */
+const NEWS = {
+  veteran: ({ need, name }) => [`You have played for ${need.toLocaleString("en-US")} hours!`, `The Veteran's ${name.toLowerCase()} wings are yours`],
+  bosses: ({ need }) => [`You have killed ${need.toLocaleString("en-US")} bosses!`, "The Boss Slayer's icon is yours"],
+  achievements: ({ need }) => [`You have done all ${need} achievements!`, "The Achiever's icon is yours"],
+};
+const EARNED = ICONS.filter(({ key }) => NEWS[key]);
 let api, core, page;
 
 const isReal = (player) => Boolean(player?.isPlayer?.()) && !player.isPlayerBot?.();
@@ -21,7 +27,11 @@ function hoursOf(player) {
   api.emitCustomEvent("account:play-time", asked);
   return asked.milliseconds / HOUR;
 }
-const amountsOf = (player) => ({ veteran: hoursOf(player), prestige: require("../modes/Choices.Modes").prestigeOf(player) });
+function amountsOf(player) {
+  const standing = { player, done: 0, bosses: 0 };
+  api.emitCustomEvent("relics2010:standing", standing);
+  return { veteran: hoursOf(player), prestige: require("../modes/Choices.Modes").prestigeOf(player), bosses: standing.bosses, achievements: standing.done };
+}
 const see = (player) => ({ choice: player.getAttribute(CHOICE), amounts: amountsOf(player), name: player.getDisplayName(), frames: player.getChatIcons() });
 
 /** Puts their icon after what the game itself has before their name. */
@@ -44,13 +54,15 @@ function choose(player, key) {
   dress(player);
   api.emitCustomEvent("persistence:save", { player, reason: "chat icon" });
 }
-/** Says so when somebody has played long enough for the next wings. */
+/** Says so when somebody has done enough for an icon, or for its next step. */
 function look(player) {
-  const step = stepOf(VETERAN, amountsOf(player));
-  if (step > (player.getAttribute(TOLD) ?? 0)) {
-    player.setAttribute(TOLD, step);
-    const { need, name } = VETERAN.steps[step - 1], wears = player.getAttribute(CHOICE) === VETERAN.key;
-    player.sendMessage(`<col=a05a00>You have played for ${need.toLocaleString("en-US")} hours!</col> The Veteran's ${name.toLowerCase()} wings are yours${wears ? "." : ": choose them in your journal, under Icons."}`);
+  const amounts = amountsOf(player);
+  for (const icon of EARNED) {
+    const step = stepOf(icon, amounts);
+    if (step <= (player.getAttribute(TOLD(icon)) ?? 0)) continue;
+    player.setAttribute(TOLD(icon), step);
+    const [did, yours] = NEWS[icon.key](icon.steps[step - 1]), wears = player.getAttribute(CHOICE) === icon.key;
+    player.sendMessage(`<col=a05a00>${did}</col> ${yours}${wears ? "." : `: choose ${icon.key === "veteran" ? "them" : "it"} in your journal, under Icons.`}`);
     if (wears) dress(player);
   }
   if (page.panel.isOpen(player)) page.draw(player);
@@ -66,7 +78,7 @@ module.exports = {
     api = given;
     core = api.core;
     api.persistAttribute(CHOICE, null);
-    api.persistAttribute(TOLD, null);
+    for (const icon of EARNED) api.persistAttribute(TOLD(icon), null);
     page = makePage({ choose, relics: (player) => api.emitCustomEvent("relics2010:tab", { player }) }, see);
     page.panel.register(api);
     api.onCustomEvent("icons2010:open", ({ player }) => open(player));
