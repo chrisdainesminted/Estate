@@ -72,7 +72,7 @@ function game({ pack = [], worn = [] } = {}) {
     const inventory = container(28, ...pack), equipment = container(14, ...worn), bank = container(10), offer = container(28), said = [], sent = [], kept = new Map();
     const player = {
       said, sent, at, offer, inventory, equipment, bank, isRegistered: () => true, getInventory: () => inventory, getEquipment: () => equipment, getBanks: () => [bank], getBank: () => bank, sendMessage: (words) => said.push(words), getInterfaceId: () => -1,
-      getTrading: () => ({ getState: () => 0, getContainer: () => offer, getInteract: () => null }), getAttribute: (key) => kept.get(key), setAttribute: (key, value) => kept.set(key, value), performGraphic() {}, getPrivateArea: () => null,
+      getTrading: () => ({ getState: () => 0, getContainer: () => offer, getInteract: () => null }), getAttribute: (key) => kept.get(key), setAttribute: (key, value) => kept.set(key, value), performGraphic() {}, getDialogueManager: () => ({ startDialogues: ({ lines }) => said.push(...lines) }), getPrivateArea: () => null,
       getLocation: () => ({ getX: () => player.at[0], getY: () => player.at[1], getZ: () => 0 }), getSession: () => ({ sendClientPacket: (packet) => sent.push(packet) }), getDisplayName: () => "Hero",
       getPacketSender: () => new Proxy({}, { get: (_, name) => (name === "getVarp" ? () => 0 : () => player.getPacketSender()) }),
     };
@@ -82,7 +82,8 @@ function game({ pack = [], worn = [] } = {}) {
   const core = {
     World: { getPlayers: () => [undefined, ...players], getItems: () => ground, sendMessage() {} }, Item, Graphic: class {}, GraphicHeight: {}, TradeState: { TRADE_SCREEN: 2 }, BonusManager: { update() {} },
     ItemDefinition: { forId: definition, unnotedId: (id) => THINGS[id]?.plain ?? id }, CacheDefinitions: { getItem: () => ({ note: -1, noteTemplate: -1, stackability: 1 }) }, Bank: { getTabForItem: () => 0, layout: () => [] }, encodePluginMessage: (channel, data) => ({ channel, data }),
-    Task: class {}, TaskManager: { submit() {} },
+    NpcDialogue: class { constructor(_, __, text) { this.text = text; } }, EndDialogue: class {},
+    DialogueChainBuilder: class { lines = []; add({ text }) { if (text) this.lines.push(text); return this; } }, Task: class {}, TaskManager: { submit() {} },
   };
   const api = new Proxy({ core, persistAttribute() {}, emitCustomEvent() {}, onCustomEvent: (name, act) => { on[name] = act; }, sendMultiChatboxPrompt: (_, ...words) => asked.push(words), spawnNpc: (npc) => { spawned.push(npc); return npc; } }, { get: (known, name) => known[name] ?? ((act) => { on[name] = act; }) });
   return { api, core, on, ground, ticks, asked, spawned, join, player: join({ pack, worn }) };
@@ -188,7 +189,7 @@ test("the Dark mage takes what is good enough, once the player says yes", () => 
   hold(1); asked.at(-1)[4]();
   assert.deepEqual([tokens(), player.inventory.getAmount(WHIP_NOTE)], [40, 0]);
   on.onBeforeNpcInteraction({ player, npc: mage, clickType: 1 });
-  assert.match(player.said.at(-1), /Bring me/);
+  assert.match(player.said.at(-2), /Bring me/);
 });
 
 test("shards from bosses reach the pack", () => {

@@ -9,7 +9,7 @@ const uid = (group: number, file: number) => (group << 16) | file;
 /** Where the game shows a place's items, one after the other. */
 const LISTS = new Map<number, Place>([
     ...[149, 15, 301, 336, 467].flatMap((group) => [0, 3].map((file): [number, Place] => [uid(group, file), "pack"])),
-    [uid(12, 13), "bank"], [uid(335, 25), "mine"], [uid(335, 28), "theirs"],
+    [uid(12, 12), "bank"], [uid(335, 25), "mine"], [uid(335, 28), "theirs"],
 ]);
 /** The slots of what one wears, in the order in which the game's two windows have them. */
 const WORN = [0, 1, 2, 3, 4, 5, 7, 9, 10, 12, 13];
@@ -35,8 +35,8 @@ export function levelAt(widget: number, slot: number, item: number): number {
     return known.get(place ? keyOf(place, slot, item) : keyOf("ring", widget, item)) ?? 0;
 }
 
-/** Writes "+3" in the corner of an upgraded item's picture. */
+/** Writes "+3" in the corner of an upgraded item's picture, clear of the edge, where some places cut it off. */
 export function drawLevel(node: WidgetNode, item: number, x: number, y: number, width: number, height: number, alpha: number, text: Text): void {
     const level = levelAt(node.id ?? node.uid, node.childIndex ?? -1, item);
-    if (level) text(`+${level}`, x, y, width, height, FONT, COLOUR, 2, 2, true, alpha);
+    if (level) text(`+${level}`, x, y, width - 4, height, FONT, COLOUR, 2, 2, true, alpha);
 }

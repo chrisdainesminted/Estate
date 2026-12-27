@@ -107,12 +107,18 @@ function sacrifice(player, item, count) {
   pack.add(new core.Item(TOKEN, each * some), true);
   player.sendMessage(`The Dark mage takes your ${some > 1 ? `${some} x ` : ""}${name} and gives you <col=6a1fa0>${(each * some).toLocaleString("en-US")} upgrade tokens</col>.`);
 }
+/** What the mage says, one window after the other. */
+function speak(player, ...lines) {
+  const { DialogueChainBuilder, NpcDialogue, EndDialogue } = core, chain = new DialogueChainBuilder();
+  lines.forEach((line, i) => chain.add(new NpcDialogue(i, MAGE, line)));
+  player.getDialogueManager().startDialogues(chain.add(new EndDialogue(lines.length)));
+}
+const WANTS = "Bring me weapons and armour, as good as an abyssal whip or better, that players can trade.";
 function offer(player, item) {
   const each = payFor(item), count = item.getAmount(), name = nameOf(item);
-  if (!each) return void player.sendMessage("The Dark mage has no use for that. He wants weapons and armour as good as an abyssal whip, or better, that players can trade.");
-  const words = `Sacrifice your ${name} for ${each} upgrade tokens? You can't get it back.`;
-  const rest = count > 1 ? [`Yes, all ${count} of them, for ${(each * count).toLocaleString("en-US")}.`, () => sacrifice(player, item, count)] : [];
-  api.sendMultiChatboxPrompt(player, words, count > 1 ? "Yes, one." : "Yes.", () => sacrifice(player, item, 1), ...rest, "No.", () => {});
+  if (!each) return void speak(player, `I have no use for that. ${WANTS}`);
+  const rest = count > 1 ? [`Yes, all ${count}, for ${(each * count).toLocaleString("en-US")} tokens.`, () => sacrifice(player, item, count)] : [];
+  api.sendMultiChatboxPrompt(player, `Sacrifice your ${name} for good?`, `Yes, ${count > 1 ? "one, " : ""}for ${each} tokens.`, () => sacrifice(player, item, 1), ...rest, "No.", () => {});
 }
 /** At most this many answers fit in the chat box, with the one that ends it. */
 const ANSWERS = 4;
@@ -120,7 +126,7 @@ function talk(event) {
   if (!event.npc?.homeUpgrade || event.clickType !== 1) return;
   event.handled = true;
   const { player } = event, seen = new Set(), items = Levels.held(player.getInventory()).filter((item) => payFor(item) && !seen.has(nameOf(item)) && seen.add(nameOf(item)));
-  if (!items.length) return void player.sendMessage("Dark mage: Bring me weapons and armour as good as an abyssal whip, or better. I pay in upgrade tokens, and the ring takes those.");
+  if (!items.length) return void speak(player, WANTS, "I pay in upgrade tokens, and the rune ring takes those.");
   api.sendMultiChatboxPrompt(player, items.length > ANSWERS ? "What will you sacrifice? Use anything else on me." : "What will you sacrifice?",
     ...items.slice(0, ANSWERS).flatMap((item) => [`${nameOf(item)} (${payFor(item)} tokens)`, () => offer(player, item)]), "Nothing.", () => {});
 }

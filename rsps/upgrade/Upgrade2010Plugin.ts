@@ -38,7 +38,9 @@ export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
 
     transformMenuEntries(entries: SimpleMenuEntry[], context: MenuTransformContext): SimpleMenuEntry[] {
         if (context.surface === "world" || !context.widgetId || !context.itemId) return entries;
-        const level = levelAt(context.widgetId, context.childIndex ?? -1, context.itemId);
+        // A slot has a number of its own; the list it belongs to is its `id`.
+        const list = this.client.widgetManager?.getWidgetByUid(context.widgetId)?.id ?? context.widgetId;
+        const level = levelAt(list, context.childIndex ?? -1, context.itemId);
         if (!level) return entries;
         return entries.map((entry) => (entry.target && !entry.target.includes(" +") ? { ...entry, target: `${entry.target}<col=e0a8ff> +${level}</col>` } : entry));
     }
