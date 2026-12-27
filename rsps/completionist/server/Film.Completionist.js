@@ -40,7 +40,8 @@ class Film {
   get going() { return !this.over && this.player.isRegistered() && this.player.getPrivateArea?.() === this.area; }
   /** Runs `act` in so many ticks, unless the film ends before. */
   at(ticks, act) { if (ticks <= 0) act(this); else Common.later(ticks, () => { if (this.going) act(this); }); return this; }
-  say(line, colour = VOICE) { this.send.sendInterfaceColour(words, small(colour)); this.send.sendString(line || " ", words); return this; }
+  /** Large words at the bottom. Without a line they go: the game goes on showing the last ones if all it gets is a blank. */
+  say(line, colour = VOICE) { this.send.sendInterfaceDisplayState(words, !line); if (line) { this.send.sendInterfaceColour(words, small(colour)); this.send.sendString(line, words); } return this; }
   black(on) { this.send.sendInterfaceDisplayState(shade, !on); return this; }
   /** The camera, at a place of the area (tiles, and how high), at once or over so many ticks. */
   stand([x, y, high]) { const at = this.area.at(x, y); this.send.sendCameraMoveTo(at.getX(), at.getY(), high, { rate: 100, rate2: 100 }); return this; }

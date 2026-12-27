@@ -28,27 +28,26 @@ const finding = (player, area, then) => Film.start(player, area, (film) => {
   film.at(16, () => film.stop());
 }, over(then));
 
-/** A rune flies to its pedestal and lights up, and whoever waits at the spring has something to say about it. */
-const lighting = (player, area, i, then) => Film.start(player, area, (film) => {
+/** A rune flies to its pedestal and lights up, and whoever waits at the spring has something to say about it. `last`: the player goes back to the way in, out of sight. */
+const lighting = (player, area, i, last, then) => Film.start(player, area, (film) => {
   const { answer } = RUNES[i], to = HOLDERS[i], { figure } = area;
   film.stand([...SEATS[i], 480]).look([...to, 150]).say("");
   film.at(1, () => { act(player, CAST); fly(area, Place.WISPS[i], player, to, { ticks: 2, high: 70, end: 90 }); });
   film.at(3, () => { area.light(i, true); show(area, player, to, GLOW, 60); });
+  if (last) film.at(6, () => player.moveTo(area.at(32, 21)));
   film.at(6, () => { film.stand([32, 25, 230]).look([...FRONT, 170]); figure?.do(LAUGH); film.say(answer, Film.FIGURE).glide([32, 27, 200], 6); });
   film.at(6 + Math.max(5, Math.ceil(answer.length / 9)), () => film.stop());
 }, over(then));
 
-/** All three are lit: a voice, once around the hall, and then the light shows who has been standing there. */
+/** All three are lit: whoever stood there breaks up into souls, a voice, once around the hall, and then the light shows who has been standing there. */
 const reveal = (player, area, { wake, then }) => {
   let shadow = null;
   return Film.start(player, area, (film) => {
-    film.black(true).say("");
-    film.at(1, () => {
-      area.clear();
-      player.moveTo(area.at(32, 21));
-      film.stand([32, 25, 300]).look([...FRONT, 210]);
-    });
-    film.at(3, () => { film.black(false).walk(0, 1, 2); });
+    film.say("").glide([32, 25, 300], 3).turnTo([...FRONT, 210], 3);
+    // Every way at once, and he is gone behind them.
+    for (let one = 0; one < 12; one++) fly(area, Place.SOUL, FRONT, [FRONT[0] + Math.round(9 * Math.sin((one * Math.PI) / 6)), FRONT[1] + Math.round(9 * Math.cos((one * Math.PI) / 6))], { delay: (one % 3) * 5, ticks: 3, high: 50 + (one % 4) * 25, end: 260 });
+    film.at(1, () => area.clear());
+    film.at(3, () => film.walk(0, 1, 2));
     film.at(4, () => film.say("All the souls stolen,"));
     // Once around on the spot, a quarter at a time. The spring is out of sight in the middle of it, and somebody comes out.
     for (let part = 0; part < 4; part++) film.at(5 + part * 3, () => film.turn(1 / 4, 3));

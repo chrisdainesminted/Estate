@@ -127,6 +127,20 @@ export const TITLE_EDITS = [
   title("LoginState.ts", null, null, [["`${name.trim()} - RSPS.app` : \"RSPS.app\"", 'name.trim() : "Online"']]),
 ];
 
+/**
+ * The page keeps the game's files in the browser. It put all of them there as one piece of 285 MB, which a browser refuses, and tried again
+ * every five seconds: each time the picture stood still. Now they go in small pieces, and it gives up after a few refusals.
+ */
+export const KEEP_EDITS = [["client/rs/cache/js5/Js5Persistence.ts", [
+  ["const FLUSH_DELAY_MS = 1500;\n", "const FLUSH_DELAY_MS = 1500;\n/** 2 MB at a time, with a rest in between, and no more tries after so many refusals. */\nconst PIECE_SECTORS = 4096, REST_MS = 40, MOST_REFUSALS = 3;\n"],
+  ["    private flushTimer: ReturnType<typeof setTimeout> | undefined;\n", "    private flushTimer: ReturnType<typeof setTimeout> | undefined;\n    private refusals = 0;\n"],
+  ["            for (const run of runs) {\n                try {\n                    await this.persistRun(cache, run);\n                } catch (e) {\n",
+    "            const pieces = runs.flatMap(({ start, end }) => Array.from({ length: Math.ceil((end - start) / PIECE_SECTORS) }, (_, i) =>\n                ({ start: start + i * PIECE_SECTORS, end: Math.min(end, start + (i + 1) * PIECE_SECTORS) })));\n            for (const run of pieces) {\n                if (this.refusals >= MOST_REFUSALS) return;\n                try {\n                    if (await this.persistRun(cache, run)) await new Promise((rest) => setTimeout(rest, REST_MS));\n                } catch (e) {\n                    this.refusals++;\n"],
+  ["    private async persistRun(cache: CacheLike, run: SectorRun): Promise<void> {\n", "    /** Whether there was anything to store. */\n    private async persistRun(cache: CacheLike, run: SectorRun): Promise<boolean> {\n"],
+  ["        if (end <= start) {\n            return;\n        }\n        const startByte", "        if (end <= start) {\n            return false;\n        }\n        const startByte"],
+  ["        this.markPersisted(startByte, endByte - startByte);\n    }\n\n    private mergePendingRuns", "        this.markPersisted(startByte, endByte - startByte);\n        return true;\n    }\n\n    private mergePendingRuns"],
+]]];
+
 // Browsers without WebGPU draw with WebGL, and there the HD add-on's own shader can't be read: everything stays
 // black, the login screen too. The add-on is signed, so it can't be mended from here. It stays off there instead,
 // and its settings say why.
@@ -213,6 +227,7 @@ export function install(tsps) {
     if (!html.includes("</head>")) throw new Error("The game page has changed: no </head> to add the look to.");
     writeFileSync(page, html.replace("</head>", `  <script src="%PUBLIC_URL%/${script}"></script>\n  </head>`));
   }
+  for (const [file, edits] of KEEP_EDITS) edit(tsps, file, "keeping the game's files in small pieces", edits);
   for (const [file, edits] of LOOK_EDITS) edit(tsps, file, "keeping HD off without WebGPU", edits);
   done.push("look");
 

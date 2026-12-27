@@ -244,7 +244,7 @@ test("only a rune's own words wake it, once, and a wrong word hurts", () => {
   me.area = Object.assign(Object.create(Area.base().prototype), area);
   me.choose = (options) => options[options.indexOf(answer) + 1]();
   Object.assign(Cave, { caveOf: () => me.area });
-  Object.assign(Scenes, { lighting: (player, _, i, then) => { seen.push(`lit ${i}`); then(); }, reveal: () => seen.push("reveal") });
+  Object.assign(Scenes, { lighting: (player, _, i, last, then) => { seen.push(`lit ${i}`); then(); }, reveal: () => seen.push("reveal") });
   Shadow.fire = () => {};
   Object.assign(Common, { later: (_, act) => act(), hurt: () => seen.push("ouch") });
   try {

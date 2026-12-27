@@ -182,7 +182,8 @@ function wake(player, area, i) {
   const { key, item } = RUNES[i], next = Rules.place(questOf(player), key);
   player.getInventory().deleteNumber(item, 1);
   tellQuest(player, next);
-  Scenes.lighting(player, area, i, () => { if (next.stage === STAGES.SHADOW) Scenes.reveal(player, area, { wake: () => area.wake(player, beaten, true), then: (_, shadow) => shadow?.rise() }); });
+  const last = next.stage === STAGES.SHADOW;
+  Scenes.lighting(player, area, i, last, () => { if (last) Scenes.reveal(player, area, { wake: () => area.wake(player, beaten, true), then: (_, shadow) => shadow?.rise() }); });
 }
 function wrong(player, area, { name }) {
   const { figure } = area;
