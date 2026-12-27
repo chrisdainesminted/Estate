@@ -269,15 +269,22 @@ Teleport of every spellbook goes there at once.
 - The square in the middle has a fountain, two Slayer masters, Adventurer Jon and, in each corner, an exchange
   stand with a clerk and a banker.
 - North is the temple, with King Roald inside.
-- West are seven shops (armour, weapons, archery, magic, food and potions, jewellery, tools) and four stalls
-  to steal from. The shops sell gear up to rune and the easier dragon weapons; what bosses give has to be won.
+- West is the upgrading station, a broken ring of rune stones. It doesn't upgrade anything yet.
+- South is the shop temple with seven keepers (armour, weapons, archery, magic, food and potions, jewellery,
+  tools). They sell gear up to rune and the easier dragon weapons; what bosses give has to be won.
 - East are an altar, an altar to change spellbooks (each book still needs its quest), a pool that restores
-  everything, and Pikkupstix with an obelisk.
-- South are a portal that opens the teleport window, and the Dungeoneering tutor.
+  everything, Pikkupstix with an obelisk, four stalls to steal from, and the Eternal spots.
+
+A bridge in a circle joins the four outer islands. The portal beside the fountain opens the teleport window.
+
+The Eternal spots (`home/server/Eternal.Home.js`) train a skill after one click until the player does something
+else: tree, rock, pond, stall, flame (Cooking or Firemaking), anvil (Smithing or Crafting) and rift (Runecraft).
+They give about half the experience an hour of the normal way at that level, and no items. The tool a skill needs
+may be in the pack, worn, or kept by the prestige pet.
 
 New accounts get a small starter kit. The land, the ruins, the sky and the pictures on them are our own, made
 by code: `home/server/Islands.Home.js` says where everything stands, `home/land.mjs` lays the ground,
-`home/pieces.mjs` shapes the ruins, `home/store.mjs` puts them in the game's files, and
+`home/pieces.mjs` shapes the ruins, `home/stations.mjs` what players use, `home/store.mjs` puts them in the game's files, and
 `home/server/Home.plugin.js` brings the people. `home/Home2010Plugin.ts` lets players see all the islands
 while they are there; elsewhere their own draw distance counts.
 

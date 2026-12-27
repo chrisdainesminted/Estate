@@ -1,5 +1,6 @@
 /** Home, on islands in the sky: where everybody starts, comes back to life and teleports to, with what a player needs. */
 const { SHOPS, USUAL } = require("./Shops.Home");
+const Eternal = require("./Eternal.Home");
 const Islands = require("./Islands.Home");
 
 const { FACING, turned, world } = Islands;
@@ -26,8 +27,10 @@ const TIPS = [
   "Adventurer Jon, by the fountain at home, can change your game mode or XP rate to something easier.",
   "With 99 in every skill, King Roald, in the temple at home, lets you start over and earn something nobody can buy.",
   "Monsters all over the world drop charms, which turn into familiars at a Summoning obelisk.",
-  "The portal on the southern island at home opens the teleport window.",
-  "The Dungeoneering tutor at home takes you to Daemonheim, where every floor is different.",
+  "The portal beside the fountain at home opens the teleport window.",
+  "Daemonheim is under the skilling teleports. Every one of its floors is different each time.",
+  "The shops at home are in the temple on the southern island.",
+  "The Eternal spots around the pool at home train a skill until you stop, at half the experience.",
   "The pool at home restores everything, as often as you like.",
   "Deaths inside Daemonheim are safe, even for a Hardcore Ironman.",
   "Your familiar can come into the dungeons of Daemonheim with you.",
@@ -78,8 +81,6 @@ function furnish() {
     const [x, y] = world(at), npc = api.spawnNpc({ id, x, y, z: 0, wanderRadius: 0, direction: FACING[facing].person });
     if (npc && shop) npc.homeShop = shop;
   }
-  const [x, y] = world(Islands.TUTOR);
-  api.emitCustomEvent("dungeoneering:tutor", { x, y });
 }
 
 /** The sky of home is only over home. */
@@ -119,6 +120,12 @@ function clickThing(event) {
     api.emitCustomEvent("teleports2010:open", { player: event.player });
     return;
   }
+  if (object.getId() === Islands.STATION.id) {
+    event.handled = true;
+    event.player.sendMessage("The runes glow, but nothing can be upgraded here yet.");
+    return;
+  }
+  if (Eternal.click(event)) { event.handled = true; return; }
   if (object.getId() !== POOL || object.getPrivateArea?.()) return;
   event.handled = true;
   if (event.clickType === 1) drink(event.player);
@@ -154,6 +161,7 @@ module.exports = {
     core = api.core;
     tell(require("../../interface/data/login-tips.json").tips);
     api.persistAttribute(STARTED, 0);
+    Eternal.attach(api, itemCalled);
     api.onServerStartup(() => { openShops(); furnish(); });
     api.onBeforeNpcInteraction(clickPerson);
     api.onBeforeObjectInteraction(clickThing);

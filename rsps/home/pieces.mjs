@@ -2,12 +2,13 @@
 import { hsl, random, Shape, TILE } from "./shape.mjs";
 
 const at = (...tiles) => tiles.map((tile) => tile * TILE);
-const GOLD = hsl(8, 3, 70), BRIGHT = hsl(8, 1, 92), DARK = hsl(7, 1, 44), TRUNK = hsl(5, 3, 42), WOOD = hsl(5, 3, 46);
-const stone = (r) => (r > 0.8 ? hsl(14, 3, 64) : hsl(8, 1, 82 + r * 10));
-const rock = (r, deep) => (deep < 1.4 ? hsl(6, 4, 40 + r * 10) : r > 0.86 ? hsl(14, 4, 46) : hsl(7, 1 + (r > 0.5), 52 + r * 18));
+export const GOLD = hsl(8, 3, 70), BRIGHT = hsl(8, 1, 92);
+const DARK = hsl(7, 1, 44), TRUNK = hsl(5, 3, 42), WOOD = hsl(5, 3, 46);
+export const stone = (r) => (r > 0.8 ? hsl(14, 3, 64) : hsl(8, 1, 82 + r * 10));
+export const rock = (r, deep) => (deep < 1.4 ? hsl(6, 4, 40 + r * 10) : r > 0.86 ? hsl(14, 4, 46) : hsl(7, 1 + (r > 0.5), 52 + r * 18));
 const grass = (r) => hsl(16, 5, 48 + r * 12);
 const leaf = (r) => hsl(r > 0.6 ? 13 : 16, 5, 42 + r * 20);
-const vine = (r) => hsl(r > 0.7 ? 17 : 15, 5, 34 + r * 22);
+export const vine = (r) => hsl(r > 0.7 ? 17 : 15, 5, 34 + r * 22);
 const cloudy = (r) => hsl(6, 3, 112 + r * 12);
 
 /** Whether a point (a corner between tiles, from the island's middle tile's corner) lies on an island. */
@@ -88,6 +89,45 @@ export function bridge(length, seed) {
   return shape.model();
 }
 
+/**
+ * A piece of the bridge that goes around in a circle, `far` tiles from its middle: from one angle to
+ * another, against the clock from the east, as seen from the tile it stands on. An arch under each piece.
+ */
+export function arc(far, from, to, [atX, atZ], seed) {
+  const next = random(seed), shape = new Shape(), rows = 8, wide = 3.2;
+  const place = (out, angle, y) => [Math.cos(angle) * (far + out) * TILE - atX * TILE, y, Math.sin(angle) * (far + out) * TILE - atZ * TILE];
+  const angleAt = (row) => from + ((to - from) * row) / rows, under = (row) => 330 - 270 * Math.sqrt(Math.max(0, 1 - (row / rows * 2 - 1) ** 2));
+  /** A block that follows the bend: from one distance to another, one row to the next. */
+  const block = (out1, out2, a, b, high, low, colour, top) => {
+    const ring = (y) => [[out1, a], [out2, a], [out2, b], [out1, b]].map(([out, angle]) => shape.point(...place(out, angle, y)));
+    const [up, down] = [ring(high), ring(low)], middle = place((out1 + out2) / 2, (a + b) / 2, (high + low) / 2);
+    shape.quad(up, top, middle);
+    for (let i = 0; i < 4; i++) shape.quad([up[i], up[(i + 1) % 4], down[(i + 1) % 4], down[i]], colour, middle);
+  };
+  for (let row = 0; row < rows; row++) {
+    const a = angleAt(row), b = angleAt(row + 1), colour = hsl(8, 1, 70 + next() * 13), middle = place(0, (a + b) / 2, 0);
+    for (let part = 0; part < 6; part++) {
+      const x1 = -wide + (part * wide) / 3, x2 = x1 + wide / 3;
+      shape.quad([place(x1, a, -5), place(x2, a, -5), place(x2, b, -5), place(x1, b, -5)], part % 5 ? colour : GOLD, [middle[0], 500, middle[2]]);
+    }
+    shape.quad([place(-wide, a, under(row)), place(wide, a, under(row)), place(wide, b, under(row + 1)), place(-wide, b, under(row + 1))], DARK, [middle[0], -900, middle[2]]);
+    for (const side of [-wide, wide]) {
+      shape.quad([place(side, a, -5), place(side, b, -5), place(side, b, under(row + 1)), place(side, a, under(row))], stone(next()), middle);
+      if (next() > 0.25) block(side - 0.11, side + 0.11, a, b, -95, -5, stone(next()), BRIGHT);
+      if (next() < 0.4) { const [x, , z] = place(side * 1.02, (a + b) / 2, 0); shape.strand(x, -5, z, [-Math.sin(a), Math.cos(a)], (1 + next() * 3.4) * TILE, 9 + next() * 12, () => vine(next()), next); }
+    }
+  }
+  // A pier between two arches, and a post on each side above it.
+  const step = (to - from) / rows;
+  block(-wide + 0.1, wide - 0.1, from - step / 2, from + step / 2, 200, 470, stone(next()), DARK);
+  for (const side of [-wide, wide]) {
+    const [x, , z] = place(side, from, 0);
+    shape.box([x - 26, -135, z - 26], [x + 26, 0, z + 26], stone(next()));
+    shape.lathe(x, z, [[-190, 0], [-160, 30], [-135, 20]], 6, stone(1));
+  }
+  return shape.model();
+}
+
 /** Water that pours over an edge, towards the south, with a lip that lies over the edge. `texture` is the moving picture of water. */
 export function waterfall(width, height, seed, texture) {
   const next = random(seed), shape = new Shape(), columns = 8, rows = 10;
@@ -117,7 +157,7 @@ export function cloud(size, below, seed) {
   return shape.model();
 }
 
-function tree(shape, x, y, z, height, next) {
+export function tree(shape, x, y, z, height, next) {
   shape.lathe(x, z, [[y - height * TILE, height * 5], [y - height * TILE * 0.4, height * 8], [y - height * 5, height * 11], [y, height * 16]], 7, () => TRUNK + Math.floor(next() * 8));
   for (let i = 0; i < 6; i++) {
     const angle = (i / 6) * 6.28 + next(), out = i ? height * 0.27 * TILE : 0;
@@ -185,8 +225,9 @@ export function stand(which) {
 /**
  * The temple, its front to the south, from the plan in `Islands.Home.js`. `rise` is how far its
  * floor lies above the ground. The land itself carries the floor and the slope under the steps.
+ * An `open` one has low walls and no tree: turned around, the high ones would hide the players in it.
  */
-export function temple(plan, rise) {
+export function temple(plan, rise, open = false) {
   const next = random(5), { floor, steps, walls, door } = plan, wall = () => stone(next());
   const base = new Shape(), hall = new Shape(), garden = new Shape(), top = -rise, height = 9.8 * TILE, high = top - height;
   const west = -floor.x - 0.5, east = floor.x + 0.5, south = floor.south - 0.5, north = floor.north + 0.5;
@@ -217,7 +258,7 @@ export function temple(plan, rise) {
   const fallen = new Set([1, 6, 9, 11]);
   plan.columns.forEach(([x, z], i) => column(hall, x * TILE, top, z * TILE, height, next, fallen.has(i), 1.5));
   // The walls, a tile thick, and lower towards the front so that the inside can be seen.
-  const tall = (x, z) => (z === walls.north ? 8.4 - Math.abs(x) * 0.12 : z === walls.south ? 2.4 : 2.6 + ((z - walls.south) / (walls.north - walls.south)) * 5) + (next() - 0.5) * 1.5;
+  const tall = (x, z) => (open ? 0.7 + next() * 0.9 : z === walls.north ? 8.4 - Math.abs(x) * 0.12 : z === walls.south ? 2.4 : 2.6 + ((z - walls.south) / (walls.north - walls.south)) * 5) + (next() - 0.5) * 1.5;
   const part = (x, z) => hall.box([(x - 0.5) * TILE, top - tall(x, z) * TILE, (z - 0.5) * TILE], [(x + 0.5) * TILE, top, (z + 0.5) * TILE], wall);
   for (let x = -walls.x; x <= walls.x; x++) { part(x, walls.north); if (Math.abs(x) > door + 1) part(x, walls.south); }
   for (let z = walls.south + 1; z < walls.north; z++) for (const x of [-walls.x, walls.x]) part(x, z);
@@ -234,15 +275,15 @@ export function temple(plan, rise) {
   gable.forEach((_, i) => { if (i) hall.quad([near[i], near[(i + 1) % 4], far[(i + 1) % 4], far[i]], stone(next()), from); });
 
   const [treeX, treeZ] = plan.tree;
-  tree(garden, treeX * TILE, top, treeZ * TILE, 15, next);
-  for (let i = 0; i < 5; i++) { // roots over the floor
+  if (!open) tree(garden, treeX * TILE, top, treeZ * TILE, 15, next);
+  for (let i = 0; i < 5 && !open; i++) { // roots over the floor
     const angle = -2.7 + i * 0.57, long = 2 + next() * 1.4;
     garden.lathe(treeX * TILE + Math.cos(angle) * long * 74, treeZ * TILE + Math.sin(angle) * long * 74, [[top - 46, 0], [top - 26, 34], [top, 62]], 5, TRUNK + Math.floor(next() * 8));
   }
   for (let i = 0; i < 80; i++) {
     const back = next() < 0.55, side = next() < 0.5 ? -1 : 1, along = next(), out = (side * walls.x + (next() < 0.5 ? -0.53 : 0.53));
     const [x, z] = back ? [(-walls.x + along * walls.x * 2), walls.north - 0.53] : [out, walls.south + 1 + along * (walls.north - walls.south - 1)];
-    const from = back ? 7.4 - Math.abs(x) * 0.12 : 2 + ((z - walls.south) / (walls.north - walls.south)) * 5;
+    const from = open ? 0.7 : back ? 7.4 - Math.abs(x) * 0.12 : 2 + ((z - walls.south) / (walls.north - walls.south)) * 5;
     garden.strand(x * TILE, top - from * TILE, z * TILE, back ? [1, 0] : [0, 1], (0.8 + next() * from * 0.6) * TILE, 16 + next() * 22, () => vine(next()), next);
   }
   for (const [x, z] of plan.columns.filter((_, i) => !fallen.has(i))) for (let i = 0; i < 4; i++) {

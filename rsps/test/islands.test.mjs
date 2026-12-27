@@ -11,7 +11,7 @@ const Islands = createRequire(import.meta.url)("../home/server/Islands.Home.js")
 const { TILES, FACING, turned } = Islands;
 const land = makeLand((name) => name);
 /** The game's things that nobody can walk through, as [x, y, wide, deep]. */
-const SOLID = new Map([[630, [2, 2]], [36568, [2, 2]], [409, [2, 1]], [31858, [2, 2]], [29241, [2, 2]], [11730, [2, 2]], [11729, [2, 2]], [11734, [2, 2]], [11731, [2, 2]], [10822, [3, 3]], [1276, [2, 2]], [51772, [4, 4]], [36681, [2, 2]], [Islands.PORTAL, [4, 2]], [10060, [1, 1]], [10061, [1, 1]], ["fountain", [7, 7]], [4735, [1, 1]], [4736, [1, 1]], [4738, [1, 1]]]);
+const SOLID = new Map([[630, [2, 2]], [36568, [2, 2]], [409, [2, 1]], [31858, [2, 2]], [29241, [2, 2]], [11730, [2, 2]], [11729, [2, 2]], [11734, [2, 2]], [11731, [2, 2]], [10822, [3, 3]], [1276, [2, 2]], [51772, [4, 4]], [36681, [2, 2]], [Islands.PORTAL, [4, 2]], [10060, [1, 1]], [10061, [1, 1]], ["fountain", [7, 7]], ...Islands.USABLE.map(({ piece, size }) => [piece, [size, size]]), [4735, [1, 1]], [4736, [1, 1]], [4738, [1, 1]]]);
 const blocked = new Set();
 for (const [id, x, y, turn] of land.things) {
   const size = SOLID.get(id);
@@ -37,8 +37,9 @@ const near = ([x, y], far = 1) => { for (let a = -far; a <= far; a++) for (let b
 
 test("everybody and everything at home can be walked to over the bridges", () => {
   for (const island of Islands.ISLANDS) assert.ok(near([island.x + (island === Islands.TEMPLE ? 0 : 5), island.y], 2), island.name);
-  for (const name of ["TURAEL", "DURADEL", "JON", "TUTOR", "KING", "PIKKUPSTIX", "OBELISK", "PORTAL_AT"]) assert.ok(near(Islands[name], 2), name);
+  for (const name of ["TURAEL", "DURADEL", "JON", "KING", "PIKKUPSTIX", "OBELISK", "PORTAL_AT"]) assert.ok(near(Islands[name], 2), name);
   for (const { at } of [Islands.POOL, Islands.ALTAR, Islands.OCCULT, ...Islands.STALLS]) assert.ok(near(at, 1), String(at));
+  for (const { at, size, name } of Islands.USABLE) assert.ok(near(at, (size + 1) / 2), name);
   for (const { keeperAt, shop } of Islands.SHOPS) assert.ok(near(keeperAt), `shop ${shop}`);
 });
 

@@ -1,5 +1,5 @@
 /**
- * Home: five islands in the sky, joined by bridges, and where everything on them stands. Both the
+ * Home: five islands in the sky, joined by bridges and by one that goes around in a circle, and where everything on them stands. Both the
  * server and the script that makes the land (home/land.mjs) read this, so they can't disagree.
  * Places are tiles from the south-west corner of the land; `world` turns one into a real tile.
  */
@@ -15,8 +15,8 @@ const PORTAL = 65_534;
 const MAIN = { name: "main", x: 160, y: 138, r: 32, seed: 1 };
 const TEMPLE = { name: "temple", x: 160, y: 207, r: 26, seed: 4 };
 const WEST = { name: "west", x: 97, y: 138, r: 20, seed: 2 };
-const EAST = { name: "east", x: 223, y: 138, r: 20, seed: 5 };
-const SOUTH = { name: "south", x: 160, y: 79, r: 16, seed: 3 };
+const EAST = { name: "east", x: 231, y: 138, r: 28, seed: 5 };
+const SOUTH = { name: "south", x: 160, y: 69, r: 26, seed: 3 };
 const ISLANDS = [MAIN, TEMPLE, WEST, EAST, SOUTH];
 
 const on = (island, dx, dy) => [island.x + dx, island.y + dy];
@@ -35,15 +35,8 @@ const STANDS = [[-17, -14, "E", 2148, 1633], [17, -14, "W", 2149, 1634], [-17, 1
 const CLERK = [-1, 0], BANKER = [1, 0], COUNTER = -1;
 const BOOTHS = { exchange: 10061, bank: 10060 };
 
-/** Shops: [keeper, shop, south-west corner of the stall, front]. */
-const SHOPS = [
-  [2882, 9001, -11, -8, "E"], [2871, 9002, -13, -1, "E"], [2883, 9003, -11, 6, "E"], [11434, 9004, -6, 10, "S"], [1791, 9005, 1, 11, "S"], [1789, 9006, -6, -12, "N"], [8682, 9007, 1, -13, "N"],
-].map(([keeper, shop, dx, dy, facing]) => {
-  const at = on(WEST, dx, dy), behind = { S: [0, 2], N: [0, -1], W: [2, 0], E: [-1, 0] }[facing];
-  return { keeper, shop, at, facing, keeperAt: [at[0] + behind[0], at[1] + behind[1]] };
-});
 /** Stalls to steal from: baker's, silk, silver, gem. */
-const STALLS = [[11730, 10, 8, "S"], [11729, 12, 5, "S"], [11734, 10, -9, "N"], [11731, 12, -6, "N"]].map(([id, dx, dy, facing]) => ({ id, at: on(WEST, dx, dy), facing }));
+const STALLS = [[11730, -16, -8, "S"], [11729, -10, -8, "S"], [11734, -16, -16, "N"], [11731, -10, -16, "N"]].map(([id, dx, dy, facing]) => ({ id, at: on(EAST, dx, dy), facing }));
 
 /** What a player can use, by the middle of where it stands. */
 const POOL = { id: 29241, at: on(EAST, 0, 0) };
@@ -51,8 +44,8 @@ const ALTAR = { id: 409, at: on(EAST, 0, 11), facing: "S" };
 const OCCULT = { id: 31858, at: on(EAST, 11, 0), facing: "W" };
 /** The obelisk's south-west corner: the Summoning plugin puts it there. */
 const OBELISK = on(EAST, -1, -12), PIKKUPSTIX = on(EAST, 4, -10);
-const PORTAL_AT = on(SOUTH, 0, -4);
-const TUTOR = on(SOUTH, 5, -2);
+/** Beside where players arrive, and it looks at them. */
+const PORTAL_AT = on(MAIN, -7, -11), PORTAL_FACING = "E";
 
 const ARRIVAL = on(MAIN, 0, -11);
 const TURAEL = on(MAIN, -6, 0), DURADEL = on(MAIN, 6, 0), JON = on(MAIN, 5, -7);
@@ -66,13 +59,40 @@ const HALL = {
   columns: [[-11, -8], [-7, -8], [-3, -8], [3, -8], [7, -8], [11, -8], ...[-3, 2, 7].flatMap((y) => [[-11, y], [11, y]])],
 };
 const HALL_AT = on(TEMPLE, 0, 3);
+/** The shops' hall is such a building too, turned around, with low walls and no tree: its front looks north, to the square. */
+const MARKET_AT = on(SOUTH, 0, -3);
+/** A place in a hall's own directions, as a tile of the land. */
+const inHall = (at, [dx, dy]) => (at === MARKET_AT ? [at[0] - dx, at[1] - dy] : [at[0] + dx, at[1] + dy]);
+/** Shops: [keeper, shop, where in the hall, which way they look]. They stand along its walls, and one at the far end. */
+const SHOPS = [
+  [2882, 9001, 5, -1, "E"], [2871, 9002, 5, 2, "E"], [2883, 9003, 5, 5, "E"], [11434, 9004, 0, 7, "N"], [1791, 9005, -5, 5, "W"], [1789, 9006, -5, 2, "W"], [8682, 9007, -5, -1, "W"],
+].map(([keeper, shop, dx, dy, facing]) => ({ keeper, shop, facing, keeperAt: inHall(MARKET_AT, [dx, dy]) }));
+/** The bridge in a circle around the square, through the four other islands: how far out its middle lies. */
+const CIRCLE = 60;
 const KING = [HALL_AT[0], HALL_AT[1] + 5];
 
+/**
+ * What we made that players can use: [piece, its number, tile of its middle, tiles wide, front, name, what one can do].
+ * Numbers go down from the portal's, as the game can't send higher ones.
+ */
+const usable = (piece, down, at, size, facing, name, ...options) => ({ piece, id: PORTAL - down, at, size, facing, name, options });
+const STATION = usable("upgrading", 1, on(WEST, 0, 0), 5, "E", "Upgrading station", "Upgrade");
+/** What trains a skill for as long as a player stays, around the pool. */
+const ETERNAL = [
+  usable("eternalPond", 2, on(EAST, -12, 8), 3, "S", "Eternal pond", "Fish"),
+  usable("eternalTree", 3, on(EAST, 12, 12), 3, "S", "Eternal tree", "Chop"),
+  usable("eternalRock", 4, on(EAST, 12, -12), 3, "S", "Eternal rock", "Mine"),
+  usable("eternalStall", 5, on(EAST, -12, -12), 3, "N", "Eternal stall", "Steal-from"),
+  usable("eternalFlame", 6, on(EAST, 0, 18), 3, "S", "Eternal flame", "Cook", "Burn"),
+  usable("eternalAnvil", 7, on(EAST, 18, 0), 3, "W", "Eternal anvil", "Smith", "Craft"),
+  usable("eternalRift", 8, on(EAST, 0, -18), 3, "N", "Eternal rift", "Craft-runes"),
+];
+const USABLE = [STATION, ...ETERNAL];
 const world = ([x, y]) => [ORIGIN[0] + x, ORIGIN[1] + y];
 /** The whole of home, sky included. */
 const ZONE = { minX: ORIGIN[0], maxX: ORIGIN[0] + TILES - 1, minY: ORIGIN[1], maxY: ORIGIN[1] + TILES - 1 };
 
 module.exports = {
   SQUARES, TILES, SKY, PORTAL, MAIN, TEMPLE, WEST, EAST, SOUTH, ISLANDS, FACING, turned, STANDS, CLERK, BANKER, COUNTER, BOOTHS, SHOPS, STALLS,
-  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, PORTAL_AT, TUTOR, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, KING, ZONE, world,
+  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, PORTAL_AT, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, PORTAL_FACING, KING, ZONE, world, ETERNAL, STATION, USABLE,
 };
