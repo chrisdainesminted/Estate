@@ -65,7 +65,7 @@ const make = (id, name, examine, baseItemId, objType, itemDef) => ({
 });
 export const ITEMS = [
   make(RANKS[0].item, RANKS[0].name, RANKS[0].examine, PET.baseItemId, PET.objType),
-  { ...make(SEAL.item, SEAL.name, SEAL.examine, 4155, { model: +Object.keys(SEAL_MODELS)[0], zoom2d: 1450, xan2d: 420, yan2d: 0, zan2d: 0, offsetX2d: 0, offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"], ...recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [0, 6, 54]]]) }), models: SEAL_MODELS },
+  { ...make(SEAL.item, SEAL.name, SEAL.examine, 4155, { model: +Object.keys(SEAL_MODELS)[0], zoom2d: 1830, xan2d: 440, yan2d: 0, zan2d: 0, offsetX2d: 0, offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"], ...recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [7, 6, 68]]]) }), models: SEAL_MODELS },
   ...BOONS.flatMap(({ id, name, about, items }) => Object.entries(items).map(([rate, item]) => {
     const { baseItemId, objType, paint } = BOON_SHAPES[id];
     return make(item, tierName(name, rate), `${about.replaceAll("<br>", " ")} ${TIERS[rate].says}`, baseItemId, { ...objType, ...recolour(paint(TIERS[rate].colour)) }, { bonuses: Array(14).fill(0) });
