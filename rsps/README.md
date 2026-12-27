@@ -408,6 +408,8 @@ Before somebody chooses, their prestige shows. The pictures are sent as outlines
 draws as sharp as each screen allows; `icons/edits.mjs` teaches it that. Icons show in public chat, as the game's own do, and
 not in channel or clan chat.
 
+`icons/ideas/` has five more, for goals, which are drawn but on hold: nothing in the game uses them.
+
 ## Raids
 
 The three raids and the Gauntlet are in the base game; here they are played through and eased for
