@@ -1,6 +1,6 @@
 /**
- * The tools an imp keeps for its owner. While it's with them, every skill finds those tools as if they
- * were in the pack: the pack says it has them, and one that gets used up leaves the imp.
+ * The tools a pet keeps for its owner. While it's with them, every skill finds those tools as if they
+ * were in the pack: the pack says it has them, and one that gets used up leaves the pet.
  */
 const TOOLS = "prestige2010:tools", ROOM = 30;
 const METALS = ["Bronze", "Iron", "Steel", "Black", "Mithril", "Adamant", "Rune", "Dragon"];
@@ -27,13 +27,13 @@ const kept = (player) => player.getAttribute(TOOLS) ?? [];
 const keeps = (player, id) => kept(player).includes(id);
 const set = (player, tools) => player.setAttribute(TOOLS, tools);
 
-/** Why the imp won't take one, or null. */
+/** Why the pet won't take one, or null. */
 function refuses(player, id) {
-  if (!isTool(id)) return "Your imp only keeps plain skilling tools.";
-  if (keeps(player, id)) return "Your imp already keeps one of those.";
-  return kept(player).length >= ROOM ? "Your imp can't carry any more tools." : null;
+  if (!isTool(id)) return "Your pet only keeps plain skilling tools.";
+  if (keeps(player, id)) return "Your pet already keeps one of those.";
+  return kept(player).length >= ROOM ? "Your pet can't carry any more tools." : null;
 }
-/** Moves one from the pack to the imp. Answers why not, or null. */
+/** Moves one from the pack to the pet. Answers why not, or null. */
 function store(player, slot) {
   const pack = player.getInventory(), id = pack.getItems()[slot]?.getId() ?? -1, no = refuses(player, id);
   if (no) return no;
@@ -55,7 +55,7 @@ function take(player, id, Item) {
   return null;
 }
 
-/** Has a player's own pack count what their imp keeps, for as long as `helps(player)`. */
+/** Has a player's own pack count what their pet keeps, for as long as `helps(player)`. */
 function lend(player, helps) {
   const pack = player.getInventory();
   if (pack.impLends) return;
@@ -65,14 +65,14 @@ function lend(player, helps) {
     const inPack = pack[name];
     pack[name] = function (id) { return inPack.call(this, id) || has(id); };
   }
-  // Whatever takes a tool that isn't in the pack itself takes the imp's, so nothing is ever got for nothing.
+  // Whatever takes a tool that isn't in the pack itself takes the pet's, so nothing is ever got for nothing.
   const remove = pack.deleteItemContainer;
   pack.deleteItemContainer = function (item, slot, ...more) {
     if (slot < 0 && item.getAmount() > 0 && has(item.getId())) lose(player, item.getId());
     return remove.call(this, item, slot, ...more);
   };
 }
-/** The tools in the imp's hands that could be used on something. */
+/** The tools in the pet's hands that could be used on something. */
 const toolsInHand = (player) => inHand.filter((id) => keeps(player, id));
 
 module.exports = { TOOLS, ROOM, NAMES, learn, isTool, kept, refuses, store, take, lend, toolsInHand };

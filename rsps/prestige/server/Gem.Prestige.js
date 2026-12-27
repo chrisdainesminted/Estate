@@ -1,6 +1,6 @@
 /**
- * The Slayer gem: its owner chooses their own task, gives one up for nothing, and goes straight to the
- * monster. A task counts as given by the best Slayer master who'd give it to them, with that master's
+ * The Slayer gem: it goes straight to the monster. The one for Normal gives a task up for nothing too, a few
+ * times until its owner finishes one, and the one for Hard as often as they like, with the choice of any task. A task counts as given by the best Slayer master who'd give it to them, with that master's
  * number of kills and points. What no master would give them yet is dark.
  */
 const path = require("path");
@@ -11,6 +11,8 @@ const { HAUNTS, BOSSES, BOSS_TASK, hauntOf } = require("./Haunts.Prestige");
 const GROUP = 30121, SLAYER = "../../skills/slayer/";
 /** The masters, best first. Konar sends people to one place of hers and Krystilia into the Wilderness: neither is the gem's. */
 const MASTERS = [5, 6, 4, 3, 2, 1];
+/** How many tasks can be skipped before one has to be finished, and who has skipped how many. */
+const SKIPS = { easy: 0, normal: 3, hard: Infinity }, SKIPPED = "prestige2010:skips";
 const CARD = { width: 112, height: 114, gap: 4 }, COLUMNS = 4, HEADING = 24;
 const LIST = { x: 7, y: 78, width: 482, height: 230 };
 let api, core, panel, free = false;
@@ -18,6 +20,8 @@ let api, core, panel, free = false;
 const slayer = (name) => require(path.join(__dirname, SLAYER, `${name}.Slayer`));
 const teleports = () => require(path.join(__dirname, "../teleports/MagicTeleports.plugin"));
 const has = (player) => Boons.has(player, "gem", player.getInventory());
+const chooses = (player) => has(player) && Boons.tierOf(player) === "hard";
+const skipsLeft = (player) => SKIPS[Boons.tierOf(player)] - (player.getAttribute(SKIPPED) ?? 0);
 const currentOf = (player) => slayer("Tasks").current(player);
 const nameOf = ({ taskId, bossId, task }) => hauntOf(taskId, bossId)?.name ?? task?.displayName ?? "monsters";
 const inWords = (task) => `${task.count} ${nameOf(task)}`;
@@ -48,7 +52,7 @@ function giveUp(player) {
 }
 function take(player, wanted) {
   const giver = giverOf(player, wanted);
-  if (!has(player) || !giver || (currentOf(player) && !giveUp(player))) return;
+  if (!chooses(player) || !giver || (currentOf(player) && !giveUp(player))) return;
   slayer("Tasks").assignPicked(player, giver.master, giver.entry, wanted.boss ?? 0, null);
   player.sendMessage(`Your new task is to kill <col=a05a00>${inWords(currentOf(player))}</col>, as if ${giver.master.names[0]} had given it to you.`);
 }
@@ -58,7 +62,7 @@ function ask(player, words, act) {
   api.sendMultiChatboxPrompt(player, words, "Yes.", () => { shut(player); act(); }, "No.", () => shut(player));
 }
 function choose(player, wanted) {
-  if (!has(player)) return;
+  if (!chooses(player)) return;
   if (!giverOf(player, wanted)) return void player.sendMessage(refusal(player, wanted));
   const now = currentOf(player);
   if (!now) { take(player, wanted); return void draw(player); }
@@ -69,12 +73,18 @@ function skip(player) {
   const now = currentOf(player);
   if (!has(player)) return;
   if (!now) return void player.sendMessage("You have no Slayer task to skip.");
+  const left = skipsLeft(player), counts = left < Infinity;
+  if (left <= 0) return void player.sendMessage(`You have skipped ${SKIPS.normal} tasks. Finish one and you can skip again.`);
   panel.close(player);
-  ask(player, `Skip your ${inWords(now)}? It costs you nothing.`, () => { if (has(player) && giveUp(player)) player.sendMessage("You skip your Slayer task."); });
+  ask(player, `Skip your ${inWords(now)}? ${counts ? `Skips left: ${left}.` : "It costs you nothing."}`, () => {
+    if (!has(player) || skipsLeft(player) <= 0 || !giveUp(player)) return;
+    if (counts) player.setAttribute(SKIPPED, (player.getAttribute(SKIPPED) ?? 0) + 1);
+    player.sendMessage(`You skip your Slayer task.${counts ? ` ${left > 1 ? `Skips left: ${left - 1}.` : "That was your last skip until you finish a task."}` : ""}`);
+  });
 }
 /** Where a task's monsters are: `{ place }` for our teleports, or `{ no }` with why the gem can't go. */
 function placeOf(task, lists) {
-  if (!task) return { no: "You have no Slayer task. Choose one with your gem first." };
+  if (!task) return { no: "You have no Slayer task to go to." };
   if (task.area) return { no: `This task only counts ${task.area.text}, so you'll have to go there yourself.` };
   if (slayer("Data").get().masters.get(task.masterId)?.wilderness) return { no: "This task only counts in the Wilderness, so you'll have to go there yourself." };
   const haunt = hauntOf(task.taskId, task.bossId);
@@ -125,7 +135,7 @@ function draw(player) {
   for (const { wanted, cover } of cards) panel.show(player, cover, !giverOf(player, wanted));
 }
 function open(player) {
-  if (!has(player)) return;
+  if (!chooses(player)) return;
   panel.open(player);
   draw(player);
 }
@@ -138,6 +148,8 @@ function register(given) {
   panel.register(api);
   const on = (act) => ({ player }) => { act(player); };
   for (const rate of Object.keys(items)) api.onItemAction(tierName(name, rate), { Tasks: on(open), Teleport: on(travel), "Skip task": on(skip) });
+  api.persistAttribute(SKIPPED, null);
+  api.onCustomEvent("slayer:task-completed", ({ player }) => player.setAttribute(SKIPPED, null));
   // Its own skips are free. Those asked of a master still cost what they do.
   api.onCustomEvent("slayer:reward-cost", (request) => { if (free && request.kind === "cancel") request.cost = 0; });
 }

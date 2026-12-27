@@ -43,7 +43,7 @@ function roll(player, kills = 1) {
 const lockedIn = (player) => Boolean(require("../dungeoneering/Floor.Dungeoneering").floorOf(player) || plugin("minigames/gauntlet/RunState.Gauntlet").runOf(player));
 function hand(player) {
   if (!owed(player) || isLockedIn(player)) return;
-  const pack = player.getInventory(), banks = !pack.getFreeSlots(), spot = banks ? Bank.spotFor(api, player, SEAL.item, true) : { to: pack };
+  const pack = player.getInventory(), banks = !pack.getFreeSlots(), spot = banks ? Bank.spotFor(api, player, SEAL.item, { any: true }) : { to: pack };
   if (!spot) {
     if (!told.has(player)) player.sendMessage(`You found a ${SEAL.name}! You get it as soon as you have room for it.`);
     return void told.add(player);

@@ -17,18 +17,18 @@ function makePicker({ group, title, things, note, pick, rateOf }) {
       const icon = p.icon([x + 43, 88, 72, 64]);
       const name = p.text([x, 154, WIDTH, 20], thing.name, { textColor: GOLD, fontId: 495, xTextAlignment: 1 });
       p.text([x, 174, WIDTH, 18], thing.style, { xTextAlignment: 1 });
-      p.text([x + 8, 196, WIDTH - 16, 60], thing.about, { fontId: 494, xTextAlignment: 1, yTextAlignment: 0, lineHeight: 14 });
+      const about = p.text([x + 4, 196, WIDTH - 8, 60], "", { fontId: 494, xTextAlignment: 1, yTextAlignment: 0, lineHeight: 14 });
       p.button([x + 12, 262, WIDTH - 24, 28], `Take the ${thing.id}`, (player) => pick(player, thing), "Take");
-      return { icon, name };
+      return { icon, name, about };
     });
     return { line, cards };
   }, "royal");
   function open(player) {
     panel.open(player);
     const rate = rateOf(player), { line, cards } = panel.parts;
-    things.forEach(({ items, name }, i) => {
+    things.forEach(({ items, name, tiers, about }, i) => {
       player.getPacketSender().sendItemOnInterface(cards[i].icon, items[rate], 0, 1);
-      panel.say(player, cards[i].name, tierName(name, rate));
+      panel.say(player, cards[i].name, tierName(name, rate)).say(player, cards[i].about, tiers?.[rate].about ?? about);
     });
     panel.say(player, line, note(player));
   }

@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 import { BARK, BLADE } from "./staff.mjs";
 import { WAX } from "./seal.mjs";
-const { RANKS, BOONS, SEAL, WEAPONS, tierName } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
+const { PETS, BOONS, SEAL, WEAPONS, tierName } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
 
 const SKILLS = 25;
 /** The game writes a colour as one number: hue (0-63), how strong (0-7), how light (0-127). */
@@ -10,8 +10,12 @@ export const pack = (hue, strong, light) => (hue << 10) | (strong << 7) | light;
 const recolour = (pairs) => ({ recolorFrom: pairs.map(([from]) => from), recolorTo: pairs.map(([, to]) => pack(...to)) });
 const WIELD = [null, "Wield", null, null, "Drop"];
 
-/** The imp in the pack: a pet's item, with the game's own imp for its picture. */
-const PET = { baseItemId: 12646, objType: { model: 27675, zoom2d: 1500, xan2d: 60, yan2d: 1900, offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"] } };
+/** The pets in the pack: a pet's item, with the game's own monkey, imp or gargoyle for its picture. */
+const PET_ITEM = 12646, PET_LOOKS = {
+  easy: { model: 3004, zoom2d: 1500, xan2d: 60, yan2d: 1900 },
+  normal: { model: 27675, zoom2d: 1500, xan2d: 60, yan2d: 1900 },
+  hard: { model: 5078, zoom2d: 3000, xan2d: 60, yan2d: 1900 },
+};
 /** Each XP rate's colour and strength. The colour is hue, how strong and how light; the harder the rate, the better the weapon. */
 export const TIERS = {
   easy: { colour: [41, 6, 52], accuracy: 95, strength: 70, magic: 5, says: "Blue: its owner plays on Easy." },
@@ -50,12 +54,13 @@ const SHAPES = {
   },
 };
 
+const GEM_OPTIONS = { easy: ["Teleport", null, null, null, "Drop"], normal: ["Teleport", null, "Skip task", null, "Drop"], hard: ["Tasks", null, "Teleport", "Skip task", "Drop"] };
 /** The ring, gloves and gem: shapes the game has, black with the tier's colour. Worn or carried, they change no fight. */
 const BOON_SHAPES = {
   // The band is black and the stone has the colour.
   ring: { baseItemId: 6575, objType: { inventoryActions: [null, "Wear", null, null, "Drop"] }, paint: (tint) => [[9152, black(20)], ...shades(tint, [[127, 1.35], [123, 1.35], [82, 0.8]])] },
   gloves: { baseItemId: 11858, objType: { inventoryActions: [null, "Wear", null, null, "Drop"] }, paint: (tint) => [[20, black(12)], [8396, black(24)], ...shades(tint, [[8417, 1.1]])] },
-  gem: { baseItemId: 4155, objType: { inventoryActions: ["Tasks", null, "Teleport", "Skip task", "Drop"] }, paint: (tint) => [[931, black(18)], ...shades(tint, [[918, 0.7], [478, 1.3], [10365, 1.7]])] },
+  gem: { baseItemId: 4155, paint: (tint) => [[931, black(18)], ...shades(tint, [[918, 0.7], [478, 1.3], [10365, 1.7]])] },
 };
 
 const make = (id, name, examine, baseItemId, objType, itemDef) => ({
@@ -64,11 +69,11 @@ const make = (id, name, examine, baseItemId, objType, itemDef) => ({
   itemDef: { tradeable: false, requirements: Array(SKILLS).fill(0), value: 0, highAlch: 0, lowAlch: 0, ...itemDef },
 });
 export const ITEMS = [
-  make(RANKS[0].item, RANKS[0].name, RANKS[0].examine, PET.baseItemId, PET.objType),
+  ...Object.entries(PETS).map(([rate, { item, name, examine }]) => make(item, tierName(name, rate), examine, PET_ITEM, { ...PET_LOOKS[rate], offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"] })),
   { ...make(SEAL.item, SEAL.name, SEAL.examine, 4155, { model: +Object.keys(SEAL_MODELS)[0], zoom2d: 1830, xan2d: 440, yan2d: 0, zan2d: 0, offsetX2d: 0, offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"], ...recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [7, 6, 68]]]) }), models: SEAL_MODELS },
-  ...BOONS.flatMap(({ id, name, about, items }) => Object.entries(items).map(([rate, item]) => {
+  ...BOONS.flatMap(({ id, name, tiers, items }) => Object.entries(items).map(([rate, item]) => {
     const { baseItemId, objType, paint } = BOON_SHAPES[id];
-    return make(item, tierName(name, rate), `${about.replaceAll("<br>", " ")} ${TIERS[rate].says}`, baseItemId, { ...objType, ...recolour(paint(TIERS[rate].colour)) }, { bonuses: Array(14).fill(0) });
+    return make(item, tierName(name, rate), `${tiers[rate].about.replaceAll("<br>", " ")} ${TIERS[rate].says}`, baseItemId, { ...objType, ...(id === "gem" && { inventoryActions: GEM_OPTIONS[rate] }), ...recolour(paint(TIERS[rate].colour)) }, { bonuses: Array(14).fill(0) });
   })),
   ...WEAPONS.flatMap(({ id, name, items }) => Object.entries(items).map(([rate, item]) => {
     const { baseItemId, objType, paint, bonuses, itemDef } = SHAPES[id], tier = TIERS[rate];
@@ -80,10 +85,10 @@ ITEMS.at(-1).models = STAFF_MODELS;
 
 /** Puts them at the end of the game's list of extra items, in place of any of ours already there. `text` is that file. */
 export function addItems(text) {
-  // Ours once had other names, which all began with Dominion.
-  const ours = new Set(ITEMS.map(({ id }) => id)), names = new Set(ITEMS.map(({ objType }) => objType.name)), known = (name) => names.has(name) || name?.startsWith("Dominion ");
+  // Ours once had other names: all began with Dominion but the imp's.
+  const ours = new Set(ITEMS.map(({ id }) => id)), names = new Set(ITEMS.map(({ objType }) => objType.name)), known = (name) => names.has(name) || name === "Imp" || name?.startsWith("Dominion ");
   if (JSON.parse(text).some(({ id, objType }) => ours.has(id) && !known(objType?.name))) throw new Error("The game has items of its own with the prestige items' numbers.");
-  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1\d|2[01]),/.test(line)).join("\n").replace(/,$/, "");
+  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1\d|2[0-3]),/.test(line)).join("\n").replace(/,$/, "");
   const out = `${rest},\n${ITEMS.map((item) => `  ${JSON.stringify(item)}`).join(",\n")}\n]\n`;
   JSON.parse(out);
   return out;

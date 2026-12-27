@@ -21,7 +21,7 @@ const LOOKS = {
   royal: { window: 30151, corners: [30156, 30157, 30158, 30159], rim: 0xe8b85a, colours: { [PALE]: 0xfbeedd, [DIM]: 0xd0aa96, [GOLD]: 0xffd36b, [WELL]: 0x140405, [DARK]: 0x2a090c, [EDGE]: 0x6b3a1a, [BUTTON]: 0x701c22, [LIT]: 0xb5821f, [EMBER]: 0xd9a441, [CHOSEN]: 0x6b3a1a } },
 };
 /** Every window's name is a drawing too. */
-const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Choose your weapon": 30149, "Imp's Tools": 30165, "Slayer Gem": 30166, "Choose your reward": 30167 };
+const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Choose your weapon": 30149, "Pet's Tools": 30168, "Pet's Bag": 30169, "Slayer Gem": 30166, "Choose your reward": 30167 };
 const CORNER = 5;
 
 /**
@@ -32,7 +32,7 @@ const CORNER = 5;
 class Panel {
   constructor(id, title, build, look = "steel") {
     const { createWidgetGroup } = group();
-    Object.assign(this, { id, title, look: LOOKS[look], presses: new Map(), scroll: [], next: 1, ...createWidgetGroup(id) });
+    Object.assign(this, { id, title, look: LOOKS[look], presses: new Map(), frames: new Map(), scroll: [], next: 1, ...createWidgetGroup(id) });
     this.root = this.add(0, -1, { rawWidth: FRAME.width, rawHeight: FRAME.height, ...FRAME, xPositionMode: 1, yPositionMode: 1 });
     this.picture([0, 0, FRAME.width, FRAME.height], this.look.window, this.root);
     this.picture([(FRAME.width - 300) / 2, 8, 300, 24], TITLES[title], this.root);
@@ -92,10 +92,16 @@ class Panel {
   slots(left, top, columns, count, words, press) {
     return Array.from({ length: count }, (_, i) => {
       const at = [left + (i % columns) * 38, top + Math.floor(i / columns) * 34, 36, 32];
-      this.presses.set(this.box(at, { mouseOverColor: LIT, actions: [words, "All"], flags: 6 }), (player, event) => press(player, i, event?.option === "All" || event?.opId === 2));
-      this.rim(at);
-      return this.icon(at, undefined, true);
+      const box = this.box(at, { mouseOverColor: LIT, actions: [words, "All"], flags: 6 }), rim = this.rim(at), icon = this.icon(at, undefined, true);
+      this.presses.set(box, (player, event) => press(player, i, event?.option === "All" || event?.opId === 2));
+      this.frames.set(icon, [box, rim]);
+      return icon;
     });
+  }
+  /** Shows only the first `count` of such places. */
+  room(player, slots, count) {
+    slots.forEach((slot, i) => this.show(player, this.frames.get(slot), i < count));
+    return this;
   }
   /** Puts `things`, [{ id, amount }…] with gaps for nothing, in such places. */
   fill(player, slots, things) {

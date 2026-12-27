@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { RANKS, IMP, BOONS, SEAL, WEAPONS, thingFrom, rewardOf, startOf, short, refusal, replacement } = require("../prestige/server/Ranks.Prestige.js");
+const { RANKS, PETS, petFor, BOONS, SEAL, WEAPONS, thingFrom, rewardOf, startOf, short, refusal, replacement } = require("../prestige/server/Ranks.Prestige.js");
 const { ROWS, iconOf, isOurs } = require("../prestige/server/Icons.Prestige.js");
 
 const ready = { rank: 0, levels: [["Attack", 99], ["Hitpoints", 99]], worn: false, familiar: false, near: true };
@@ -27,9 +27,10 @@ test("the king replaces only what was earned and lost", () => {
   const lost = { rank: 2, rate: "hard", near: true, has: () => false, room: 5 };
   const names = (change) => replacement({ ...lost, ...change }).lost.map(({ name }) => name);
   // Nothing to lose where they still have to pick.
-  for (const rank of [1, 2, 3]) assert.deepEqual(names({ rank }), ["Imp"]);
-  assert.deepEqual(names({ rank: 2, picks: [null, "gloves", "bow"] }), ["Imp", "Quick gloves (T3)"]);
-  assert.deepEqual(names({ rank: 3, picks: [null, "gem", "bow"], has: (item) => item === IMP }), ["Slayer gem (T3)", "Dominion bow (T3)"]);
+  for (const rank of [1, 2, 3]) assert.deepEqual(names({ rank }), ["Gargoyle (T3)"]);
+  assert.deepEqual(["easy", "normal"].flatMap((rate) => names({ rank: 1, rate })), ["Monkey (T1)", "Imp (T2)"]);
+  assert.deepEqual(names({ rank: 2, picks: [null, "gloves", "bow"] }), ["Gargoyle (T3)", "Quick gloves (T3)"]);
+  assert.deepEqual(names({ rank: 3, picks: [null, "gem", "bow"], has: (item) => item === PETS.hard.item }), ["Slayer gem (T3)", "Dominion bow (T3)"]);
   assert.equal(replacement({ ...lost, rank: 3, picks: [null, null, "bow"] }).lost[1].item, WEAPONS[1].items.hard);
   for (const [change, words] of [[{ rank: 0 }, /haven't earned/], [{ near: false }, /King Roald/], [{ has: () => true }, /still have/], [{ room: 0 }, /room/]]) assert.match(replacement({ ...lost, ...change }).no, words);
 });
@@ -47,7 +48,7 @@ test("the third time brings a weapon to pick, in the colour and strength of the 
     assert.equal(new Set(made.map(({ objType }) => objType.recolorTo.join())).size, rates.length);
     assert.ok(sum(made[0]) < sum(made[1]) && sum(made[1]) < sum(made[2]));
   }
-  assert.equal(thingFrom(IMP), null);
+  for (const [rate, { item }] of Object.entries(PETS)) assert.equal(thingFrom(item).items[rate], item);
 });
 
 test("the staff's files are whole, in reach of the hand, and painted all over", async () => {
@@ -84,63 +85,86 @@ test("each prestige has its own dot, smaller than a letter", () => {
   }
 });
 
-/** The imp in a game of our own making: logs are 1 (their note 2), coins 3 stack, a box trap is 4. */
-function helped({ mode = "none", out = true, slots = 0, bankSlots = 10 } = {}) {
-  const store = (free) => ({ held: new Map(), contains(id) { return this.held.has(id); }, getFreeSlots: () => free, add({ id, amount }) { this.held.set(id, (this.held.get(id) ?? 0) + amount); } });
-  const inventory = store(slots), bank = store(bankSlots), set = {}, on = {}, said = [], here = { isWithinDistance: () => true };
-  const player = { getInventory: () => inventory, getBank: () => bank, getAttribute: (key) => set[key], setAttribute: (key, value) => { set[key] = value; }, sendMessage: (words) => said.push(words), getPrivateArea: () => null, getArea: () => null, getLocation: () => here };
-  const items = { 1: { name: "Logs", note: 2, noteTemplate: -1, stackability: 0 }, 3: { name: "Coins", note: -1, noteTemplate: -1, stackability: 1 }, 4: { name: "Box trap", note: 5, noteTemplate: -1, stackability: 0 } };
-  const { register, CREATURE } = require("../prestige/server/Imp.Prestige.js"), imp = { getId: () => CREATURE.id, getPrivateArea: () => null, getLocation: () => here };
-  register({
-    core: { CacheDefinitions: { getItem: (id) => items[id] }, Bank: { getTabForItem: () => 0 }, ItemIdentifiers: { BOX_TRAP: 4 }, Item: class { constructor(id, amount) { Object.assign(this, { id, amount }); } } },
-    persistAttribute() {}, onCustomEvent: (name, act) => { on[name] = act; }, emitCustomEvent: (name, query) => { if (name === "ironman:mode") query.mode = mode; else if (out) query.pet = imp; },
-  });
-  const gather = (itemId, more = { skill: "Woodcutting" }) => { const request = { player, itemId, amount: 3, stored: 1, ...more }; on["storage:gather"](request); return request.stored; };
-  const room = (itemId, skill = "Woodcutting") => { const request = { player, itemId, skill, room: false }; on["storage:room"](request); return request.room; };
-  return { inventory, bank, said, gather, room, rest: () => { set["prestige2010:imp-rests"] = true; }, on, player };
+/** A pet's bag in a game of our own making: logs are 1 (their note 2), coins 3 stack, a sword with a charge is 4, and 5 can't be banked. */
+function carrying({ rate = "normal", mode = "none", bankSlots = 100 } = {}) {
+  const items = { 1: { note: 2, noteTemplate: -1, stackability: 0 }, 2: { note: 1, noteTemplate: 799, stackability: 1 }, 3: { note: -1, noteTemplate: -1, stackability: 1 }, 4: { note: -1, noteTemplate: -1, stackability: 0 }, 5: { note: -1, noteTemplate: -1, stackability: 0 } };
+  class Item { constructor(id, amount = 1, meta = null) { Object.assign(this, { id, amount, meta }); } getId() { return this.id; } getAmount() { return this.amount; } getMeta() { return this.meta; } isUnbankable() { return false; } isPresetItem() { return false; } }
+  const pack = Array(28).fill(null), bank = [], set = {}, clock = { now: 1e12 }, stacks = (id) => items[id].stackability === 1;
+  const inventory = { getItems: () => pack, getFreeSlots: () => pack.filter((item) => !item).length, contains: (id) => pack.some((item) => item?.id === id), getAmount: (id) => pack.reduce((sum, item) => sum + (item?.id === id ? item.amount : 0), 0),
+    deleteAtSlot: (slot) => { pack[slot] = null; }, add: (item) => { const pile = stacks(item.id) && pack.find((one) => one?.id === item.id); if (pile) pile.amount += item.amount; else pack[pack.indexOf(null)] = item; } };
+  const player = { getInventory: () => inventory, getBank: () => ({ getFreeSlots: () => bankSlots - bank.length, contains: (id) => bank.some((item) => item.id === id), add: (item) => bank.push(item) }), getAttribute: (key) => set[key], setAttribute: (key, value) => { set[key] = value; }, sendMessage() {} };
+  const { register, ...bag } = require("../prestige/server/Bag.Prestige.js"), pet = petFor(rate);
+  register({ core: { Item, CacheDefinitions: { getItem: (id) => items[id] }, Bank: { getTabForItem: () => 0 }, PluginManager: { emitCanBankItem: (_, { id }) => (id === 5 ? false : null) } }, persistAttribute() {}, emitCustomEvent: (_, query) => { query.mode = mode; } }, () => clock.now);
+  const fill = (id, count, amount, meta) => { for (let i = 0; i < count; i++) pack[pack.indexOf(null)] = new Item(id, amount, meta); };
+  const putAll = () => pack.map((item, i) => (item ? bag.put(player, i, pet) : null)).filter(Boolean);
+  return { ...bag, player, pet, pack, bank, clock, fill, putAll, held: () => bag.inside(player).map(({ id, amount }) => [id, amount]) };
 }
 
-test("the imp banks what no bag took, says so once, and stops when told to", () => {
-  const { bank, inventory, said, gather, room, rest } = helped();
-  assert.equal(room(1), true);
-  assert.equal(gather(1), 3);
-  assert.equal(gather(1), 3);
-  assert.equal(bank.held.get(1), 4);
-  assert.ok(!inventory.contains(1));
-  assert.deepEqual(said, ["Your imp takes the logs to your bank."]);
-  rest();
-  assert.equal(gather(1), 1);
-  assert.equal(room(1), false);
+test("each rate has a pet of its own, that carries more and rests less", async () => {
+  const { ITEMS } = await import("../prestige/items.mjs"), { CREATURES } = require("../prestige/server/Pet.Prestige.js");
+  assert.deepEqual(Object.entries(PETS).map(([rate, { name, room, rest }]) => [rate, name, room, rest]), [["easy", "Monkey", 14, 20], ["normal", "Imp", 21, 10], ["hard", "Gargoyle", 28, 2]]);
+  for (const [rate, { item, npc }] of Object.entries(PETS)) {
+    assert.equal(ITEMS.find(({ id }) => id === item).objType.name, rewardOf(0, { rate }).name);
+    assert.deepEqual(CREATURES.find(({ id }) => id === npc).fields.actions, ["Bag", "Bank", "Pick-up", "Tools", "Name"]);
+  }
+  assert.equal(petFor(undefined), PETS.normal);
 });
 
-test("the imp leaves traps and planks alone, needs to be there, and stops at a full bank", () => {
-  assert.equal(helped().gather(4), 1);
-  assert.equal(helped().gather(1, {}), 1);
-  assert.equal(helped().gather(1, { announce: true }), 3);
-  assert.equal(helped({ out: false }).gather(1), 1);
-  assert.equal(helped({ bankSlots: 0 }).gather(1), 1);
-  assert.equal(helped().room(1, null), false);
+test("a pet's bag holds what's put in it, as many as it has room for, and gives it back as it was", () => {
+  const { player, pack, fill, putAll, held, put, pet, take, inside } = carrying({ rate: "easy" });
+  fill(3, 1, 500); fill(4, 1, 1, { charges: 7 }); fill(5, 1); fill(1, 20);
+  assert.match(putAll()[0], /can't go to a bank/);
+  assert.equal(inside(player).length, 14);
+  assert.deepEqual(held().slice(0, 3), [[3, 500], [4, 1], [1, 1]]);
+  assert.equal(pack.filter(Boolean).length, 9);
+  // Full for another log, not for more of a pile.
+  assert.match(put(player, pack.findIndex((item) => item?.id === 1), pet), /holds 14/);
+  fill(3, 1, 20);
+  assert.equal(put(player, pack.findIndex((item) => item?.id === 3), pet), null);
+  assert.deepEqual(held()[0], [3, 520]);
+  assert.equal(take(player, 1), null);
+  assert.deepEqual(pack.find((item) => item?.id === 4).meta, { charges: 7 });
+  fill(1, pack.filter((item) => !item).length);
+  assert.match(take(player, 1), /no room/);
+  assert.equal(inside(player).length, 13);
 });
 
-test("harvests and stolen goods go to the bank too", () => {
-  const { on, player, bank } = helped();
-  const pick = { player, itemId: 1, amount: 2, stored: 0 }, theft = { player, itemId: 3, amount: 9, handled: false };
-  on["farming:pick"](pick);
-  on["thieving:stall-reward"](theft);
-  assert.deepEqual([pick.stored, theft.handled, bank.held.get(1), bank.held.get(3)], [2, true, 2, 9]);
+test("the bag goes to the bank when told, and the pet rests by its rate after", () => {
+  for (const { rate, minutes } of [{ rate: "easy", minutes: 20 }, { rate: "normal", minutes: 10 }, { rate: "hard", minutes: 2 }]) {
+    const { player, pet, fill, putAll, send, bank, clock, inside } = carrying({ rate });
+    assert.match(send(player, pet).no, /empty/);
+    fill(1, pet.room);
+    putAll();
+    assert.deepEqual(send(player, pet), { sent: pet.room, stayed: 0, notes: false });
+    assert.deepEqual([bank.length, inside(player).length], [pet.room, 0]);
+    fill(1, 1);
+    putAll();
+    clock.now += minutes * 60000 - 30000;
+    assert.equal(send(player, pet).no, "rests for another 30 seconds.");
+    clock.now += 30000;
+    assert.equal(send(player, pet).sent, 1);
+  }
 });
 
-test("an Ultimate Ironman's imp makes bank notes, of what has them", () => {
-  const { inventory, bank, said, gather, room } = helped({ mode: "ultimate", slots: 1 });
-  assert.equal(room(1), true);
-  assert.equal(gather(1), 3);
-  assert.equal(gather(3), 1);
-  assert.deepEqual([inventory.held.get(2), bank.held.size], [2, 0]);
-  assert.deepEqual(said, ["Your imp turns the logs into bank notes."]);
-  assert.equal(helped({ mode: "ultimate", slots: 0 }).gather(1), 1);
+test("what the bank has no room for stays in the bag, and a trip for nothing costs no rest", () => {
+  const { player, pet, fill, putAll, send, held, resting } = carrying({ bankSlots: 0 });
+  fill(1, 2);
+  putAll();
+  assert.match(send(player, pet).no, /bank is full/);
+  assert.deepEqual([held().length, resting(player, pet)], [2, 0]);
+  const some = carrying({ bankSlots: 3 });
+  some.fill(4, 5, 1, { charges: 7 });
+  some.putAll();
+  assert.deepEqual(some.send(some.player, some.pet), { sent: 3, stayed: 2, notes: false });
+  // An Ultimate Ironman gets bank notes in the pack, of what has them.
+  const none = carrying({ mode: "ultimate" });
+  none.fill(1, 4); none.fill(4, 1);
+  none.putAll();
+  assert.deepEqual(none.send(none.player, none.pet), { sent: 4, stayed: 1, notes: true });
+  assert.deepEqual([none.pack.find(Boolean).id, none.player.getInventory().getAmount(2), none.held(), none.bank.length], [2, 4, [[4, 1]], 0]);
 });
 
-test("the second time brings a ring, gloves or a gem, coloured like the weapons and worth nothing in a fight", async () => {
+test("the second time brings a ring, gloves or a gem, coloured like the weapons, stronger by the rate and worth nothing in a fight", async () => {
   const { ITEMS, TIERS, SEAL_MODELS } = await import("../prestige/items.mjs"), { WAX, SEAL: shape } = await import("../prestige/seal.mjs");
   assert.deepEqual(BOONS.map(({ id }) => id), ["ring", "gloves", "gem"]);
   for (const { id, name, items } of BOONS) {
@@ -150,16 +174,19 @@ test("the second time brings a ring, gloves or a gem, coloured like the weapons 
       assert.equal(rewardOf(1, { rate, picks: [null, id] }).item, item);
       assert.equal(made.objType.name, rewardOf(1, { rate, picks: [null, id] }).name);
       assert.ok(made.objType.name.startsWith(name) && thingFrom(item).id === id && made.itemDef.bonuses.every((bonus) => bonus === 0));
+      assert.equal(rewardOf(1, { rate, picks: [null, id] }).line, BOONS.find((boon) => boon.id === id).tiers[rate].line);
       assert.ok(made.objType.recolorTo.some((colour) => colour >> 10 === TIERS[rate].colour[0] && (colour >> 7) & 7));
     }
   }
+  const options = (rate) => ITEMS.find(({ id }) => id === BOONS[2].items[rate]).objType.inventoryActions.filter(Boolean);
+  assert.deepEqual(["easy", "normal", "hard"].map(options), [["Teleport", "Drop"], ["Teleport", "Skip task", "Drop"], ["Tasks", "Teleport", "Skip task", "Drop"]]);
   const seal = ITEMS.find(({ id }) => id === SEAL.item);
   assert.deepEqual([seal.objType.name, seal.objType.model, seal.objType.recolorFrom], ["Royal seal", +Object.keys(SEAL_MODELS)[0], WAX]);
   assert.ok(shape.length > 500 && thingFrom(SEAL.item) === null);
 });
 
 /** The ring, gloves and seal in a game of our own making. `pick` is what the player chose, `worn` what they wear. */
-function owning({ pick = "ring", worn = 51013, bankSlots = 10, mode = "none", roll = 0.5 } = {}) {
+function owning({ pick = "ring", worn = 51013, bankSlots = 10, mode = "none", roll = 0.5, rate = "hard" } = {}) {
   const on = {}, said = [], piles = [], bank = new Map(), pack = new Map(), at = { equals: (other) => other === at };
   const store = (held, free) => ({ contains: (id) => held.has(id), getFreeSlots: () => free, add: ({ id, amount }) => held.set(id, (held.get(id) ?? 0) + amount) });
   const player = { isPlayer: () => true, isRegistered: () => true, getUsername: () => "me", sendMessage: (words) => said.push(words),
@@ -169,12 +196,12 @@ function owning({ pick = "ring", worn = 51013, bankSlots = 10, mode = "none", ro
   const { register, ...rest } = require("../prestige/server/Boons.Prestige.js");
   register({
     core: { Item, World: { getItems: () => piles, getProcessCycle: () => 7 }, Bank: { getTabForItem: () => 0 }, PluginManager: { emitCustomEvent() {} },
-      CacheDefinitions: { getItem: (id) => items[id], },
+      CacheDefinitions: { getItem: (id) => items[id], getNpc: (id) => ({ name: id === 9 ? "Moon" : "Goblin" }) },
       ItemOnGroundManager: { pickupHandled: () => false, rewardItem: (_, pile) => pile.item, deregister: (pile) => piles.splice(piles.indexOf(pile), 1) } },
     onCustomEvent: (name, act) => { on[name] = act; }, emitCustomEvent: (_, query) => { query.mode = mode; },
-  }, { picked: () => pick, roll: () => roll });
+  }, { picked: () => pick, roll: () => roll, rate: () => rate, bosses: new Set(["Moon"]) });
   const drop = (id, amount, more = {}) => { const item = new Item(id, amount); piles.push({ item, getItem: () => item, loot: { cycle: 7 }, isPendingRemoval: () => false, getOwner: () => "me", getPosition: () => at, ...more }); };
-  const kill = async () => { on["npc-drops:landing"]({ player, location: at, drops: piles.map(({ item }) => ({ itemId: item.id })) }); await null; };
+  const kill = async (npcId = 8, boss = false) => { on["npc-drops:landing"]({ player, npcId, boss, location: at, drops: piles.map(({ item }) => ({ itemId: item.id })) }); await null; };
   return { on, player, said, piles, bank, pack, drop, kill, ...rest };
 }
 
@@ -190,6 +217,15 @@ test("the loot ring banks what a kill just dropped, notes as the things they're 
   await kill();
   assert.deepEqual([[...bank], piles.length], [[[1, 6], [3, 100]], 3]);
   assert.deepEqual(said, ["Your loot ring sends your drops to your bank."]);
+});
+
+test("the ring takes what stacks on Easy, all but bosses' things on Normal, and everything on Hard", async () => {
+  for (const [rate, npcId, boss, left] of [["easy", 8, false, 1], ["normal", 8, false, 0], ["normal", 8, true, 1], ["normal", 9, false, 1], ["hard", 9, true, 0]]) {
+    const { drop, kill, piles, bank } = owning({ rate });
+    drop(1, 1); drop(2, 5); drop(3, 100);
+    await kill(npcId, boss);
+    assert.deepEqual([piles.length, bank.get(3)], [left, 100], `${rate} ${npcId} ${boss}`);
+  }
 });
 
 test("loot stays where it fell without the ring, in Soul Wars and with a full bank", async () => {
@@ -208,11 +244,12 @@ test("loot stays where it fell without the ring, in Soul Wars and with a full ba
   assert.deepEqual([[...pack], bank.size], [[[2, 2], [3, 9]], 0]);
 });
 
-test("the gloves come to half again as fast, for three skills and only while worn", () => {
-  const { on, player, quicker } = owning({ pick: "gloves", worn: 51016 }), skill = (name) => ({ getName: () => name });
-  for (const ticks of [2, 3, 4, 5, 6, 8]) {
-    const times = Array.from({ length: 300 }, (_, i) => quicker(ticks, () => (i + 0.5) / 300));
-    assert.ok(times.every(Number.isInteger) && Math.abs(times.reduce((a, b) => a + b) / 300 - ticks / 1.5) < 0.01, `${ticks}`);
+test("the gloves come to 10%, 25% or 50% faster, for three skills and only while worn", () => {
+  const { on, player, quicker, FASTER } = owning({ pick: "gloves", worn: 51016 }), skill = (name) => ({ getName: () => name });
+  assert.deepEqual(FASTER, { easy: 1.1, normal: 1.25, hard: 1.5 });
+  for (const times of Object.values(FASTER)) for (const ticks of [2, 3, 4, 5, 6, 8]) {
+    const waits = Array.from({ length: 300 }, (_, i) => quicker(ticks, times, () => (i + 0.5) / 300));
+    assert.ok(waits.every(Number.isInteger) && Math.abs(waits.reduce((a, b) => a + b) / 300 - ticks / times) < 0.01, `${ticks}`);
   }
   const ticksFor = (event, request, who = on) => { const all = { player, ticks: 6, ...request }; who[event](all); return all.ticks; };
   for (const name of ["Woodcutting", "Mining", "Fishing"]) assert.equal(ticksFor("skills:action-interval", { skill: skill(name) }), 4);
@@ -261,7 +298,7 @@ test("the gem knows a place for every task, and says where it can't go", () => {
   assert.equal(hauntOf(12345), null);
 });
 
-test("the pack counts the tools an imp keeps, and what takes one takes the imp's", () => {
+test("the pack counts the tools a pet keeps, and what takes one takes the pet's", () => {
   const Tools = require("../prestige/server/Tools.Prestige.js"), AXE = 10, KNIFE = 11, FISH = 12, set = {};
   Tools.learn((name) => ({ "Rune axe": AXE, Knife: KNIFE })[name]);
   const thing = (id) => ({ id, getId: () => id, getAmount: () => 1 }), slots = [thing(AXE), thing(FISH), null];
@@ -294,7 +331,7 @@ test("the pack counts the tools an imp keeps, and what takes one takes the imp's
   assert.deepEqual([Tools.kept(player), pack.contains(KNIFE)], [[], true]);
 });
 
-test("an imp gets a short plain name", () => {
-  const { named } = require("../prestige/server/Imp.Prestige.js");
+test("a pet gets a short plain name", () => {
+  const { named } = require("../prestige/server/Pet.Prestige.js");
   assert.deepEqual([" cinder ", "Old  Tom", "", "   ", "<col=ff0000>", "a name that is too long", undefined].map(named), ["Cinder", "Old Tom", null, null, null, null, null]);
 });

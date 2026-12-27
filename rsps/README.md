@@ -162,25 +162,27 @@ unlocks. They must have taken off what they wear and sent their familiar away.
 | Prestige | What it brings | Dot | Easy | Normal | Hard |
 |---|---|---|---|---|---|
 | Start | | | 150 x | 50 x | 15 x |
-| First | Imp | Bronze | 125 x | 42 x | 10 x |
+| First | A pet: monkey, imp or gargoyle, by the rate | Bronze | 125 x | 42 x | 10 x |
 | Second | A pick of three: loot ring, quick gloves or Slayer gem | Silver | 100 x | 34 x | 5 x |
 | Third | Dominion weapon | Gold | 75 x | 25 x | 2 x |
 
-- **Imp:** a pet. Drop it and it follows, and the first time it asks for a name: everybody sees that name
-  over it, and Name on its menu changes it. While it's there, all that's gathered goes straight to the
-  bank, so a full pack stops nobody (Banking turns that off and on; an Ultimate Ironman gets bank notes).
-  It also keeps up to 30 plain tools, one of each kind: use one on it, or open Tools. Skills find them as if
-  they were in the pack. Use logs, a gem and the like on it and it lends the knife, chisel or needle for
-  them. Where pets can't go, such as the dungeons and the Gauntlet, it's no help.
-- **Ring, gloves or gem:** black with blue on Easy (T1), red on Normal (T2) and gold on Hard (T3), and the
-  same in what they do:
-  - **Loot ring:** while it's worn, what a kill drops goes straight to the bank. An Ultimate Ironman,
-    who has none, gets it in the pack, as bank notes where there are any. What doesn't fit stays on the ground.
-  - **Quick gloves:** while they're worn, chopping, mining and fishing go half again as fast (`FASTER` in
+- **Pet:** a monkey on Easy (T1), an imp on Normal (T2) or a gargoyle on Hard (T3). Drop it and it follows, and
+  the first time it asks for a name: everybody sees that name over it, and Name on its menu changes it.
+  - **Bag:** put what you like in it: 14, 21 or 28 things. Bank on its menu sends all of it to the bank, and
+    then it rests for 20, 10 or 2 minutes (`PETS` in `prestige/server/Ranks.Prestige.js`). An Ultimate Ironman gets
+    bank notes in the pack. What the bank has no room for stays in the bag.
+  - **Tools:** it also keeps up to 30 plain tools, one of each kind: use one on it, or open Tools. Skills find
+    them as if they were in the pack. Use logs, a gem and the like on it and it lends the knife, chisel or needle for them.
+  - Where pets can't go, such as the dungeons and the Gauntlet, it's no help.
+- **Ring, gloves or gem:** black with blue on Easy (T1), red on Normal (T2) and gold on Hard (T3), which do more each:
+  - **Loot ring:** while it's worn, drops go straight to the bank: on T1 those that stack, on T2 all that
+    monsters drop and what stacks from bosses, on T3 everything. An Ultimate Ironman gets it in the
+    pack, as bank notes where there are any. What doesn't fit stays on the ground.
+  - **Quick gloves:** while they're worn, chopping, mining and fishing go 10%, 25% or 50% faster (`FASTER` in
     `prestige/server/Boons.Prestige.js`).
-  - **Slayer gem:** its window lists every task. Its owner takes the one they want, with the kills and points of
-    the best Slayer master who'd give it to them, skips tasks for nothing and teleports to the monster
-    (`prestige/server/Haunts.Prestige.js`).
+  - **Slayer gem:** T1 teleports to the monster of a task. T2 also skips tasks for nothing, three until its owner
+    finishes one. T3 skips as often as they like, and its window lists every task to choose from, with the kills and
+    points of the best Slayer master who'd give it to them (`prestige/server/Haunts.Prestige.js`).
 - **Royal seal:** King Roald swaps the ring, gloves or gem for another of the three for one. One boss kill in
   1,000 brings one (`oneIn` in `SEAL`), whatever the Boss Kill Log counts as a kill, and the bosses of the dungeons.
   Its shape is our own: `prestige/seal.mjs`.
@@ -200,7 +202,7 @@ unlocks. They must have taken off what they wear and sent their familiar away.
 
 Names and rules are in `prestige/server/Ranks.Prestige.js`, the XP rates in `modes/server/Choices.Modes.js`.
 `prestige/items.mjs` makes the items, gives them their colours and sets how
-strong the weapons are; `prestige/server/Tools.Prestige.js` lists the tools an imp keeps. Still to come: perks.
+strong the weapons are; `prestige/server/Tools.Prestige.js` lists the tools a pet keeps. Still to come: perks.
 
 ## The skills
 
@@ -285,7 +287,7 @@ on its list; dungeons and the old cities have a list there too. Wilderness place
 The places are listed in `teleports/server/Places.Teleports.js`, and the monster shown for each in
 `Beasts.Teleports.js`. `Crevices.Teleports.js` opens the rooms of the Lizardman Caves.
 `dungeoneering/server/Panels.Dungeoneering.js` puts all our windows together from the pictures that
-`windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the imp's), red and gold
+`windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the pet's), red and gold
 (Dungeon Complete and what a prestige lets you pick) or white marble (Prestige): its `LOOKS`.
 
 ## Raids

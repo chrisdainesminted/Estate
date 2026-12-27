@@ -3,12 +3,12 @@
  * three times. Each time brings an item, a dot beside their name, and slower XP. He also replaces
  * an item somebody has lost, and swaps the second one for a Royal seal.
  */
-const { RANKS, IMP, SEAL, pickedOf, thingFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
+const { RANKS, PETS, SEAL, pickedOf, thingFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
 const Icons = require("./Icons.Prestige");
 const Bank = require("./Bank.Prestige");
 const Boons = require("./Boons.Prestige");
 const Gem = require("./Gem.Prestige");
-const Imp = require("./Imp.Prestige");
+const Pet = require("./Pet.Prestige");
 const { makePicker } = require("./Picker.Prestige");
 const Window = require("./Window.Prestige");
 const Islands = require("../home/Islands.Home");
@@ -49,7 +49,7 @@ function sendPictures(player) {
 /** Once the game has done its own part of the same event. */
 const after = (player, act) => queueMicrotask(() => { if (player.isRegistered()) act(player); });
 
-const hasOne = (player) => (item) => (item === IMP ? Imp.holds(player) : [player.getInventory(), player.getEquipment(), ...player.getBanks()].some((place) => place?.contains(item)));
+const hasOne = (player) => (item) => (Object.values(PETS).some((pet) => pet.item === item) ? Pet.holds(player) : [player.getInventory(), player.getEquipment(), ...player.getBanks()].some((place) => place?.contains(item)));
 /** Hands over an item, or puts it in the bank when there's no room. Says where it went. */
 function give(player, id) {
   const item = new core.Item(id, 1);
@@ -69,8 +69,9 @@ function replace(player) {
   }
 }
 
-/** Gives what they picked the colour of the rate they play, wherever they keep it. Only an easier rate can be changed to, so a gold one was never anything less. */
+/** Gives what they earned the kind and colour of the rate they play, wherever they keep it. */
 function match(player) {
+  Pet.match(player);
   for (const place of [player.getInventory(), player.getEquipment(), ...player.getBanks()]) {
     let changed = false;
     for (const item of place?.getItems() ?? []) {
@@ -132,7 +133,7 @@ function prestige(player) {
   player.performGraphic(new core.Graphic(FIREWORKS, core.GraphicHeight.HIGH));
   core.World.sendMessage(`<img=${Icons.iconOf(rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
   const { item, name } = rewardOf(rank - 1, see(player));
-  const earned = item ? `You earn an <col=a05a00>${name}</col>${give(player, item)}` : `You earn a pick of three: the ${RANKS[rank - 1].choice.map(({ id }) => id).join(", the ")}`;
+  const earned = item ? `You earn ${/^[AEIOU]/.test(name) ? "an" : "a"} <col=a05a00>${name}</col>${give(player, item)}` : `You earn a pick of three: the ${RANKS[rank - 1].choice.map(({ id }) => id).join(", the ")}`;
   player.sendMessage(`${earned}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
   api.emitCustomEvent("prestige2010:done", { player, rank });
   if (toPick(player)) open(player);
@@ -169,13 +170,14 @@ module.exports = {
     core = api.core;
     window = Window.make({ see, go, replace });
     window.panel.register(api);
-    Imp.register(api);
-    Imp.appear();
-    Boons.register(api, { picked: (player) => boonOf(player)?.id });
+    const rateOf = (player) => player.getAttribute(RATE);
+    Pet.register(api, { rateOf });
+    Pet.appear();
+    Boons.register(api, { picked: (player) => boonOf(player)?.id, rate: rateOf });
     Gem.register(api);
     Seal.register(api);
     require("../dungeoneering/Common.Dungeoneering").everyTick(Seal.look);
-    const rateOf = (player) => player.getAttribute(RATE), picker = (rank, more) => makePicker({ ...more, things: RANKS[rank].choice, rateOf, pick: (player, thing) => pick(player, rank, thing) });
+    const picker = (rank, more) => makePicker({ ...more, things: RANKS[rank].choice, rateOf, pick: (player, thing) => pick(player, rank, thing) });
     pickers = {
       [BOON]: picker(BOON, { group: 30122, title: "Choose your reward", note: (player) => (toPick(player) === BOON ? `You can pick one. Only a ${SEAL.name} swaps it for another.` : `You have the ${boonOf(player)?.id}. Pick what to swap it for.`) }),
       [WEAPON]: picker(WEAPON, { group: 30119, title: "Choose your weapon", note: () => "You can pick one. Its colour and strength go with your XP rate." }),
