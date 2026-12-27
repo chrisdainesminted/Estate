@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { EFFECT_EDITS, SHOP_EDITS, SKY_EDITS, install, LOOK_EDITS, TITLE_EDITS } from "../install.mjs";
 import { addItems } from "../prestige/items.mjs";
+import { UPGRADE_EDITS } from "../upgrade/edits.mjs";
 import { RAID_EDITS } from "../raids/edits.mjs";
 import { addShots } from "../prestige/shots.mjs";
 import look from "../look/look.js";
@@ -45,7 +46,7 @@ const CODE = {
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
   "client/config/clientEnv.ts": `        name: read(process.env.REACT_APP_DEFAULT_SERVER_NAME) ?? "Local Development",\n`,
   "client/game/login/renderer/constants.ts": `export const FALLBACK_SERVERS: ServerListEntry[] = [\n    {\n        name: "Local Development",\n    },\n];\n`,
-  ...Object.fromEntries([...LOOK_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SHOP_EDITS, ...TITLE_EDITS, ...RAID_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
+  ...Object.fromEntries([...LOOK_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SHOP_EDITS, ...TITLE_EDITS, ...RAID_EDITS, ...UPGRADE_EDITS].map(([file, edits]) => [file, edits.map(([from]) => from).join("\n") + "\n"])),
 };
 const NAME = JSON.parse(readFileSync(new URL("../world/world.local.json", import.meta.url), "utf8")).name;
 
@@ -71,8 +72,8 @@ test("puts the settings and look in place, and running it twice changes nothing"
   const first = files.map((file) => read(dir, file));
   assert.equal(first[0].split("look.js").length, 2);
   assert.equal(JSON.parse(first[2]).plugins.TutorialIsland, false);
-  assert.match(first[4], /^import \{ Home2010Plugin \}.*\nimport \{ Skills2010Plugin \}.*\nimport \{ Frame2010Plugin \}/);
-  assert.match(first[4], /= \[\n    Home2010Plugin,\n    Skills2010Plugin,\n    Frame2010Plugin,\n    ConfigPlugin,\n\];/);
+  assert.match(first[4], /^import \{ Upgrade2010Plugin \}.*\nimport \{ Home2010Plugin \}.*\nimport \{ Skills2010Plugin \}.*\nimport \{ Frame2010Plugin \}/);
+  assert.match(first[4], /= \[\n    Upgrade2010Plugin,\n    Home2010Plugin,\n    Skills2010Plugin,\n    Frame2010Plugin,\n    ConfigPlugin,\n\];/);
   assert.match(read(dir, "client/game/plugins/frame2010/Frame2010Plugin.ts"), /class Frame2010Plugin/);
   assert.match(read(dir, "server/plugins/imported/Frame2010.plugin.js"), /name: "Frame2010"/);
   assert.match(first[3], /^HOST=127\.0\.0\.1$/m);
@@ -97,7 +98,7 @@ test("keeps other settings already made on the computer", (t) => {
 test("the login and loading screens carry the world's name, in one place to change it", (t) => {
   const dir = fakeTsps(t);
   install(dir);
-  for (const file of ["login.jpg", "loading.jpg", "logo.png", "text.woff2"]) assert.ok(readFileSync(join(dir, "client/public/title", file)).length > 1000, file);
+  for (const file of ["login.jpg", ...loading.SCENES.map(([name]) => `${name}.jpg`), "logo.png", "text.woff2"]) assert.ok(readFileSync(join(dir, "client/public/title", file)).length > 1000, file);
   assert.match(read(dir, "client/public/index.html"), new RegExp(`<title>${NAME}</title>[^]*/loading\\.js"`));
   assert.ok(read(dir, "client/public/loading.js").includes(`const NAME = ${JSON.stringify(NAME)};`));
   assert.deepEqual(JSON.parse(read(dir, "client/public/servers.json")).map(({ name }) => name), [NAME, "Far"]);
@@ -124,12 +125,12 @@ test("the prestige items join the game's extra items, once however often it runs
   const first = read(dir, file);
   install(dir);
   assert.equal(read(dir, file), first);
-  assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, 51022, 51001, 51023, 51021, ...Array.from({ length: 9 }, (_, i) => 51012 + i), ...Array.from({ length: 9 }, (_, i) => 51003 + i)]);
+  assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, 51022, 51001, 51023, 51021, 51024, 51025, ...Array.from({ length: 9 }, (_, i) => 51012 + i), ...Array.from({ length: 9 }, (_, i) => 51003 + i)]);
   const { PETS, BOONS, SEAL, WEAPONS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Ranks.Prestige.js"));
   const named = new Map(JSON.parse(first).map(({ id, objType }) => [id, objType?.name]));
   assert.deepEqual([...Object.values(PETS), SEAL].map(({ item }) => named.get(item)), ["Monkey (T1)", "Imp (T2)", "Gargoyle (T3)", "Royal seal"]);
   for (const { items, name } of [...BOONS, ...WEAPONS]) assert.deepEqual(Object.values(items).map((item) => named.get(item)), ["T1", "T2", "T3"].map((tier) => `${name} (${tier})`));
-  for (const [file, edits] of [...LOOK_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SHOP_EDITS, ...RAID_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
+  for (const [file, edits] of [...LOOK_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SHOP_EDITS, ...RAID_EDITS, ...UPGRADE_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
   const { BOLTS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Weapons.Prestige.js"));
   const { assets } = JSON.parse(read(dir, "server/data/definitions/custom-definitions.json"));
   assert.deepEqual(assets.map(({ id }) => id), [50000, ...Object.values(BOLTS).flat()]);
@@ -139,9 +140,9 @@ test("the prestige items join the game's extra items, once however often it runs
 });
 
 test("the loading bar follows what the game says it is doing", () => {
-  const { progress, TIPS } = loading;
+  const { progress, lights, TIPS } = loading;
   assert.equal(progress(undefined, {}).part, null);
-  assert.deepEqual(progress(-1, { downloadCurrent: 50, downloadTotal: 100, downloadLabel: "Maps" }), { part: 0.35, words: "Maps – 50%" });
+  assert.deepEqual(progress(-1, { downloadCurrent: 50, downloadTotal: 100, downloadLabel: "Maps" }), { part: 0.35, words: "Maps" });
   assert.equal(progress(0, { loadingPercent: 50 }, false).part, 0.5);
   assert.equal(progress(0, { loadingPercent: 0 }, true).part, 0.7);
   assert.equal(progress(10, {}), null);
@@ -149,6 +150,9 @@ test("the loading bar follows what the game says it is doing", () => {
   assert.equal(progress(25, {}).part, null);
   assert.equal(progress(30, {}), null);
   assert.ok(TIPS.length > 4);
+  // The stones light up one after the other.
+  assert.deepEqual([lights(0), lights(0.5), lights(1)].map((stones) => stones.reduce((sum, light) => sum + light)), [0, 6, 12]);
+  assert.equal(lights(0.375)[4], 0.5);
 });
 
 test("takes back the 317 frame an earlier version of this forced on", (t) => {

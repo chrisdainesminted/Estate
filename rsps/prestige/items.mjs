@@ -1,8 +1,9 @@
-/** The things a prestige brings: the shape of something the game has, in our own colours. Their names are in `server/Ranks.Prestige.js`. */
+/** The things a prestige brings, and what an upgrade takes: the shape of something the game has, or our own, in our own colours. Their names are in `server/Ranks.Prestige.js` and `../upgrade/server/Rules.Upgrade.js`. */
 import { createRequire } from "node:module";
 import { BARK, BLADE } from "./staff.mjs";
 import { WAX } from "./seal.mjs";
 const { PETS, BOONS, SEAL, WEAPONS, tierName } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
+const { TOKEN, SHARD } = createRequire(import.meta.url)("../upgrade/server/Rules.Upgrade.js");
 
 const SKILLS = 25;
 /** The game writes a colour as one number: hue (0-63), how strong (0-7), how light (0-127). */
@@ -26,6 +27,8 @@ export const TIERS = {
 export const STAFF_MODELS = { 1510001: "dominion-staff/drop.dat", 1510002: "dominion-staff/equip.dat", 1510003: "dominion-staff/equip-female.dat" };
 /** The same for the Royal seal's one. */
 export const SEAL_MODELS = { 1510004: "dominion-seal/drop.dat" };
+/** And for the upgrade token and the rune shard. */
+export const UPGRADE_MODELS = { 1510005: "dominion-upgrade/token.dat", 1510006: "dominion-upgrade/shard.dat" };
 const [DROP, EQUIP, EQUIP_FEMALE] = Object.keys(STAFF_MODELS).map(Number);
 const black = (light) => [0, 0, light];
 /** Shades of any colour, as the nearest to black that still tells them apart. */
@@ -68,9 +71,13 @@ const make = (id, name, examine, baseItemId, objType, itemDef) => ({
   // No levels to use them, as somebody who has just prestiged has none. Worth nothing, as King Roald replaces them for nothing.
   itemDef: { tradeable: false, requirements: Array(SKILLS).fill(0), value: 0, highAlch: 0, lowAlch: 0, ...itemDef },
 });
+const DROP_ONLY = [null, null, null, null, "Drop"];
+/** Something of our own shape that lies on its back, seen a little from the front. */
+const lying = ({ item, name, examine }, model, models, more) => ({ ...make(item, name, examine, 4155, { model: +model, zoom2d: 1830, xan2d: 440, yan2d: 0, zan2d: 0, offsetX2d: 0, offsetY2d: 0, inventoryActions: DROP_ONLY, ...more }), models });
 export const ITEMS = [
   ...Object.entries(PETS).map(([rate, { item, name, examine }]) => make(item, tierName(name, rate), examine, PET_ITEM, { ...PET_LOOKS[rate], offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"] })),
-  { ...make(SEAL.item, SEAL.name, SEAL.examine, 4155, { model: +Object.keys(SEAL_MODELS)[0], zoom2d: 1830, xan2d: 440, yan2d: 0, zan2d: 0, offsetX2d: 0, offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"], ...recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [7, 6, 68]]]) }), models: SEAL_MODELS },
+  lying(SEAL, Object.keys(SEAL_MODELS)[0], SEAL_MODELS, recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [7, 6, 68]]])),
+  ...[TOKEN, SHARD].map((thing, i) => { const [model, file] = Object.entries(UPGRADE_MODELS)[i]; return lying(thing, model, { [model]: file }, { stackability: 1 }); }),
   ...BOONS.flatMap(({ id, name, tiers, items }) => Object.entries(items).map(([rate, item]) => {
     const { baseItemId, objType, paint } = BOON_SHAPES[id];
     return make(item, tierName(name, rate), `${tiers[rate].about.replaceAll("<br>", " ")} ${TIERS[rate].says}`, baseItemId, { ...objType, ...(id === "gem" && { inventoryActions: GEM_OPTIONS[rate] }), ...recolour(paint(TIERS[rate].colour)) }, { bonuses: Array(14).fill(0) });
@@ -88,7 +95,7 @@ export function addItems(text) {
   // Ours once had other names: all began with Dominion but the imp's.
   const ours = new Set(ITEMS.map(({ id }) => id)), names = new Set(ITEMS.map(({ objType }) => objType.name)), known = (name) => names.has(name) || name === "Imp" || name?.startsWith("Dominion ");
   if (JSON.parse(text).some(({ id, objType }) => ours.has(id) && !known(objType?.name))) throw new Error("The game has items of its own with the prestige items' numbers.");
-  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1\d|2[0-3]),/.test(line)).join("\n").replace(/,$/, "");
+  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1\d|2[0-5]),/.test(line)).join("\n").replace(/,$/, "");
   const out = `${rest},\n${ITEMS.map((item) => `  ${JSON.stringify(item)}`).join(",\n")}\n]\n`;
   JSON.parse(out);
   return out;

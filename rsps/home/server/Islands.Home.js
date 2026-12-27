@@ -77,6 +77,8 @@ const usable = (piece, down, at, size, facing, name, ...options) => ({ piece, id
 /** On the square, to the left of where players arrive, so that the way to the fountain stays open. */
 const GATE = usable("portal", 0, on(MAIN, -5, -10), 3, "S", "Portal", "Teleport");
 const STATION = usable("upgrading", 1, on(WEST, 0, 0), 5, "E", "Upgrading station", "Upgrade");
+/** Who takes things for upgrade tokens floats beside it. */
+const MAGE = on(WEST, 2, 5);
 /** What trains a skill for as long as a player stays, around the pool. */
 const ETERNAL = [
   usable("eternalPond", 2, on(EAST, -12, 8), 3, "S", "Eternal pond", "Fish"),
@@ -94,5 +96,5 @@ const ZONE = { minX: ORIGIN[0], maxX: ORIGIN[0] + TILES - 1, minY: ORIGIN[1], ma
 
 module.exports = {
   SQUARES, TILES, SKY, PORTAL, MAIN, TEMPLE, WEST, EAST, SOUTH, ISLANDS, FACING, turned, STANDS, CLERK, BANKER, COUNTER, BOOTHS, SHOPS, STALLS,
-  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, KING, ZONE, world, ETERNAL, STATION, USABLE,
+  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, KING, ZONE, world, ETERNAL, STATION, MAGE, USABLE,
 };

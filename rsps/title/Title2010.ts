@@ -7,11 +7,14 @@ export const LOGO_FILE = `${FOLDER}/logo.png`;
 /** How wide the logo is drawn, in pixels of the classic 765-wide screen. */
 const LOGO_WIDTH = 452;
 
-/** Black, then up through deep blue and teal to white. The two after it are what they flash to. */
+/**
+ * From blue up through teal to white. The game thins a flame out where it is weak, so on our bright sky even that
+ * has to be a light colour: a dark one looks like smoke. The two after it are what they flash to.
+ */
 export const FLAMES: number[][] = [
-    [0x000000, 0x06406e, 0x1fb6cc, 0xd8ffff, 0xffffff],
-    [0x000000, 0x4a1a7a, 0xb45cff, 0xf2dcff, 0xffffff],
-    [0x000000, 0x0a5a50, 0x3fe0a8, 0xe0fff0, 0xffffff],
+    [0x2f9fd8, 0x3dbbe6, 0x86e0f2, 0xe4ffff, 0xffffff],
+    [0x9a5cf0, 0xb277ff, 0xcf9cff, 0xf4e4ff, 0xffffff],
+    [0x2fc79a, 0x46e0ac, 0x8cf2cc, 0xe6fff4, 0xffffff],
 ];
 
 export async function loadPicture(host: LoginRendererHost): Promise<boolean> {

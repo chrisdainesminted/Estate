@@ -1,31 +1,48 @@
-"""Draws the pictures behind the login and loading screens: a castle over a moor at dusk.
+"""Takes the pictures behind the login and loading screens: our own home, in better light than the game has.
 
-    pip install bpy && python rsps/title/scene.py login|loading <out.png> [width] [samples]
+    pip install bpy pillow
+    python rsps/title/scene.py login|islands|ring|square <out.jpg> [width] [samples]
 
-Everything here is modelled by this script; no picture or model comes from anywhere else.
-The login picture has its two fire bowls where the game draws its moving flames.
+The islands, bridges, halls, rune ring and portal are the very shapes that rsps/home/ puts in the game (home.mjs writes them
+down). What the game brings itself (trees, flowers, the fountain) is modelled here anew, and so is the hooded mage.
+No picture or model comes from anywhere else. The login picture has two fire bowls where the game draws its moving flames.
 """
+import colorsys
+import json
 import math
 import random
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import bpy
+import numpy
 from mathutils import Vector, noise
+from PIL import Image, ImageFilter
 
 SHOT, OUT = sys.argv[1], sys.argv[2]
 WIDTH = int(sys.argv[3]) if len(sys.argv) > 3 else 2178
-SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 96
+SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 64
 HEIGHT = round(WIDTH * 503 / 1089)
+#: For each picture: the haze, the light where the clouds end, how bright it is, and then saturation, contrast and glow.
+FOG, FAR, EXPOSURE, GRADE = {
+    "islands": ((0.85, 0.46, 0.42), (1.0, 0.52, 0.32), -0.12, (1.35, 0.55, 0.35)),
+    "ring": ((0.16, 0.075, 0.33), (0.26, 0.10, 0.42), 0.7, (1.3, 0.4, 0.75)),
+    "square": ((0.50, 0.30, 0.38), (0.95, 0.52, 0.38), 0.55, (1.3, 0.45, 0.6)),
+}["islands" if SHOT == "login" else SHOT]
+VIOLET, GOLD, TEAL = (0.42, 0.06, 1.0), (1.0, 0.55, 0.14), (0.10, 0.75, 0.85)
 random.seed(7)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-FOG = (0.30, 0.17, 0.30)
-TEAL = (0.10, 0.75, 0.85)
+with tempfile.TemporaryDirectory() as folder:
+    subprocess.run(["node", Path(__file__).with_name("home.mjs"), f"{folder}/home.json"], check=True)
+    HOME = json.loads(Path(folder, "home.json").read_text())
 
 
 # --- materials -------------------------------------------------------------------------------
-def material(name, dark, light, scale=3.0, rough=0.9, bricks=None, glow=None, fog=1.0, bump=0.35, worn=None):
+def material(name, dark, light, scale=3.0, rough=0.9, bricks=None, glow=None, fog=1.0, bump=0.35):
     """A colour that wanders between two, fading into the evening haze with distance."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -59,15 +76,6 @@ def material(name, dark, light, scale=3.0, rough=0.9, bricks=None, glow=None, fo
         links.new(colour, mix.inputs[6]); links.new(wall.outputs["Color"], mix.inputs[7])
         colour = mix.outputs[2]
         height = wall.outputs["Color"]
-    if worn:
-        # Where the ground is marked as walked on, it wears down to another pair of colours.
-        walked, tread, mix = nodes.new("ShaderNodeVertexColor"), nodes.new("ShaderNodeValToRGB"), nodes.new("ShaderNodeMix")
-        walked.layer_name, mix.data_type = "path", "RGBA"
-        tread.color_ramp.elements[0].position, tread.color_ramp.elements[1].position = 0.35, 0.65
-        tread.color_ramp.elements[0].color, tread.color_ramp.elements[1].color = (*worn[0], 1), (*worn[1], 1)
-        links.new(cloud.outputs["Fac"], tread.inputs["Fac"])
-        links.new(walked.outputs["Color"], mix.inputs[0]); links.new(colour, mix.inputs[6]); links.new(tread.outputs["Color"], mix.inputs[7])
-        colour = mix.outputs[2]
     links.new(colour, shader.inputs["Base Color"])
     knock = nodes.new("ShaderNodeBump"); knock.inputs["Strength"].default_value = bump
     knock.inputs["Distance"].default_value = 0.08
@@ -87,18 +95,37 @@ def material(name, dark, light, scale=3.0, rough=0.9, bricks=None, glow=None, fo
     return mat
 
 
-STONE = material("stone", (0.10, 0.095, 0.12), (0.27, 0.25, 0.28), 2.2, bricks=1.1)
-CASTLE = material("castle", (0.055, 0.05, 0.085), (0.19, 0.17, 0.23), 0.5, bricks=0.55)
+def glow(name, colour, power, see=1.0):
+    """Light without shade; `see` is how much of it covers what is behind."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear()
+    o, e = n.new("ShaderNodeOutputMaterial"), n.new("ShaderNodeEmission"); e.inputs[0].default_value, e.inputs[1].default_value = (*colour, 1), power
+    if see >= 1: l.new(e.outputs[0], o.inputs[0]); return m
+    t, x = n.new("ShaderNodeBsdfTransparent"), n.new("ShaderNodeMixShader"); x.inputs[0].default_value = see
+    l.new(t.outputs[0], x.inputs[1]); l.new(e.outputs[0], x.inputs[2]); l.new(x.outputs[0], o.inputs[0]); return m
+
+
+def painted(name, fog=1.0, rough=.85, grain=.35, bump=.5):
+    """Our own faces in their own colours, with grain, wear and haze added."""
+    m = material(name, (.5, .5, .5), (1, 1, 1), 1.4, rough=rough, bump=bump, fog=fog)
+    n, l = m.node_tree.nodes, m.node_tree.links
+    sh = next(x for x in n if x.type == "BSDF_PRINCIPLED"); ramp = next(x for x in n if x.type == "VALTORGB")
+    lo = 1 - grain; ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (lo, lo, lo, 1), (1, 1, 1, 1)
+    ac = n.new("ShaderNodeVertexColor"); ac.layer_name = "paint"
+    mx = n.new("ShaderNodeMix"); mx.data_type, mx.blend_type = "RGBA", "MULTIPLY"; mx.inputs[0].default_value = 1
+    l.new(ac.outputs[0], mx.inputs[6]); l.new(ramp.outputs[0], mx.inputs[7]); l.new(mx.outputs[2], sh.inputs["Base Color"])
+    return m
+
+
+def colour_of(c):
+    """One of the game's colours as light."""
+    h, s, v = ((c >> 10) & 63) / 64 + .0078, ((c >> 7) & 7) / 8 + .0625, (c & 127) / 128
+    return tuple(q ** 2.0 for q in colorsys.hls_to_rgb(h % 1, v, s))
+
+
+STONE = material("stone", (0.30, 0.27, 0.22), (0.62, 0.57, 0.48), 2.2)
 ROCK = material("rock", (0.075, 0.075, 0.09), (0.24, 0.23, 0.26), 1.6, bump=0.8)
-SLATE = material("slate", (0.035, 0.035, 0.07), (0.09, 0.08, 0.15), 1.5, bricks=1.6)
 IRON = material("iron", (0.03, 0.03, 0.035), (0.10, 0.09, 0.09), 6, rough=0.45)
-WOOD = material("wood", (0.03, 0.02, 0.018), (0.09, 0.06, 0.05), 5)
-EARTH = material("earth", (0.045, 0.055, 0.03), (0.13, 0.115, 0.06), 0.9, bump=0.6, worn=((0.12, 0.09, 0.075), (0.30, 0.235, 0.19)))
-HEATHER = material("heather", (0.20, 0.05, 0.20), (0.42, 0.14, 0.40), 0.35)
-GRASS = material("grass", (0.05, 0.07, 0.03), (0.17, 0.17, 0.06), 0.4)
-HILL = material("hill", (0.035, 0.03, 0.06), (0.075, 0.06, 0.10), 0.08, fog=1.15)
-LAMP = material("lamp", (1, 0.6, 0.2), (1, 0.6, 0.2), glow=((1, 0.36, 0.06), 3.2), fog=0.2)
-RUNE = material("rune", TEAL, TEAL, glow=(TEAL, 9), fog=0.2)
+RUNE = material("rune", TEAL, TEAL, glow=(TEAL, 4), fog=0)
 COAL = material("coal", TEAL, TEAL, glow=(TEAL, 5), fog=0)
 
 
@@ -151,70 +178,6 @@ def lamp_light(at, colour, power, size=0.4):
     scene.collection.objects.link(thing)
 
 
-# --- the ground ------------------------------------------------------------------------------
-RISE, GATE = 7.5, 92
-
-
-def bump(x, y):
-    return noise.noise(Vector((x * 0.05, y * 0.05, 3))) * 2.2 + noise.noise(Vector((x * 0.2, y * 0.2, 9))) * 0.35
-
-
-def path_at(y):
-    """Where the path runs: straight from the terrace, then a bend, then up to the gate."""
-    t = max(0.0, min(1.0, (y + 6) / 96))
-    return math.sin(t * math.pi * 2) * 5 * t
-
-
-def ground(x, y):
-    rise = max(0.0, min(1.0, (y - 6) / 78))
-    height = bump(x, y) * min(1, max(0, (y + 13) / 12)) + (rise * rise * (3 - 2 * rise)) * RISE * math.exp(-(x / 75) ** 2)
-    off = abs(x - path_at(y))
-    if y < GATE - 4 and off < 5: height = height + (ground_mid(y) - height) * (1 - off / 5) ** 0.6
-    return height
-
-
-def ground_mid(y):
-    rise = max(0.0, min(1.0, (y - 6) / 78))
-    return bump(0, y) * 0.35 * min(1, max(0, (y + 13) / 12)) + (rise * rise * (3 - 2 * rise)) * RISE
-
-
-def land():
-    xs = [x * 0.9 - 85 for x in range(190)]
-    ys = [-14 + 1.2 * i ** 1.13 for i in range(92)]
-    points = [(x + random.uniform(-.2, .2), y + random.uniform(-.2, .2), ground(x, y)) for y in ys for x in xs]
-    wide = len(xs)
-    faces = [(j * wide + i, j * wide + i + 1, (j + 1) * wide + i + 1, (j + 1) * wide + i) for j in range(len(ys) - 1) for i in range(wide - 1)]
-    thing = mesh("land", points, faces, EARTH)
-    walked = thing.data.color_attributes.new("path", "FLOAT_COLOR", "POINT")
-    for i, (x, y, _) in enumerate(points):
-        width = 2.1 - 0.5 * min(1, max(0, y / 50)) + 0.5 * noise.noise(Vector((x * 0.4, y * 0.4, 1)))
-        on = max(0, min(1, (width - abs(x - path_at(y))) / 0.8 + 0.5)) if y < GATE - 2 else 0
-        walked.data[i].color = (on, on, on, 1)
-
-
-def tufts():
-    """Heather and grass: thousands of little cones, few of them near the path."""
-    for mat, count, tall, fat in ((GRASS, 11000, 0.7, 0.14), (HEATHER, 8000, 0.5, 0.24)):
-        points, faces = [], []
-        placed = 0
-        while placed < count:
-            y = -12 + 100 * random.random() ** 2.1
-            x = random.uniform(-1, 1) * (12 + (y + 14) * 1.05)
-            if abs(x - path_at(y)) < 2.2 or (abs(x) < 8.6 and y < -6.5): continue
-            # They grow in patches.
-            if noise.noise(Vector((x * 0.17, y * 0.17, 5 if mat is GRASS else 40))) < random.uniform(-0.25, 0.45): continue
-            placed += 1
-            z = ground(x, y) - 0.05
-            for _ in range(3):
-                high, wide, lean = tall * random.uniform(0.5, 1.3), fat * random.uniform(0.6, 1.3), random.uniform(-.25, .25)
-                turn, base = random.random() * 6.28, len(points)
-                dx, dy = random.uniform(-.22, .22), random.uniform(-.22, .22)
-                points += [(x + dx + wide * math.cos(turn + k * 2.094), y + dy + wide * math.sin(turn + k * 2.094), z) for k in range(3)]
-                points.append((x + dx + lean, y + dy + lean * .5, z + high))
-                faces += [(base, base + 1, base + 3), (base + 1, base + 2, base + 3), (base + 2, base, base + 3)]
-        mesh("tufts", points, faces, mat)
-
-
 def boulder(at, size, mat=ROCK, stretch=(1, 1, 1), jag=0.3, seed=0):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
     thing = bpy.context.object
@@ -226,75 +189,6 @@ def boulder(at, size, mat=ROCK, stretch=(1, 1, 1), jag=0.3, seed=0):
     return thing
 
 
-# --- the castle ------------------------------------------------------------------------------
-def crown(x, y, z, radius, sides, step=2):
-    for i in range(0, sides, step):
-        a = math.tau * (i + 0.5) / sides
-        box((x + radius * math.cos(a), y + radius * math.sin(a), z), (0.55, 0.55, 0.9), CASTLE, a)
-
-
-def tower(x, y, radius, height, roof=None, lights=()):
-    z = ground(x, y) - 2.5
-    lathe((x, y, z), [(radius * 1.18, 0), (radius * 1.1, 3.4), (radius, 4), (radius, height), (radius * 1.22, height + 0.9), (radius * 1.22, height + 1.7)], CASTLE, 14)
-    top = z + height + 1.7
-    if roof:
-        lathe((x, y, top), [(radius * 1.42, -0.1), (radius * 0.72, roof * 0.42), (0.04, roof)], SLATE, 14)
-        lathe((x, y, top + roof - 0.3), [(0.05, 0), (0.05, 1.8)], IRON, 5)
-        mesh("flag", [(0, 0, 0), (1.9, 0.2, -0.35), (0, 0, -0.95)], [(0, 1, 2)], HEATHER, (x, y, top + roof + 1.4))
-    else: crown(x, y, top + 0.35, radius * 1.1, 14)
-    for angle, up in lights:
-        a = -math.pi / 2 + angle
-        box((x + radius * 1.0 * math.cos(a), y + radius * 1.0 * math.sin(a), z + up), (0.18, 0.62, 1.25), LAMP, a)
-
-
-def wall(x1, y1, x2, y2, height):
-    length, turn = math.hypot(x2 - x1, y2 - y1), math.atan2(y2 - y1, x2 - x1)
-    x, y = (x1 + x2) / 2, (y1 + y2) / 2
-    z = min(ground(x1, y1), ground(x2, y2)) - 2
-    box((x, y, z + height / 2), (length, 1.6, height), CASTLE, turn)
-    for i in range(int(length / 1.5)):
-        t = (i + 0.5) / int(length / 1.5) - 0.5
-        box((x + t * length * math.cos(turn), y + t * length * math.sin(turn), z + height + 0.4), (0.8, 1.7, 0.9), CASTLE, turn)
-
-
-def castle():
-    y = GATE
-    tower(-6.2, y, 3.0, 15, None, [(0.2, 9), (-0.35, 11.5)])
-    tower(6.2, y, 3.0, 15, None, [(-0.2, 9), (0.35, 11.5)])
-    z = ground(0, y) - 1
-    box((0, y + 0.6, z + 6.5), (9, 3, 13), CASTLE)
-    for i in range(6): box((-3.75 + i * 1.5, y - 0.8, z + 13.4), (0.8, 0.8, 0.9), CASTLE)
-    # The gate, open, with light behind it.
-    arch = [(-2.1, 0, 0)] + [(-2.1 * math.cos(math.pi * i / 10), 0, 4.2 + 2.1 * math.sin(math.pi * i / 10)) for i in range(11)] + [(2.1, 0, 0)]
-    mesh("gate", arch, [tuple(range(len(arch)))], LAMP, (0, y - 0.95, z + 0.6))
-    for i in range(-2, 3): box((i * 0.75, y - 1.05, z + 4.4), (0.1, 0.1, 4.6), IRON)
-    for h in (3.2, 4.4, 5.6): box((0, y - 1.05, z + h), (4, 0.1, 0.1), IRON)
-    lamp_light((0, y - 4, z + 4), (1, 0.5, 0.18), 1800, 1.5)
-    # Curtain walls, corner towers and the keep behind.
-    for side in (-1, 1):
-        wall(side * 8.5, y + 0.5, side * 23, y + 5, 11)
-        wall(side * 25, y + 5, side * 40, y + 14, 10)
-        tower(side * 24, y + 5, 3.4, 19 + side, 10, [(-side * 0.35, 9), (-side * 0.1, 14), (side * 0.5, 12)])
-        tower(side * 40, y + 14, 3.2, 13 - side, 8, [(-side * 0.6, 8)])
-        tower(side * 15, y + 16, 3.0, 25 + side * 2, 12, [(-side * 0.3, 17), (-side * 0.2, 22)])
-    tower(-3.5, y + 24, 5.2, 34, 15, [(0.3, 24), (-0.3, 28), (0.1, 30)])
-    tower(5.5, y + 20, 3.0, 30, 11, [(-0.3, 24)])
-    box((0, y + 20, ground(0, y) + 10), (26, 9, 24), CASTLE)
-
-
-# --- the near things -------------------------------------------------------------------------
-def standing_stone(x, y, height, seed, lean=0.0):
-    z = ground(x, y)
-    thing = boulder((x, y, z + height * 0.42), 1, STONE_PLAIN, (0.62, 0.42, height * 0.56), 0.22, seed)
-    thing.rotation_euler = (0.02, lean, random.uniform(-0.3, 0.3))
-    # A rune: a ring with a mark through it, just proud of the face that looks at us.
-    front = y - 0.62
-    for k in range(3):
-        up = z + height * (0.42 + 0.18 * k)
-        mark(x + lean * height * 0.2, front, up, k + seed)
-    lamp_light((x, y - 1.6, z + height * 0.45), TEAL, 30, 0.5)
-
-
 def mark(x, y, z, kind):
     s = 0.13
     lines = [[(0, -s * 1.5), (0, s * 1.5), (s * 1.2, s * .5), (0, -s * .3)], [(-s, -s), (s, s), (0, s * 1.6), (-s, s), (s, -s)], [(-s, s * 1.4), (0, 0), (s, s * 1.4), (0, 0), (0, -s * 1.4)], [(-s, -s), (0, s * 1.5), (s, -s), (-s, -s)]][kind % 4]
@@ -304,45 +198,16 @@ def mark(x, y, z, kind):
         bar.rotation_euler.y = -turn
 
 
-STONE_PLAIN = material("menhir", (0.08, 0.08, 0.10), (0.25, 0.24, 0.27), 2.4, bump=1.0)
-
-
-def tree(x, y, size, seed):
-    rnd = random.Random(seed)
-
-    def limb(at, way, length, thick, depth):
-        points, here, way = [at], at, way.copy()
-        for _ in range(4):
-            way = (way + Vector((rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), rnd.uniform(-.1, .22)))).normalized()
-            here = here + way * length / 4
-            points.append(here)
-        curve = bpy.data.curves.new("limb", "CURVE")
-        curve.dimensions, curve.bevel_depth, curve.bevel_resolution = "3D", thick, 1
-        line = curve.splines.new("POLY")
-        line.points.add(len(points) - 1)
-        for i, p in enumerate(points):
-            line.points[i].co = (*p, 1)
-            line.points[i].radius = 1 - 0.55 * i / (len(points) - 1)
-        curve.materials.append(WOOD)
-        scene.collection.objects.link(bpy.data.objects.new("limb", curve))
-        if depth:
-            for i in range(2, 5):
-                for _ in range(2 if i == 4 else 1):
-                    limb(points[i], (way + Vector((rnd.uniform(-1.1, 1.1), rnd.uniform(-.7, .7), rnd.uniform(-.1, .7)))).normalized(), length * rnd.uniform(.5, .72), thick * (1 - 0.13 * i) * 0.62, depth - 1)
-    limb(Vector((x, y, ground(x, y) - 0.3)), Vector((rnd.uniform(-.15, .15), 0, 1)), size, size * 0.055, 4)
-
-
 def fire_bowl(x, y, top):
-    """A pillar whose bowl stands `top` high, with a cold blue fire in it."""
-    base = -0.35
+    """A pillar whose bowl stands `top` high, with a cold blue fire in it. Its foot is far below."""
+    base = top - 9
     box((x, y, base + 0.25), (1.75, 1.75, 0.5), STONE, 0, 0.06)
     box((x, y, base + 0.68), (1.45, 1.45, 0.4), STONE, 0, 0.06)
     shaft = top - 0.9 - (base + 0.85)
     box((x, y, base + 0.85 + shaft / 2), (1.02, 1.02, shaft), STONE, 0, 0.07)
     box((x, y, top - 0.8), (1.5, 1.5, 0.26), STONE, 0, 0.05)
     box((x, y, top - 0.6), (1.2, 1.2, 0.2), STONE, 0, 0.04)
-    # Carved on the front: a crescent moon over a rune.
-    for k in range(3): mark(x, y - 0.54, base + 1.5 + k * (shaft - 1.1) / 2.4, k)
+    for k in range(3): mark(x, y - 0.54, top - 1.6 - k * 0.8, k)
     lathe((x, y, top - 0.52), [(0.34, 0), (0.5, 0.08), (0.86, 0.38), (0.98, 0.6), (1.04, 0.62), (1.0, 0.7), (0.84, 0.6)], IRON, 20, True)
     lathe((x, y, top - 0.02), [(0.84, 0), (0.6, 0.12), (0.2, 0.2)], COAL, 14)
     for i in range(4):
@@ -350,106 +215,6 @@ def fire_bowl(x, y, top):
         lathe((x + 0.99 * math.cos(a), y + 0.99 * math.sin(a), top - 0.1), [(0.07, 0), (0.09, 0.2), (0.01, 0.62)], IRON, 6)
     lamp_light((x, y - 0.15, top + 1.0), TEAL, 420, 0.45)
     lamp_light((x, y - 2.2, top + 0.6), TEAL, 60, 0.6)
-
-
-def terrace():
-    """The flagstones we stand on, and steps down to the moor."""
-    for row in range(4):
-        x = -9.4 + (row % 2) * 0.7
-        while x < 9.4:
-            wide = random.uniform(1.3, 2.1)
-            box((x + wide / 2, -13.6 + row * 1.5, -0.42 + random.uniform(-.03, .03)), (wide - 0.06, 1.44, 0.3), STONE_PLAIN, 0, 0.05)
-            x += wide
-    for step in range(3): box((0, -7.35 + step * 0.55, -0.55 - step * 0.16), (9 + step * 0.4, 0.6, 0.24), STONE_PLAIN, 0, 0.04)
-    for side in (-1, 1):
-        box((side * 7.5, -7.4, -0.1), (5.2, 0.55, 0.75), STONE, 0, 0.05)
-        box((side * 7.5, -7.4, 0.34), (5.4, 0.75, 0.16), STONE_PLAIN, 0, 0.04)
-
-
-# --- the sky ---------------------------------------------------------------------------------
-def sky(moon, size):
-    world = bpy.data.worlds.new("dusk")
-    scene.world = world
-    world.use_nodes = True
-    nodes, links = world.node_tree.nodes, world.node_tree.links
-    place, split, ramp = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeValToRGB")
-    links.new(place.outputs["Generated"], split.inputs[0])
-    links.new(split.outputs["Z"], ramp.inputs["Fac"])
-    stops = [(0.0, (0.95, 0.33, 0.13)), (0.07, (0.72, 0.20, 0.20)), (0.17, (0.30, 0.10, 0.27)), (0.34, (0.085, 0.05, 0.19)), (0.7, (0.018, 0.018, 0.07))]
-    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*stops[0][1], 1), (*stops[-1][1], 1)
-    ramp.color_ramp.elements[1].position = stops[-1][0]
-    for at, colour in stops[1:-1]: ramp.color_ramp.elements.new(at).color = (*colour, 1)
-    # Long torn clouds: stretched sideways, lit from below.
-    stretch, cloud, cut = nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeValToRGB")
-    stretch.inputs["Scale"].default_value = (2.2, 2.2, 13)
-    cloud.inputs["Scale"].default_value, cloud.inputs["Detail"].default_value, cloud.inputs["Distortion"].default_value = 1.7, 9, 0.5
-    cut.color_ramp.elements[0].position, cut.color_ramp.elements[1].position = 0.5, 0.72
-    links.new(place.outputs["Generated"], stretch.inputs[0]); links.new(stretch.outputs[0], cloud.inputs["Vector"]); links.new(cloud.outputs["Fac"], cut.inputs["Fac"])
-    tint = nodes.new("ShaderNodeValToRGB")
-    tint.color_ramp.elements[0].color, tint.color_ramp.elements[1].color = (0.80, 0.22, 0.17, 1), (0.10, 0.055, 0.16, 1)
-    tint.color_ramp.elements[0].position, tint.color_ramp.elements[1].position = 0.03, 0.38
-    links.new(split.outputs["Z"], tint.inputs["Fac"])
-    mix = nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
-    links.new(cut.outputs["Color"], mix.inputs[0]); links.new(ramp.outputs["Color"], mix.inputs[6]); links.new(tint.outputs["Color"], mix.inputs[7])
-    # Stars, high up only.
-    stars, few, high, both = nodes.new("ShaderNodeTexVoronoi"), nodes.new("ShaderNodeMapRange"), nodes.new("ShaderNodeMapRange"), nodes.new("ShaderNodeMath")
-    stars.inputs["Scale"].default_value = 95
-    links.new(place.outputs["Generated"], stars.inputs["Vector"]); links.new(stars.outputs["Distance"], few.inputs["Value"])
-    few.inputs["From Min"].default_value, few.inputs["From Max"].default_value, few.inputs["To Min"].default_value, few.inputs["To Max"].default_value = 0.03, 0.075, 1, 0
-    links.new(split.outputs["Z"], high.inputs["Value"])
-    high.inputs["From Min"].default_value, high.inputs["From Max"].default_value = 0.16, 0.45
-    both.operation = "MULTIPLY"
-    links.new(few.outputs[0], both.inputs[0]); links.new(high.outputs[0], both.inputs[1])
-    add = nodes.new("ShaderNodeMix"); add.data_type, add.blend_type = "RGBA", "ADD"
-    links.new(both.outputs[0], add.inputs[0]); links.new(mix.outputs[2], add.inputs[6]); add.inputs[7].default_value = (0.75, 0.8, 1, 1)
-    back = nodes["Background"]
-    links.new(add.outputs[2], back.inputs["Color"])
-    back.inputs["Strength"].default_value = 0.85
-
-    # The moon: a disc far off, with seas on it, and a soft ring of light around it.
-    def disc(radius, build, nearer=0):
-        eye = (Vector((0, -20, 6)) - moon).normalized()
-        thing = lathe((0, 0, 0), [(radius, 0), (radius, 0.01)], build, 64)
-        thing.location = moon + eye * nearer
-        thing.rotation_euler = eye.to_track_quat("Z", "Y").to_euler()
-        thing.visible_diffuse = thing.visible_glossy = thing.visible_shadow = False
-    face = bpy.data.materials.new("moon"); face.use_nodes = True
-    n, l = face.node_tree.nodes, face.node_tree.links
-    n.clear()
-    out, glow, seas, shade, coords = n.new("ShaderNodeOutputMaterial"), n.new("ShaderNodeEmission"), n.new("ShaderNodeTexNoise"), n.new("ShaderNodeValToRGB"), n.new("ShaderNodeTexCoord")
-    seas.inputs["Scale"].default_value, seas.inputs["Detail"].default_value = 2.6 / size, 7
-    shade.color_ramp.elements[0].position, shade.color_ramp.elements[1].position = 0.40, 0.60
-    shade.color_ramp.elements[0].color, shade.color_ramp.elements[1].color = (0.40, 0.36, 0.44, 1), (0.95, 0.84, 0.74, 1)
-    l.new(coords.outputs["Object"], seas.inputs["Vector"]); l.new(seas.outputs["Fac"], shade.inputs["Fac"]); l.new(shade.outputs["Color"], glow.inputs["Color"])
-    glow.inputs["Strength"].default_value = 0.95
-    l.new(glow.outputs[0], out.inputs["Surface"])
-    disc(size, face)
-    ring = bpy.data.materials.new("ring"); ring.use_nodes = True
-    n, l = ring.node_tree.nodes, ring.node_tree.links
-    n.clear()
-    out, glow, clear, blend, coords, far, fade = n.new("ShaderNodeOutputMaterial"), n.new("ShaderNodeEmission"), n.new("ShaderNodeBsdfTransparent"), n.new("ShaderNodeAddShader"), n.new("ShaderNodeTexCoord"), n.new("ShaderNodeVectorMath"), n.new("ShaderNodeMapRange")
-    far.operation = "LENGTH"
-    l.new(coords.outputs["Object"], far.inputs[0]); l.new(far.outputs["Value"], fade.inputs["Value"])
-    # It dies away quickly at first and then slowly, so that nobody sees where it ends.
-    fade.inputs["From Min"].default_value, fade.inputs["From Max"].default_value, fade.inputs["To Min"].default_value, fade.inputs["To Max"].default_value = size * 0.6, size * 4, 1, 0
-    drop, dim = n.new("ShaderNodeMath"), n.new("ShaderNodeMath")
-    drop.operation, drop.inputs[1].default_value = "POWER", 3.2
-    dim.operation, dim.inputs[1].default_value = "MULTIPLY", 0.34
-    l.new(fade.outputs[0], drop.inputs[0]); l.new(drop.outputs[0], dim.inputs[0])
-    glow.inputs["Color"].default_value = (0.95, 0.62, 0.55, 1)
-    l.new(dim.outputs[0], glow.inputs["Strength"]); l.new(glow.outputs[0], blend.inputs[0]); l.new(clear.outputs[0], blend.inputs[1]); l.new(blend.outputs[0], out.inputs["Surface"])
-    disc(size * 4, ring, 2)
-
-
-def hills():
-    for y, high, seed in ((120, 13, 1), (165, 24, 2), (215, 37, 3)):
-        points, faces, count = [], [], 160
-        for i in range(count):
-            x = (i / (count - 1) - 0.5) * 520
-            top = high * (0.55 + 0.6 * noise.noise(Vector((x * 0.013, seed * 7, 0))) + 0.18 * noise.noise(Vector((x * 0.06, seed * 7, 4))))
-            points += [(x, y, -20), (x, y + 6, top)]
-        faces = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(count - 1)]
-        mesh("hills", points, faces, HILL)
 
 
 def ravens(spots):
@@ -478,46 +243,346 @@ def sun(way, colour, power, angle=0.03):
     scene.collection.objects.link(thing)
 
 
-def build():
-    land(); tufts(); hills(); castle()
-    for i in range(46):
-        y = random.uniform(-4, 45); x = random.choice((-1, 1)) * random.uniform(4, 13 + y * 0.8)
-        boulder((x, y, ground(x, y)), random.uniform(0.2, 0.75), ROCK, (1.2, 1, 0.7), 0.35, i)
-    sun((0.70, 0.30, -0.30), (1.0, 0.46, 0.22), 6.0)
-    sun((-0.4, 0.75, -0.55), (0.42, 0.45, 0.95), 0.75, 0.6)
-    if SHOT == "login":
-        eye = Vector((0, -26, 3.55))
-        cam = camera(eye, (0, 40, 5.6), 34)
-        # The bowls go where the game draws its flames: 42 in from each side of the 765-wide
-        # middle, and 252 down, of a picture 1089 by 503.
-        away = 13.2
-        half = away * (cam.data.sensor_width / 2) / cam.data.lens
-        tilt = math.atan2(5.6 - eye.z, 40 - eye.y)
-        x, up = half * (885 / 544.5 - 1), half * (251.5 - 258) / 544.5
-        top = eye.z + away * math.sin(tilt) + up * math.cos(tilt)
-        for side in (-1, 1): fire_bowl(side * x, eye.y + away, top)
-        terrace()
-        for n, (x, y, h, lean) in enumerate([(-5.9, 0.5, 3.7, 0.05), (6.1, 0.9, 3.9, -0.06), (-9.6, 9, 4.2, -0.05), (10.0, 10, 4.0, 0.07), (-13.4, 1.5, 4.0, 0.06), (13.6, 1, 4.2, -0.05), (-15.5, 21, 4.6, 0.05), (16, 22, 4.6, -0.03)]): standing_stone(x, y, h, n, lean)
-        tree(-13.2, -3.5, 5.6, 5); tree(13.6, -2.8, 6.0, 12); tree(-19, 10, 5, 21); tree(20, 12, 5, 9)
-        ravens([(-21, 45, 27, 1.0), (-24, 46, 29, .8), (-18, 45, 30.5, .7), (26, 48, 31, .9), (23, 48, 33, .7)])
-        sky(Vector((0, 420, 122)), 44)
-    else:
-        camera((-17, -22, 6.4), (10, 60, 14.0), 33)
-        for n, (x, y, h, lean) in enumerate([(-13.5, -11, 3.9, 0.05), (-9.2, -4, 3.9, -0.04), (-15, 1, 4.0, -0.05), (-5.5, 5, 4.2, 0.07), (-17, 10, 4.4, 0.05), (-9, 13, 4.4, -0.03)]): standing_stone(x, y, h, n, lean)
-        tree(-24.5, -7, 6.4, 5); tree(5.8, -15, 5.4, 12); tree(24, 8, 5, 9)
-        ravens([(6, 45, 33, 1.1), (3, 46, 35, .8), (9, 45, 36.5, .8), (30, 48, 32, .9)])
-        sky(Vector((285, 420, 112)), 42)
+# --- the sky ---------------------------------------------------------------------------------
+def sky(stops, cloud_low, cloud_high, light=1.0, cover=(0.45, 0.70), flat=9, scale=1.6, stars=0.16, turn=(0, 0, 0)):
+    """Colours by height, torn clouds that are pressed `flat`, and stars from the height `stars` up."""
+    world = bpy.data.worlds.new("w"); scene.world = world; world.use_nodes = True
+    n, l = world.node_tree.nodes, world.node_tree.links
+    co, sp = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeSeparateXYZ")
+    l.new(co.outputs["Generated"], sp.inputs[0])
+    def ramp(points, src):
+        r = n.new("ShaderNodeValToRGB"); e = r.color_ramp.elements
+        e[0].position, e[0].color = points[0][0], (*points[0][1], 1); e[1].position, e[1].color = points[-1][0], (*points[-1][1], 1)
+        for at, c in points[1:-1]: e.new(at).color = (*c, 1)
+        l.new(src, r.inputs["Fac"]); return r.outputs["Color"]
+    base = ramp(stops, sp.outputs["Z"])
+    mp, cl = n.new("ShaderNodeMapping"), n.new("ShaderNodeTexNoise")
+    mp.inputs["Scale"].default_value = (2, 2, flat); mp.inputs["Rotation"].default_value = turn
+    cl.inputs["Scale"].default_value, cl.inputs["Detail"].default_value, cl.inputs["Distortion"].default_value = scale, 12, 0.7
+    l.new(co.outputs["Generated"], mp.inputs[0]); l.new(mp.outputs[0], cl.inputs["Vector"])
+    cut = ramp([(cover[0], (0, 0, 0)), (cover[1], (1, 1, 1))], cl.outputs["Fac"])
+    tint = ramp([(0.02, cloud_low), (0.4, cloud_high)], sp.outputs["Z"])
+    m = n.new("ShaderNodeMix"); m.data_type = "RGBA"; l.new(cut, m.inputs[0]); l.new(base, m.inputs[6]); l.new(tint, m.inputs[7])
+    out = m.outputs[2]
+    if stars < 1:
+        vo, few, high, both = n.new("ShaderNodeTexVoronoi"), n.new("ShaderNodeMapRange"), n.new("ShaderNodeMapRange"), n.new("ShaderNodeMath")
+        vo.inputs["Scale"].default_value = 110; l.new(co.outputs["Generated"], vo.inputs["Vector"]); l.new(vo.outputs["Distance"], few.inputs["Value"])
+        for k, v in zip(("From Min", "From Max", "To Min", "To Max"), (0.02, 0.07, 1, 0)): few.inputs[k].default_value = v
+        l.new(sp.outputs["Z"], high.inputs["Value"]); high.inputs["From Min"].default_value, high.inputs["From Max"].default_value = stars, stars + 0.2
+        both.operation = "MULTIPLY"; l.new(few.outputs[0], both.inputs[0]); l.new(high.outputs[0], both.inputs[1])
+        ad = n.new("ShaderNodeMix"); ad.data_type, ad.blend_type = "RGBA", "ADD"; l.new(both.outputs[0], ad.inputs[0]); l.new(out, ad.inputs[6]); ad.inputs[7].default_value = (0.8, 0.85, 1, 1); out = ad.outputs[2]
+    b = n["Background"]; l.new(out, b.inputs["Color"]); b.inputs["Strength"].default_value = light
 
 
-build()
+def veil(at, size, colour, power, thick=0.6, scale=1.2, seed=0.0, stretch=3.0):
+    """A sheet of mist facing us, torn by noise and gone at its edges."""
+    m = bpy.data.materials.new("veil"); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear()
+    o, e, t, x = n.new("ShaderNodeOutputMaterial"), n.new("ShaderNodeEmission"), n.new("ShaderNodeBsdfTransparent"), n.new("ShaderNodeMixShader")
+    e.inputs[0].default_value, e.inputs[1].default_value = (*colour, 1), power
+    co, mp, no, r = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeMapping"), n.new("ShaderNodeTexNoise"), n.new("ShaderNodeMapRange")
+    mp.inputs["Scale"].default_value, mp.inputs["Location"].default_value = (size[0] / size[1] / stretch * scale, scale, 1), (seed, seed * 2, 0)
+    no.inputs["Scale"].default_value, no.inputs["Detail"].default_value = 3, 8
+    l.new(co.outputs["Generated"], mp.inputs[0]); l.new(mp.outputs[0], no.inputs["Vector"]); l.new(no.outputs["Fac"], r.inputs["Value"])
+    r.inputs["From Min"].default_value, r.inputs["From Max"].default_value, r.inputs["To Max"].default_value = 0.36, 0.72, thick
+    sp = n.new("ShaderNodeSeparateXYZ"); l.new(co.outputs["Generated"], sp.inputs[0])
+    val = r.outputs[0]
+    for ax in ("X", "Z"):
+        a, b, c = n.new("ShaderNodeMath"), n.new("ShaderNodeMath"), n.new("ShaderNodeMath")
+        a.operation, a.inputs[1].default_value = "MULTIPLY", math.pi; b.operation = "SINE"; c.operation = "MULTIPLY"
+        l.new(sp.outputs[ax], a.inputs[0]); l.new(a.outputs[0], b.inputs[0]); l.new(b.outputs[0], c.inputs[0]); l.new(val, c.inputs[1]); val = c.outputs[0]
+    l.new(val, x.inputs[0]); l.new(t.outputs[0], x.inputs[1]); l.new(e.outputs[0], x.inputs[2]); l.new(x.outputs[0], o.inputs[0])
+    w, h = size[0] / 2, size[1] / 2
+    v = mesh("veil", [(-w, 0, -h), (w, 0, -h), (w, 0.01, h), (-w, 0.01, h)], [(0, 1, 2, 3)], m, at)
+    v.visible_shadow = v.visible_diffuse = v.visible_glossy = False
+    return v
+
+
+def moon(at, size, dark, light, power):
+    """A disc far off that looks at us, with seas on it."""
+    mat = bpy.data.materials.new("moon"); mat.use_nodes = True; n, l = mat.node_tree.nodes, mat.node_tree.links; n.clear()
+    out, shine, seas, shade, place = (n.new(f"ShaderNode{kind}") for kind in ("OutputMaterial", "Emission", "TexNoise", "ValToRGB", "TexCoord"))
+    seas.inputs["Scale"].default_value, seas.inputs["Detail"].default_value = 2.4 / size, 9
+    for end, position, colour in zip(shade.color_ramp.elements, (0.38, 0.62), (dark, light)): end.position, end.color = position, (*colour, 1)
+    shine.inputs["Strength"].default_value = power
+    l.new(place.outputs["Object"], seas.inputs["Vector"]); l.new(seas.outputs["Fac"], shade.inputs[0]); l.new(shade.outputs[0], shine.inputs[0]); l.new(shine.outputs[0], out.inputs[0])
+    thing = lathe(at, [(size, 0), (size, 0.01)], mat, 64)
+    thing.rotation_euler = (scene.camera.location - Vector(at)).to_track_quat("Z", "Y").to_euler()
+    thing.visible_diffuse = thing.visible_glossy = thing.visible_shadow = False
+
+
+# --- home ------------------------------------------------------------------------------------
+def paving(mat):
+    """Long and short stones laid flat, with moss between them."""
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+    colour, bumps = shader.inputs["Base Color"].links[0].from_socket, shader.inputs["Normal"].links[0].from_socket
+    place, stones, mix, knock = (nodes.new(f"ShaderNode{kind}") for kind in ("TexCoord", "TexBrick", "Mix", "Bump"))
+    stones.offset = 0.37
+    for name, value in {"Scale": 1, "Brick Width": 0.92, "Row Height": 0.5, "Mortar Size": 0.028, "Color1": (1, 1, 1, 1), "Color2": (0.62, 0.60, 0.57, 1), "Mortar": (0.16, 0.22, 0.07, 1)}.items():
+        stones.inputs[name].default_value = value
+    mix.data_type, mix.blend_type, mix.inputs[0].default_value = "RGBA", "MULTIPLY", 1
+    links.new(place.outputs["Object"], stones.inputs["Vector"])
+    links.new(colour, mix.inputs[6]); links.new(stones.outputs["Color"], mix.inputs[7]); links.new(mix.outputs[2], shader.inputs["Base Color"])
+    knock.inputs["Distance"].default_value, knock.inputs["Strength"].default_value, knock.invert = 0.06, 0.9, True
+    links.new(stones.outputs["Fac"], knock.inputs["Height"]); links.new(bumps, knock.inputs["Normal"]); links.new(knock.outputs[0], shader.inputs["Normal"])
+    return mat
+
+
+def models(fog, night, violet, golden):
+    """Makes our shapes by name, once each."""
+    water = glow("fall", (0.42, 0.50, 0.95) if night else (0.80, 0.82, 1.0), 0.5 if night else 0.95, 0.5)
+    mats = [painted("ours", fog, grain=0.38, bump=0.7), glow("violet", VIOLET, violet), glow("golden", GOLD, golden), glow("beam", GOLD, golden * 0.5, 0.10), water]
+    OURS, SHINES, BURNS, BEAM, WATER = range(5)
+    made = {}
+
+    def kind(name, colour, clear, picture):
+        hue, strong, light = (colour >> 10) & 63, (colour >> 7) & 7, colour & 127
+        if picture: return WATER
+        if clear > 100: return BEAM
+        if name in ("upgrading", "eternalRift") and 48 <= hue <= 50 and strong >= 6: return SHINES
+        if name in ("portal", "eternalFlame") and strong >= 6 and light >= 60 or name == "portal" and light > 108 and hue == 9: return BURNS
+        return OURS
+
+    def model(name):
+        if name in made: return made[name]
+        data, seen, faces = bpy.data.meshes.new(name), set(), []
+        for *corners, colour, clear, picture in HOME["models"][name]["faces"]:
+            # What shows from both sides is there twice.
+            if len(set(corners)) < 3 or frozenset(corners) in seen: continue
+            seen.add(frozenset(corners))
+            faces.append((corners, colour, kind(name, colour, clear, picture)))
+        data.from_pydata(HOME["models"][name]["points"], [], [corners for corners, _, _ in faces])
+        for mat in mats: data.materials.append(mat)
+        paint = data.color_attributes.new("paint", "FLOAT_COLOR", "CORNER")
+        for face, (_, colour, mat) in zip(data.polygons, faces):
+            face.material_index = mat
+            for i in face.loop_indices: paint.data[i].color = (*colour_of(colour), 1)
+        made[name] = data
+        return data
+    return model
+
+
+def floors(fog):
+    """The ground. Answers the tiles with grass on them."""
+    mats = {
+        "lawn": material("lawn", (0.055, 0.15, 0.018), (0.15, 0.27, 0.04), 1.1, bump=1, fog=fog), "lawn2": material("lawn2", (0.08, 0.17, 0.02), (0.20, 0.32, 0.05), 0.9, bump=1, fog=fog),
+        "bridge": material("walk", (0.33, 0.27, 0.18), (0.50, 0.43, 0.31), 1.3, bump=0.8, fog=fog), "slab": paving(material("slabs", (0.34, 0.31, 0.27), (0.62, 0.57, 0.49), 0.7, bump=1, fog=fog)),
+        "water": material("stream", (0.02, 0.10, 0.16), (0.05, 0.18, 0.26), 0.7, rough=0.12, bump=0.5, fog=fog),
+    }
+    sets, grassy = {kind: ([], []) for kind in mats}, []
+    for x, y, kind, cut, a, b, c, d in HOME["tiles"]:
+        corners = [(x, y, a), (x + 1, y, b), (x + 1, y + 1, c), (x, y + 1, d)]
+        if cut >= 0: corners.pop(cut)
+        points, faces = sets[kind]
+        faces.append(tuple(range(len(points), len(points) + len(corners))))
+        points += [(px, py, pz - (0.1 if kind == "water" else 0)) for px, py, pz in corners]
+        if kind in ("lawn", "lawn2") and cut < 0: grassy.append((x, y, a))
+    for kind, (points, faces) in sets.items(): mesh(kind, points, faces, mats[kind])
+    return grassy
+
+
+#: The game's numbers for the trees that home has. Its flowers are all the other numbers but what one can use.
+TREES, USED = {10822, 1276, 51772, 36681}, {10061, 10060, 11730, 11729, 11734, 11731, 29241, 409, 31858}
+
+
+def tree(x, y, z, size, bark, leaves, rnd):
+    lathe((x, y, z - 0.1), [(0.42 * size, 0), (0.26 * size, 0.5 * size), (0.2 * size, 2.6 * size)], bark, 7)
+    for i in range(7):
+        far = 0.95 * size * rnd.uniform(0.7, 1.2) if i else 0
+        up = 3.3 + (0.28 * i if i % 2 else 0) + rnd.uniform(-0.3, 0.5)
+        boulder((x + far * math.cos(i * 2.4), y + far * math.sin(i * 2.4), z + up * size), size * rnd.uniform(0.75, 1.15), leaves, (1, 1, 0.82), 0.55, rnd.random() * 90)
+
+
+def fountain(x, y, fog):
+    basin, water, jets = material("basin", (0.22, 0.15, 0.14), (0.40, 0.30, 0.27), 1.2, fog=fog, bricks=1.1), glow("spring", (0.12, 0.62, 0.72), 1), glow("jets", (0.45, 0.85, 0.95), 1, 0.45)
+    bevel(lathe((x, y, 0), [(3.6, 0), (3.6, 0.35), (3.2, 0.5), (3.2, 1.3), (3.5, 1.4), (3.5, 1.7), (3.05, 1.7), (3.05, 1.3)], basin, 12), 0.04)
+    lathe((x, y, 1.3), [(0.8, 0), (0.6, 0.6), (0.5, 2.2), (1.7, 2.9), (1.75, 3.1), (1.5, 3.1)], basin, 12)
+    lathe((x, y, 4.2), [(0.3, 0), (0.24, 1.2), (0.7, 1.5), (0.1, 2.1)], basin, 10)
+    for radius, height in ((3.1, 1.4), (1.5, 4.3)): lathe((x, y, height), [(radius, 0), (radius, 0.02)], water, 24)
+    fall = ((1.6, 4.4), (2.0, 3.9), (2.2, 2.7), (2.3, 1.45))
+    for i in range(8):
+        c, s = math.cos(i * math.pi / 4), math.sin(i * math.pi / 4)
+        mesh("jet", [(x + r * c - side * s, y + r * s + side * c, up) for side in (0.16, -0.16) for r, up in fall], [(k, k + 1, k + 5, k + 4) for k in range(3)], jets)
+    lamp_light((x, y, 5.8), (0.3, 0.85, 0.95), 120, 0.8)
+
+
+def home(night=False, fog=1.0, violet=2.4, golden=4):
+    rnd, eye, model = random.Random(5), scene.camera.location, models(fog, night, violet, golden)
+    grassy = floors(fog)
+    bark = material("bark", (0.05, 0.03, 0.02), (0.13, 0.085, 0.055), 4, fog=fog)
+    leaves = [material("leaves", dark, light, 2.2, bump=1, fog=fog) for dark, light in (((0.035, 0.085, 0.015), (0.13, 0.22, 0.04)), ((0.10, 0.06, 0.012), (0.34, 0.19, 0.035)), ((0.07, 0.15, 0.025), (0.24, 0.36, 0.06)))]
+    flowers = [(material("petals", colour, colour, fog=fog), [], []) for colour in ((0.12, 0.22, 0.85), (0.85, 0.55, 0.06), (0.75, 0.08, 0.06), (0.80, 0.80, 0.85))]
+    for name, x, y, z, turn in HOME["things"]:
+        if name == "fountain": fountain(x, y, fog)
+        elif isinstance(name, str):
+            if name.startswith("cloud"): continue  # a whole sea of them lies below
+            thing = bpy.data.objects.new(name, model(name))
+            thing.location, thing.rotation_euler.z = (x, y, z), -turn * math.pi / 2
+            scene.collection.objects.link(thing)
+            if name.startswith("fall"): thing.visible_shadow, thing.location.z = False, z + 0.02
+            elif not name.startswith(("under", "islet")): bevel(thing, 0.035, 1)
+        elif name in TREES:
+            # None right in front of us.
+            if math.hypot(x - eye.x, y - eye.y) > 11: tree(x + 0.5, y + 0.5, z, rnd.uniform(1, 1.45), bark, leaves[rnd.choice((0, 0, 1, 2, 2))], rnd)
+        elif name not in USED:
+            _, points, faces = rnd.choice(flowers)
+            for _ in range(3):
+                px, py, wide, up, first = x + rnd.uniform(-0.4, 0.4), y + rnd.uniform(-0.4, 0.4), rnd.uniform(0.07, 0.14), z + rnd.uniform(0.3, 0.6), len(points)
+                points += [(px + wide * math.cos(k * math.tau / 5), py + wide * math.sin(k * math.tau / 5), up) for k in range(5)] + [(px, py, up - 0.1)]
+                faces += [(first + k, first + (k + 1) % 5, first + 5) for k in range(5)]
+    for mat, points, faces in flowers: mesh("flowers", points, faces, mat)
+    # Blades of grass, fewer the farther away they are.
+    points, faces = [], []
+    for x, y, z in grassy:
+        for _ in range(min(26, int(700 / (math.hypot(x - eye.x, y - eye.y) + 8)))):
+            px, py, turn, wide, first = x + rnd.random(), y + rnd.random(), rnd.random() * math.tau, rnd.uniform(0.025, 0.05), len(points)
+            dx, dy = wide * math.cos(turn), wide * math.sin(turn)
+            points += [(px - dx, py - dy, z), (px + dx, py + dy, z), (px + rnd.uniform(-0.12, 0.12), py + rnd.uniform(-0.12, 0.12), z + rnd.uniform(0.12, 0.42))]
+            faces.append((first, first + 1, first + 2))
+    mesh("grass", points, faces, leaves[2])
+
+
+def cloud_sea(base, high, tone, warm, power):
+    """Clouds as far as one can see, in front of the camera only."""
+    mat = bpy.data.materials.new("clouds")
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    shader = nodes["Principled BSDF"]
+    for name, value in {"Base Color": (*tone, 1), "Roughness": 1, "Emission Color": (*warm, 1), "Emission Strength": power}.items(): shader.inputs[name].default_value = value
+    light, far, seen, blend = (nodes.new(f"ShaderNode{kind}") for kind in ("Emission", "MapRange", "CameraData", "MixShader"))
+    light.inputs["Color"].default_value = (*FAR, 1)
+    far.inputs["From Min"].default_value, far.inputs["From Max"].default_value = 90, 600
+    links.new(seen.outputs["View Z Depth"], far.inputs["Value"]); links.new(far.outputs[0], blend.inputs[0])
+    links.new(shader.outputs[0], blend.inputs[1]); links.new(light.outputs[0], blend.inputs[2]); links.new(blend.outputs[0], nodes["Material Output"].inputs[0])
+    eye, ahead = scene.camera.location, scene.camera.rotation_euler.to_matrix() @ Vector((0, 0, -1))
+    middle, wide, deep, points = math.atan2(ahead.y, ahead.x), 340, 240, []
+    for row in range(deep):
+        away = 12 + 700 * (row / deep) ** 2
+        for i in range(wide):
+            angle = middle + (i / (wide - 1) - 0.5) * 1.9
+            x, y = eye.x + away * math.cos(angle), eye.y + away * math.sin(angle)
+            at, up = Vector((x * 0.0085, y * 0.0085, 2)), 0
+            for o in range(5):
+                puff = max(0, 0.5 + 0.5 * noise.noise(at * 1.1 * 2.1 ** o + Vector((o * 7, 0, 0)))) ** 0.5
+                up += puff * 0.5 ** o * (1 - 1.2 * abs(noise.noise(at * 2.4 * 2 ** o + Vector((3, o, 1)))))
+            points.append((x, y, base + (up - 0.8) * high))
+    mesh("clouds", points, [(j * wide + i, j * wide + i + 1, (j + 1) * wide + i + 1, (j + 1) * wide + i) for j in range(deep - 1) for i in range(wide - 1)], mat, smooth=True)
+
+
+def mage(x, y, z):
+    """Whoever takes offerings by the rune ring: a robe that floats, with a light between its hands."""
+    robe, sides, big, points = material("robe", (0.010, 0.007, 0.016), (0.035, 0.022, 0.055), 3, rough=0.8, bump=0.6, fog=0), 40, 1.15, []
+    rings = [(0.02, 2.02), (0.17, 1.97), (0.235, 1.82), (0.225, 1.68), (0.17, 1.56), (0.30, 1.47), (0.43, 1.34), (0.47, 1.1), (0.44, 0.8), (0.36, 0.4), (0.16, 0.02)]
+    for radius, up in rings:
+        low = max(0, (1.45 - up) / 1.45)
+        for i in range(sides):
+            a = math.tau * i / sides
+            r = radius * (1 + low * 0.14 * math.sin(a * 9 + up * 2))
+            points.append((r * math.cos(a), r * math.sin(a) * 0.8, up + low * 0.16 * math.sin(a * 5)))
+    faces = [(k * sides + i, k * sides + (i + 1) % sides, (k + 1) * sides + (i + 1) % sides, (k + 1) * sides + i) for k in range(len(rings) - 1) for i in range(sides)]
+    mesh("robe", points, faces, robe, (x, y, z), True).scale = (big, big, big)
+    feet, eye = Vector((x, y, z)), scene.camera.location
+    front = eye - feet
+    front.z = 0
+    front.normalize()
+    aside, up = Vector((-front.y, front.x, 0)), Vector((0, 0, 1))
+    face = feet + up * 1.79 * big
+    boulder(face + front * 0.19, 0.155, glow("dark", (0, 0, 0), 0), (1, 1, 1.15), 0)
+    for side in (-1, 1):
+        boulder(face + front * 0.335 + aside * side * 0.055 + up * 0.02, 0.022, glow("eye", VIOLET, 14), (1, 1, 0.7), 0)
+        sleeve = box(feet + up * 1.32 + aside * side * 0.42 + front * 0.22, (0.19, 0.6, 0.2), robe, math.atan2(front.y, front.x) - math.pi / 2, 0.05)
+        sleeve.rotation_euler.x = 0.35
+    boulder(feet + up * 1.52 + front * 0.72, 0.15, glow("orb", VIOLET, 5), (1, 1, 1.2), 0.3, 4)
+    lamp_light(feet + up * 1.6 + front * 0.95, (0.46, 0.14, 1), 45, 0.1)
+    lamp_light(eye + (Vector((x, y, 2.4)) - eye) * 1.18, (0.62, 0.5, 1), 120, 0.3)
+
+
+# --- the pictures ----------------------------------------------------------------------------
+PORTAL, TEMPLE, STATION = (155.5, 128.5), (160, 213), (97.5, 138.5)
+
+
+def bowls():
+    """Fire bowls where the game draws its flames: 42 in from each side of the 765-wide middle, and 252 down, of a picture 1089 by 503."""
+    cam, away = scene.camera, 9.7
+    dots, turn = cam.data.sensor_width / 2 / cam.data.lens / 544.5, cam.rotation_euler.to_matrix()
+    for side in (-1, 1):
+        x, y, z = cam.location + turn @ Vector((side * (885 - 544.5) * dots, (251.5 - 258) * dots, -1)) * away
+        fire_bowl(x, y, z)
+
+
+def islands():
+    camera((86, 62, 37), (157, 141, 5), 25)
+    home(fog=0.34)
+    cloud_sea(-38, 24, (0.80, 0.66, 0.70), (0.42, 0.20, 0.34), 0.22)
+    sun((0.55, -0.62, -0.34), (1, 0.56, 0.26), 8.5, 0.04)
+    sun((-0.1, 0.8, -0.6), (0.55, 0.50, 0.85), 1.5, 0.5)
+    lamp_light((*PORTAL, 3), GOLD, 700, 0.8)
+    lamp_light((*TEMPLE, 6), (1, 0.7, 0.35), 1500, 1)
+    for at, size, seed in (((165, 290, -6), (330, 50), 0), ((160, 360, 6), (520, 60), 2.3)): veil(at, size, (1.0, 0.62, 0.50), 0.85, 0.30, 1.3, seed)
+    ravens([(120, 80, 26, 0.9), (124, 81, 28, 0.7), (116, 81, 29, 0.7), (175, 90, 30, 0.8)])
+    sky([(0, (1.0, 0.50, 0.24)), (0.05, (0.95, 0.42, 0.27)), (0.15, (0.62, 0.28, 0.36)), (0.33, (0.22, 0.17, 0.42)), (0.7, (0.06, 0.08, 0.26))],
+        (1.0, 0.58, 0.40), (0.42, 0.25, 0.46), cover=(0.46, 0.72), flat=7, scale=1.5, stars=0.33)
+
+
+def login():
+    islands()
+    bowls()
+
+
+def ring():
+    # The rune ring looks east, so we stand to the east of it, by the bridge.
+    eye = (112.2, 129.3, 2.9)
+    camera(eye, (96.6, 139.3, 2.35), 27)
+    home(night=True, fog=0.7, violet=2.1, golden=3)
+    mage(99.9, 142.3, 0.45)
+    cloud_sea(-30, 14, (0.40, 0.34, 0.62), (0.12, 0.04, 0.30), 0.35)
+    for at, power, size in (((98.6, 138.4, 1.6), 130, 0.6), ((98.6, 138.4, 4.6), 260, 0.6), ((97, 140.9, 2.4), 60, 0.3), ((97, 135.9, 2.4), 60, 0.3), ((95.4, 138.5, 3), 160, 0.8)): lamp_light(at, (0.46, 0.14, 1), power, size)
+    lamp_light((102.5, 134.5, 3.5), (1, 0.72, 0.36), 170, 0.5)
+    sun((0.55, 0.50, -0.55), (0.50, 0.60, 1.0), 1.9, 0.05)
+    sun((-0.75, 0.25, -0.45), (0.60, 0.45, 1.0), 0.7, 0.4)
+    moon((eye[0] - 338, eye[1] + 217, 66), 58, (0.42, 0.32, 0.66), (0.80, 0.70, 0.98), 0.8)
+    veil((60, 170, 4), (160, 22), (0.30, 0.14, 0.60), 0.8, 0.6, 1.3, 3.3).rotation_euler.z = 1
+    sky([(0, (0.24, 0.09, 0.38)), (0.10, (0.12, 0.05, 0.28)), (0.30, (0.030, 0.020, 0.11)), (0.8, (0.006, 0.006, 0.035))],
+        (0.42, 0.14, 0.55), (0.07, 0.045, 0.24), cover=(0.46, 0.74), flat=4, scale=1.5, stars=0.05, turn=(0.2, 0.3, 0))
+
+
+def square():
+    camera((163.2, 109.6, 6.4), (158.2, 137.5, 3.9), 25)
+    home(fog=0.5, golden=5)
+    cloud_sea(-32, 14, (0.80, 0.80, 0.95), (0.20, 0.16, 0.34), 0.3)
+    for up in (1.6, 4.2): lamp_light((*PORTAL, up), GOLD, 420, 0.7)
+    lamp_light((*TEMPLE, 6), (1, 0.7, 0.35), 1800, 1)
+    sun((-0.62, 0.35, -0.34), (1, 0.66, 0.42), 3.0, 0.04)
+    sun((0.5, 0.6, -0.6), (0.45, 0.52, 0.95), 1.0, 0.4)
+    for at, size, seed in (((160, 178, 3), (190, 16), 1), ((160, 260, 14), (420, 46), 3.3)): veil(at, size, (0.85, 0.55, 0.62), 0.7, 0.5, 1.3, seed)
+    ravens([(150, 170, 34, 1.1), (154, 171, 36, 0.9), (146, 171, 37, 0.9)])
+    sky([(0, (0.95, 0.52, 0.36)), (0.06, (0.72, 0.36, 0.40)), (0.18, (0.27, 0.20, 0.44)), (0.36, (0.07, 0.085, 0.27)), (0.8, (0.015, 0.025, 0.10))],
+        (0.95, 0.50, 0.45), (0.20, 0.17, 0.40), cover=(0.46, 0.72), flat=6, scale=1.5, stars=0.16)
+
+
+def develop(raw, out):
+    """Light spills over from what is bright, colours get stronger and the corners a little darker."""
+    (strong, contrast, spill), photo = GRADE, Image.open(raw).convert("RGB")
+    a = numpy.asarray(photo, float) / 255
+    hot = Image.fromarray((numpy.clip((a.max(2, keepdims=True) - 0.72) / 0.28, 0, 1) * a * 255).astype("uint8"))
+    light = sum(numpy.asarray(hot.filter(ImageFilter.GaussianBlur(photo.width * wide)), float) / 255 for wide in (0.004, 0.012, 0.035)) / 1.6
+    a = 1 - (1 - a) * (1 - numpy.clip(light * spill, 0, 1))
+    grey = (a @ [0.3, 0.59, 0.11])[..., None]
+    a = numpy.clip(grey + (a - grey) * strong, 0, 1)
+    a = a * (1 - contrast) + a * a * (3 - 2 * a) * contrast
+    y, x = numpy.mgrid[-1:1:a.shape[0] * 1j, -1:1:a.shape[1] * 1j]
+    a *= (1 - 0.22 * numpy.clip(x * x * 0.6 + y * y * 0.5, 0, 1))[..., None]
+    Image.fromarray((numpy.clip(a, 0, 1) * 255).astype("uint8")).save(out, quality=88, optimize=True, progressive=True)
+
+
+{"login": login, "islands": islands, "ring": ring, "square": square}[SHOT]()
 scene.render.engine = "CYCLES"
 scene.cycles.samples, scene.cycles.use_denoising = SAMPLES, True
-scene.cycles.max_bounces = 4
-scene.cycles.sample_clamp_indirect = 3
+scene.cycles.max_bounces, scene.cycles.transparent_max_bounces, scene.cycles.sample_clamp_indirect = 5, 16, 3
 scene.render.resolution_x, scene.render.resolution_y = WIDTH, HEIGHT
-scene.view_settings.view_transform = "AgX"
-scene.view_settings.look = "AgX - Punchy"
-scene.view_settings.exposure = 0.55
+scene.view_settings.view_transform, scene.view_settings.look, scene.view_settings.exposure = "AgX", "AgX - Punchy", EXPOSURE
 scene.render.image_settings.file_format = "PNG"
-scene.render.filepath = OUT
-bpy.ops.render.render(write_still=True)
+with tempfile.TemporaryDirectory() as folder:
+    scene.render.filepath = f"{folder}/raw.png"
+    bpy.ops.render.render(write_still=True)
+    develop(scene.render.filepath, OUT)

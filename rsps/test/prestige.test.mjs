@@ -287,13 +287,13 @@ test("the gloves come to 10%, 25% or 50% faster, for three skills and only while
 });
 
 test("one boss in a thousand has the Royal seal, once somebody can keep it", () => {
-  const { register, look, EVERY, OWED } = require("../prestige/server/Seal.Prestige.js"), kept = new Map(), kills = [5, 0], pack = [], said = [], on = {};
+  const { register, look, EVERY, OWED } = require("../prestige/server/Seal.Prestige.js"), kept = new Map(), kills = [5, 0], fallen = [], pack = [], said = [], on = {};
   let rolls = 0, luck = 0.5, room = 1, locked = false;
   const player = { isRegistered: () => true, getAttribute: (key) => kept.get(key), setAttribute: (key, value) => kept.set(key, value), sendMessage: (words) => said.push(words),
     getInventory: () => ({ getFreeSlots: () => room, contains: () => false, add: ({ id }) => pack.push(id) }) };
   const beat = () => { for (let i = 0; i < EVERY; i++) look(); };
   register({ core: { World: { getPlayers: () => [undefined, player] }, Item: class { constructor(id) { this.id = id; } }, CacheDefinitions: { getItem: () => ({ note: -1, noteTemplate: -1, stackability: 0 }) } },
-    persistAttribute() {}, onCustomEvent: (name, act) => { on[name] = act; }, emitCustomEvent: (_, query) => { query.mode = "ultimate"; } }, { roll: () => { rolls++; return luck; }, kills: () => [...kills], locked: () => locked });
+    persistAttribute() {}, onCustomEvent: (name, act) => { on[name] = act; }, emitCustomEvent: (name, query) => { if (name === "prestige2010:killed") fallen.push(query.boss); else query.mode = "ultimate"; } }, { roll: () => { rolls++; return luck; }, kills: () => kills.map((count, i) => [`Boss ${i}`, count]), locked: () => locked });
   // A save being read is no kill, nor is a count somebody sets.
   kills[1] = 700; beat(); kills[1] = 701; beat(); kills[1] = 9000; beat();
   assert.equal(rolls, 0);
@@ -310,6 +310,8 @@ test("one boss in a thousand has the Royal seal, once somebody can keep it", () 
   assert.deepEqual([pack.length, kept.get(OWED)], [1, 1]);
   locked = false; beat();
   assert.equal(pack.length, 2);
+  // Others hear which boss it was.
+  assert.deepEqual(fallen, ["Boss 1", "Boss 0", null]);
   assert.equal(SEAL.oneIn, 1000);
 });
 

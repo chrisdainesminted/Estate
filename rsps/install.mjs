@@ -5,11 +5,13 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
-import { addItems, SEAL_MODELS, STAFF_MODELS } from "./prestige/items.mjs";
+import { addItems, SEAL_MODELS, STAFF_MODELS, UPGRADE_MODELS } from "./prestige/items.mjs";
 import { addShots, SHOTS } from "./prestige/shots.mjs";
 import { SEAL } from "./prestige/seal.mjs";
 import { MODELS } from "./prestige/staff.mjs";
 import { RAID_EDITS } from "./raids/edits.mjs";
+import { UPGRADE_EDITS } from "./upgrade/edits.mjs";
+import { SHARD, TOKEN } from "./upgrade/shapes.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -153,7 +155,7 @@ export const SHOP_EDITS = [["server/plugins/skills/slayer/Rewards.Slayer.js", [
 
 /** Our login and loading screens, and the world's name wherever the game page says it. */
 function addTitle(tsps, name) {
-  for (const file of ["login.jpg", "loading.jpg", "logo.png", "text.woff2"]) copy(`title/art/${file}`, join(tsps, "client/public/title", file));
+  for (const file of ["login.jpg", "islands.jpg", "ring.jpg", "square.jpg", "logo.png", "text.woff2"]) copy(`title/art/${file}`, join(tsps, "client/public/title", file));
   copy("title/Title2010.ts", join(tsps, "client/game/login/title2010/Title2010.ts"));
   const words = readFileSync(join(here, "title/loading.js"), "utf8").replace(/const NAME = ".*";/, () => `const NAME = ${JSON.stringify(name)};`);
   writeFileSync(join(tsps, "client/public/loading.js"), words);
@@ -232,7 +234,7 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
@@ -242,6 +244,7 @@ export function install(tsps) {
   for (const [file, bytes] of [
     ...Object.values(STAFF_MODELS).map((file) => [`models/${file}`, MODELS[basename(file, ".dat")]]),
     ...Object.values(SEAL_MODELS).map((file) => [`models/${file}`, SEAL]),
+    ...Object.values(UPGRADE_MODELS).map((file, i) => [`models/${file}`, [TOKEN, SHARD][i]]),
     ...SHOTS.map(({ row, bytes }) => [`assets/${row.file}/spotanim.dat`, bytes]),
   ]) {
     mkdirSync(dirname(join(data, file)), { recursive: true });
@@ -252,7 +255,10 @@ export function install(tsps) {
   const items = join(data, "definitions/custom-items.json");
   writeFileSync(items, addItems(readFileSync(items, "utf8")));
   for (const [file, edits] of RAID_EDITS) edit(tsps, file, "raids for one", edits);
-  done.push("home, its teleports, Summoning, the game modes and prestige");
+  copy("upgrade/levels.ts", join(tsps, "client/game/plugins/upgrade2010/levels.ts"));
+  addClientPlugin(tsps, "Upgrade2010Plugin", "upgrade", "the levels of upgraded items");
+  for (const [file, edits] of UPGRADE_EDITS) edit(tsps, file, "upgrading", edits);
+  done.push("home, its teleports, Summoning, the game modes, prestige and upgrading");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices
   // on the same network can connect.

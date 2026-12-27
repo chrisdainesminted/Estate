@@ -31,6 +31,7 @@ const TIPS = [
   "Daemonheim is under the skilling teleports. Every one of its floors is different each time.",
   "The shops at home are in the temple on the southern island.",
   "The Eternal spots around the pool at home train a skill until you stop, at half the experience.",
+  "The rune ring at home makes your best gear stronger. Bosses have the shards for it, and the Dark mage beside it has the tokens.",
   "The pool at home restores everything, as often as you like.",
   "Deaths inside Daemonheim are safe, even for a Hardcore Ironman.",
   "Your familiar can come into the dungeons of Daemonheim with you.",
@@ -122,7 +123,7 @@ function clickThing(event) {
   }
   if (object.getId() === Islands.STATION.id) {
     event.handled = true;
-    event.player.sendMessage("The runes glow, but nothing can be upgraded here yet.");
+    api.emitCustomEvent("upgrade2010:open", { player: event.player });
     return;
   }
   if (Eternal.click(event)) { event.handled = true; return; }

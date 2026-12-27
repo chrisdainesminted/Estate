@@ -135,11 +135,15 @@ python rsps/title/banner.py
 Everything in `title/` is our own work, apart from the two open fonts from Google Fonts:
 Cinzel for the loading text (`art/text.woff2`) and Cinzel Decorative for the logo.
 
-- `title/scene.py` builds the castle on the moor and takes both pictures of it. The two
-  bowls stand where the game draws its flames.
+- `title/scene.py` takes the pictures: home from the sky for the login screen, and home from the sky,
+  the rune ring at night and the square for the loading screen. `title/home.mjs` hands it the land and the pieces
+  that home is made of, so they show what is really there; trees, water, clouds and people are its own. The two bowls
+  of the login picture stand where the game draws its flames. To take them all again:
+  `for s in login islands ring square; do python rsps/title/scene.py $s rsps/title/art/$s.jpg 2178 32; done`
 - `title/Title2010.ts` draws the login screen: picture, logo, box, buttons, and blue flames.
 - `title/loading.js` is the loading screen. It covers the page from the moment it opens
-  until the login screen is ready, and again while the world loads after logging in.
+  until the login screen is ready, and again while the world loads after logging in. Its three pictures take turns, and
+  twelve rune stones light up one by one as the loading goes on.
 - `title/server/` dresses the welcome page after login: our picture (cut by `banner.py`),
   how the player plays, and how many are online.
 
@@ -269,7 +273,7 @@ Teleport of every spellbook goes there at once.
 - The square in the middle has a fountain, two Slayer masters, Adventurer Jon and, in each corner, an exchange
   stand with a clerk and a banker.
 - North is the temple, with King Roald inside.
-- West is the upgrading station, a broken ring of rune stones. It doesn't upgrade anything yet.
+- West is the upgrading station, a broken ring of rune stones, with the Dark mage beside it (see Upgrading).
 - South is the shop temple with seven keepers (armour, weapons, archery, magic, food and potions, jewellery,
   tools). They sell gear up to rune and the easier dragon weapons; what bosses give has to be won.
 - East are an altar, an altar to change spellbooks (each book still needs its quest), a pool that restores
@@ -299,6 +303,23 @@ The places are listed in `teleports/server/Places.Teleports.js`, and the monster
 `windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the pet's), red and gold
 (Dungeon Complete and what a prestige lets you pick) or white marble (Prestige): its `LOOKS`.
 
+## Upgrading
+
+The rune ring at home makes a weapon or a piece of armour stronger: 4% more on all its bonuses with every level, up to
++5. It takes what is as good as an abyssal whip or better: worn things that ask for level 70, raid drops and the best
+rings and amulets. Everything keeps its special attack or set effect.
+
+- A try works 90, 75, 60, 45 and then 30% of the time. One that fails takes what it cost; the item stays as it was.
+- It costs upgrade tokens, rune shards and supplies: runite bars for melee, magic logs for ranged, blood runes for magic,
+  dragonstones for rings and amulets. The better the item and the higher the level, the more.
+- The Dark mage gives 10 to 200 tokens for such an item, if players can trade it and it is worth at least 50,000 coins.
+- Bosses have the shards: one in every three kills, one every time from harder bosses, three from the hardest and from raids.
+
+`upgrade/server/Rules.Upgrade.js` has all the numbers and says which item is in which group. The level is kept on the item
+itself, so it goes along to the bank or to another player. `Levels.Upgrade.js` moves it when the game makes something
+anew, as charging or repairing can; what grows into something dearer keeps as much as its tokens would have paid for. Shops and the exchange refuse
+upgraded items, as they would pay for plain ones. `upgrade/levels.ts` writes the level on the item's picture.
+
 ## Raids
 
 The three raids and the Gauntlet are in the base game; here they are played through and eased for
@@ -320,7 +341,8 @@ Each step ends with something to play.
 4. **Home and teleports.** Done here.
 5. **Summoning.** Charms, pouches, scrolls and 78 familiars: done here.
 6. **Game modes, XP rates, login and loading screens.** Done here.
-7. **Raids.** All three raids played through here (the Tombs in Entry mode), and both Gauntlets. Not tried
+7. **Upgrading.** Done here.
+8. **Raids.** All three raids played through here (the Tombs in Entry mode), and both Gauntlets. Not tried
    yet: the Tombs in Normal and Expert, and any raid with two players.
 
 Summoning and Dungeoneering were never in Old School, so their monsters, items and

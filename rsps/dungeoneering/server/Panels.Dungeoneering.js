@@ -18,10 +18,11 @@ const LOOKS = {
   brown: { window: 30150, corners: [30152, 30153, 30154, 30155], rim: 0xc8b48a, colours: { [PALE]: 0xe6dfc0, [DIM]: 0xa89c7c, [GOLD]: 0xe0ac1c, [WELL]: 0x12100c, [DARK]: 0x2a261d, [EDGE]: 0x4b4437, [BUTTON]: 0x4a4130, [LIT]: 0x8a6414, [EMBER]: 0x8a7440, [CHOSEN]: 0x5a4616, [FAINT]: 0x6e6650 } },
   // Pale stone: dark words on it, and no shadow under them.
   marble: { window: 30160, corners: [30161, 30162, 30163, 30164], rim: 0x6b5020, flat: true, colours: { [PALE]: 0x2c2210, [DIM]: 0x5a4a2c, [GOLD]: 0x7a4a08, [RED]: 0xa31515, [WELL]: 0xd8d0bc, [DARK]: 0xe6e0d0, [EDGE]: 0x8a6a2c, [BUTTON]: 0xc79a4a, [LIT]: 0xf0cc7c, [EMBER]: 0xd9a441, [CHOSEN]: 0xf2d48a, [FAINT]: 0x9a8a68, [GREEN]: 0x1f6b22 } },
+  rune: { window: 30170, corners: [30171, 30172, 30173, 30174], rim: 0xb9a6e8, colours: { [PALE]: 0xe8e4f4, [DIM]: 0xa49dbd, [GOLD]: 0xf0c860, [WELL]: 0x0c0b14, [DARK]: 0x201e30, [EDGE]: 0x4a4468, [BUTTON]: 0x4b3a7c, [LIT]: 0x8a4fd8, [EMBER]: 0x9a5cf0, [CHOSEN]: 0x4a2c80, [FAINT]: 0x6a6486 } },
   royal: { window: 30151, corners: [30156, 30157, 30158, 30159], rim: 0xe8b85a, colours: { [PALE]: 0xfbeedd, [DIM]: 0xd0aa96, [GOLD]: 0xffd36b, [WELL]: 0x140405, [DARK]: 0x2a090c, [EDGE]: 0x6b3a1a, [BUTTON]: 0x701c22, [LIT]: 0xb5821f, [EMBER]: 0xd9a441, [CHOSEN]: 0x6b3a1a } },
 };
 /** Every window's name is a drawing too. */
-const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Choose your weapon": 30149, "Pet's Tools": 30168, "Pet's Bag": 30169, "Slayer Gem": 30166, "Choose your reward": 30167 };
+const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Choose your weapon": 30149, "Pet's Tools": 30168, "Pet's Bag": 30169, "Slayer Gem": 30166, "Choose your reward": 30167, "Upgrading Station": 30175 };
 const CORNER = 5;
 
 /**
@@ -88,11 +89,11 @@ class Panel {
   beast(at, npc, animation, parent) {
     return this.put(6, at, { modelType: 2, modelId: npc, npcTypeId: npc, isNpcChathead: true, npcFullBody: true, rotationX: 128, rotationY: 1870, sequenceId: animation, animationId: animation }, parent);
   }
-  /** Places for things, `columns` wide: a click is `press(player, which, all)`. Answers their pictures, for `fill`. */
-  slots(left, top, columns, count, words, press) {
+  /** Places for things, `columns` wide: a click is `press(player, which, all)`. Answers their pictures, for `fill`. `ground` is what they lie on. */
+  slots(left, top, columns, count, words, press, ground = DARK) {
     return Array.from({ length: count }, (_, i) => {
       const at = [left + (i % columns) * 38, top + Math.floor(i / columns) * 34, 36, 32];
-      const box = this.box(at, { mouseOverColor: LIT, actions: [words, "All"], flags: 6 }), rim = this.rim(at), icon = this.icon(at, undefined, true);
+      const box = this.box(at, { color: ground, mouseOverColor: LIT, actions: words === "Choose" ? [words] : [words, "All"], flags: words === "Choose" ? 2 : 6 }), rim = this.rim(at), icon = this.icon(at, undefined, true);
       this.presses.set(box, (player, event) => press(player, i, event?.option === "All" || event?.opId === 2));
       this.frames.set(icon, [box, rim]);
       return icon;

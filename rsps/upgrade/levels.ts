@@ -1,0 +1,42 @@
+import type { WidgetNode } from "../../../widgets/WidgetNode";
+
+/** A place's upgraded items, as the server sends them: [slot, item, level]. In the ring's own window a slot is the number of its picture. */
+type Levels = [slot: number, item: number, level: number][];
+type Place = "pack" | "worn" | "bank" | "mine" | "theirs" | "ring";
+type Text = (text: string, x: number, y: number, w: number, h: number, font: number, color: number, xAlign: number, yAlign: number, shadow: boolean, alpha: number) => void;
+
+const uid = (group: number, file: number) => (group << 16) | file;
+/** Where the game shows a place's items, one after the other. */
+const LISTS = new Map<number, Place>([
+    ...[149, 15, 301, 336, 467].flatMap((group) => [0, 3].map((file): [number, Place] => [uid(group, file), "pack"])),
+    [uid(12, 13), "bank"], [uid(335, 25), "mine"], [uid(335, 28), "theirs"],
+]);
+/** The slots of what one wears, in the order in which the game's two windows have them. */
+const WORN = [0, 1, 2, 3, 4, 5, 7, 9, 10, 12, 13];
+const WORN_AT = new Map([[387, 15], [84, 10]].flatMap(([group, first]) => WORN.map((slot, i): [number, number] => [uid(group, first + i), slot])));
+/** The game's letters, in light purple. */
+const FONT = 495, COLOUR = 0xe0a8ff;
+
+const known = new Map<string, number>();
+const keyOf = (place: Place, slot: number, item: number) => `${place}:${slot}:${item}`;
+
+/** Takes over what the server says. */
+export function setLevels(places: Partial<Record<Place, Levels>>): void {
+    known.clear();
+    for (const [place, levels] of Object.entries(places) as [Place, Levels][]) for (const [slot, item, level] of levels) known.set(keyOf(place, slot, item), level);
+}
+
+/** The level of the item in a part of a window, or 0. */
+export function levelAt(widget: number, slot: number, item: number): number {
+    if (!known.size) return 0;
+    const worn = WORN_AT.get(widget);
+    if (worn !== undefined) return known.get(keyOf("worn", worn, item)) ?? 0;
+    const place = LISTS.get(widget);
+    return known.get(place ? keyOf(place, slot, item) : keyOf("ring", widget, item)) ?? 0;
+}
+
+/** Writes "+3" in the corner of an upgraded item's picture. */
+export function drawLevel(node: WidgetNode, item: number, x: number, y: number, width: number, height: number, alpha: number, text: Text): void {
+    const level = levelAt(node.id ?? node.uid, node.childIndex ?? -1, item);
+    if (level) text(`+${level}`, x, y, width, height, FONT, COLOUR, 2, 2, true, alpha);
+}
