@@ -204,3 +204,41 @@ export function eternalRift() {
   }
   return shape.model();
 }
+
+/** The portal: a circle of stones around a pool of light, which rises in a beam with sparks in it. */
+export function portal() {
+  const next = random(65), shape = new Shape(), wall = () => stone(next() * 0.95), glow = hsl(8, 7, 100), sides = 32, rings = 8, wide = 150;
+  step(shape, 0, 238, 16, 14, () => hsl(8, 1, 70 + next() * 10), wall);
+  step(shape, -16, 198, 14, 14, () => hsl(8, 1, 80 + next() * 8), () => GOLD);
+  // The pool: four arms of light that wind outwards.
+  const light = [hsl(9, 6, 108), hsl(7, 7, 84), hsl(5, 7, 62)];
+  const pool = Array.from({ length: rings + 1 }, (_, ring) => Array.from({ length: sides }, (_, i) => shape.point(Math.cos((i / sides) * FULL) * (wide * ring) / rings, -33, Math.sin((i / sides) * FULL) * (wide * ring) / rings)));
+  for (let ring = 0; ring < rings; ring++) for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides, colour = ring ? light[Math.floor((((i / sides) * 4 + (ring / rings) * 1.5) % 1) * light.length)] : hsl(9, 2, 126);
+    if (ring) shape.both(pool[ring][i], pool[ring][j], pool[ring + 1][j], colour);
+    shape.both(pool[ring][i], pool[ring + 1][j], pool[ring + 1][i], colour);
+  }
+  for (let i = 0; i < 14; i++) { const from = shape.points.length; shape.box([152, -46, -24], [176, -28, 24], () => (i % 2 ? GOLD : BRIGHT)); spin(shape, from, (i / 14) * FULL); }
+  // The beam fades on its way up.
+  const beam = [[146, 0, 176], [128, -150, 200], [118, -300, 226], [112, -430, 246]], around = 14;
+  const hoops = beam.map(([r, y]) => Array.from({ length: around }, (_, i) => shape.point(Math.cos((i / around) * FULL) * r, y - 34, Math.sin((i / around) * FULL) * r)));
+  for (let k = 0; k < 3; k++) for (let i = 0; i < around; i++) {
+    const j = (i + 1) % around, clear = { clear: beam[k][2] };
+    shape.both(hoops[k][i], hoops[k][j], hoops[k + 1][j], glow, clear);
+    shape.both(hoops[k][i], hoops[k + 1][j], hoops[k + 1][i], glow, clear);
+  }
+  for (let i = 0; i < 4; i++) { // four stones, one of them broken off
+    const from = shape.points.length, tall = [250, 210, 130, 250][i];
+    shape.box([180, -56, -34], [248, -10, 34], wall, GOLD);
+    shape.lathe(214, 0, [[-tall, tall < 200 ? 24 : 14], [-56, 25]], 4, wall, { turn: 0.5 });
+    if (tall < 200) shape.lathe(214, 0, [[-tall - 14, 0], [-tall, 24]], 4, wall, { turn: 0.5 });
+    else { shape.lathe(214, 0, [[-tall - 34, 0], [-tall, 20]], 4, () => GOLD, { turn: 0.5 }); crystal(shape, 214, -tall - 44, 0, 13, 46, 8, next); }
+    shape.box([186, -tall * 0.72, -4], [194, -tall * 0.4, 4], glow);
+    spin(shape, from, Math.PI / 4 + (i * Math.PI) / 2);
+  }
+  for (let i = 0; i < 16; i++) { // sparks, smaller the higher they are
+    const angle = i * 2.4, out = 30 + ((i * 37) % 80), size = 8 - i * 0.28, y = -64 - i * 24;
+    shape.lathe(Math.cos(angle) * out, Math.sin(angle) * out, [[y - size * 1.7, 0], [y, size], [y + size * 1.7, 0]], 4, () => hsl(9, 5, 112 + next() * 12));
+  }
+  return shape.model();
+}

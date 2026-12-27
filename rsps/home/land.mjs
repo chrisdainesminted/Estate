@@ -13,7 +13,7 @@ export const RISE = (HIGH - GROUND) * 8;
 export const FLOORS = { lawn: 900, lawn2: 901, moss: 1900, bridge: 1901, slabs: [1902, 1903, 1904, 1905] };
 const WATER = 5;
 /** How wide and deep the game's own things are, where that isn't one tile. */
-const SIZE = { 409: [2, 1], 31858: [2, 2], 29241: [2, 2], 11730: [2, 2], 11729: [2, 2], 11734: [2, 2], 11731: [2, 2], 10822: [3, 3], 1276: [2, 2], 51772: [4, 4], 36681: [2, 2], [Islands.PORTAL]: [4, 2] };
+const SIZE = { 409: [2, 1], 31858: [2, 2], 29241: [2, 2], 11730: [2, 2], 11729: [2, 2], 11734: [2, 2], 11731: [2, 2], 10822: [3, 3], 1276: [2, 2], 51772: [4, 4], 36681: [2, 2] };
 const TREES = [10822, 1276, 51772, 36681], FLOWERS = [1193, 1196, 1198, 1187, 3904, 3906, 4735, 4736, 4738];
 export const FOUNTAIN_SIZE = 7;
 
@@ -196,7 +196,6 @@ export function makeLand(piece) {
   for (const { keeperAt } of Islands.SHOPS) taken.add(key(...keeperAt));
   for (const { id, at, facing } of Islands.STALLS) put(id, ...at, FACING[facing].turn);
   for (const { id, at, facing } of [Islands.POOL, Islands.ALTAR, Islands.OCCULT]) centre(id, at, facing);
-  centre(Islands.PORTAL, Islands.PORTAL_AT, Islands.PORTAL_FACING);
   mark(taken, Islands.OBELISK[0], Islands.OBELISK[1], Islands.OBELISK[0] + 1, Islands.OBELISK[1] + 1);
   for (const [x, y] of [Islands.PIKKUPSTIX, Islands.ARRIVAL, Islands.TURAEL, Islands.DURADEL, Islands.JON]) mark(taken, x - 1, y - 1, x + 1, y + 1);
 

@@ -10,13 +10,13 @@ import { quarter, slabs, water } from "./pictures.mjs";
 import { sunset } from "./sky.mjs";
 import * as stations from "./stations.mjs";
 
-const { CIRCLE, ISLANDS, SOUTH, TEMPLE, USABLE, SKY, PORTAL, HALL } = createRequire(import.meta.url)("./server/Islands.Home.js");
+const { CIRCLE, ISLANDS, SOUTH, TEMPLE, USABLE, SKY, HALL } = createRequire(import.meta.url)("./server/Islands.Home.js");
 const SETTINGS = 2, MAPS = 5, MODELS = 7, PICTURES = 8, TEXTURES = 9;
 const UNDERLAY = 1, OVERLAY = 4, OBJECT = 6;
 /** Numbers of ours that nothing in the game uses. */
 const FIRST = { model: 1_710_001, object: 131_000, picture: 31_001 };
-/** The game's own fountain and portal, which ours are made from. */
-const FOUNTAIN = 57_340, EXIT_PORTAL = 26_727;
+/** The game's own fountain, which ours is made from. */
+const FOUNTAIN = 57_340;
 /** What looks away from the sun is lit a little more, with less between sun and shade: [light, contrast]. */
 const LIGHT = { market: [28, 34], upgrading: [36, 10], eternalStall: [28, 34], eternalRift: [28, 34], eternalAnvil: [20, 16] };
 const STONE = 0xc4b48c, MOSS = 0x3f7a1e;
@@ -84,7 +84,6 @@ export function addHome(store) {
   const grown = Math.round((FOUNTAIN_SIZE / 3) * 0.98 * 128);
   objects.set(object, changed(objects.get(FOUNTAIN), (w) => w.u8(14, FOUNTAIN_SIZE, 15, FOUNTAIN_SIZE, 65).u16(grown).u8(66).u16(grown).u8(67).u16(grown)));
   numbers.set("fountain", object);
-  objects.set(free(objects, PORTAL, "object"), changed(objects.get(EXIT_PORTAL), (w) => w.u8(2).text("Portal").u8(30).text("Teleport")));
   store.put(SETTINGS, OBJECT, objects);
   store.put(MODELS, free(store.table(MODELS).groups, SKY, "model"), new Map([[0, writeModel(sunset())]]));
 

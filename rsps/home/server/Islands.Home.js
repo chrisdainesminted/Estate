@@ -44,8 +44,6 @@ const ALTAR = { id: 409, at: on(EAST, 0, 11), facing: "S" };
 const OCCULT = { id: 31858, at: on(EAST, 11, 0), facing: "W" };
 /** The obelisk's south-west corner: the Summoning plugin puts it there. */
 const OBELISK = on(EAST, -1, -12), PIKKUPSTIX = on(EAST, 4, -10);
-/** Beside where players arrive, and it looks at them. */
-const PORTAL_AT = on(MAIN, -7, -11), PORTAL_FACING = "E";
 
 const ARRIVAL = on(MAIN, 0, -11);
 const TURAEL = on(MAIN, -6, 0), DURADEL = on(MAIN, 6, 0), JON = on(MAIN, 5, -7);
@@ -76,6 +74,8 @@ const KING = [HALL_AT[0], HALL_AT[1] + 5];
  * Numbers go down from the portal's, as the game can't send higher ones.
  */
 const usable = (piece, down, at, size, facing, name, ...options) => ({ piece, id: PORTAL - down, at, size, facing, name, options });
+/** On the square, to the left of where players arrive, so that the way to the fountain stays open. */
+const GATE = usable("portal", 0, on(MAIN, -5, -10), 3, "S", "Portal", "Teleport");
 const STATION = usable("upgrading", 1, on(WEST, 0, 0), 5, "E", "Upgrading station", "Upgrade");
 /** What trains a skill for as long as a player stays, around the pool. */
 const ETERNAL = [
@@ -87,12 +87,12 @@ const ETERNAL = [
   usable("eternalAnvil", 7, on(EAST, 18, 0), 3, "W", "Eternal anvil", "Smith", "Craft"),
   usable("eternalRift", 8, on(EAST, 0, -18), 3, "N", "Eternal rift", "Craft-runes"),
 ];
-const USABLE = [STATION, ...ETERNAL];
+const USABLE = [GATE, STATION, ...ETERNAL];
 const world = ([x, y]) => [ORIGIN[0] + x, ORIGIN[1] + y];
 /** The whole of home, sky included. */
 const ZONE = { minX: ORIGIN[0], maxX: ORIGIN[0] + TILES - 1, minY: ORIGIN[1], maxY: ORIGIN[1] + TILES - 1 };
 
 module.exports = {
   SQUARES, TILES, SKY, PORTAL, MAIN, TEMPLE, WEST, EAST, SOUTH, ISLANDS, FACING, turned, STANDS, CLERK, BANKER, COUNTER, BOOTHS, SHOPS, STALLS,
-  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, PORTAL_AT, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, PORTAL_FACING, KING, ZONE, world, ETERNAL, STATION, USABLE,
+  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, KING, ZONE, world, ETERNAL, STATION, USABLE,
 };

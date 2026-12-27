@@ -27,7 +27,7 @@ const TIPS = [
   "Adventurer Jon, by the fountain at home, can change your game mode or XP rate to something easier.",
   "With 99 in every skill, King Roald, in the temple at home, lets you start over and earn something nobody can buy.",
   "Monsters all over the world drop charms, which turn into familiars at a Summoning obelisk.",
-  "The portal beside the fountain at home opens the teleport window.",
+  "The circle of light on the square at home is a portal. It opens the teleport window.",
   "Daemonheim is under the skilling teleports. Every one of its floors is different each time.",
   "The shops at home are in the temple on the southern island.",
   "The Eternal spots around the pool at home train a skill until you stop, at half the experience.",

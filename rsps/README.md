@@ -275,7 +275,8 @@ Teleport of every spellbook goes there at once.
 - East are an altar, an altar to change spellbooks (each book still needs its quest), a pool that restores
   everything, Pikkupstix with an obelisk, four stalls to steal from, and the Eternal spots.
 
-A bridge in a circle joins the four outer islands. The portal beside the fountain opens the teleport window.
+A bridge in a circle joins the four outer islands. The circle of light on the square is the
+portal: it opens the teleport window.
 
 The Eternal spots (`home/server/Eternal.Home.js`) train a skill after one click until the player does something
 else: tree, rock, pond, stall, flame (Cooking or Firemaking), anvil (Smithing or Crafting) and rift (Runecraft).
