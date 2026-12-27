@@ -6,15 +6,17 @@ const Progress = require("./Progress.Relics");
 const Tree = require("./Tree.Relics");
 const Watch = require("./Watch.Relics");
 const Perks = require("./Perks.Relics");
-const { makeTree, makeList } = require("./Window.Relics");
+const { makeTree, makeList, makeSide, SIDE } = require("./Window.Relics");
 const { SEAL } = require("../prestige/Ranks.Prestige");
 
 const PROGRESS = "relics2010:progress", CHOSEN = "relics2010:chosen";
 /** More achievements than this at the same moment get one line together. */
 const FEW = 3;
-let api, tree, list, lookAt;
+/** The journal's fourth tab: the game keeps it for a guide to beginners that needs Tutorial Island, which is off here. */
+const TAB = 3, TAB_BUTTON = (629 << 16) | 26;
+let api, tree, list, side, lookAt;
 /** What has just been done and isn't told yet, and each player's points, which only change with that. */
-const news = new Map(), points = new WeakMap(), looked = new WeakSet();
+const news = new Map(), moved = new Set(), points = new WeakMap(), looked = new WeakSet();
 
 const isReal = (player) => Boolean(player?.isPlayer?.()) && !player.isPlayerBot?.();
 function stateOf(player) {
@@ -34,6 +36,7 @@ const has = (player, relic) => isReal(player) && Tree.has(relic, pointsOf(player
 function did(player, kind, facts, amount) {
   if (!isReal(player)) return;
   const done = Progress.count(stateOf(player), kind, facts, amount);
+  moved.add(player);
   if (!done.length) return;
   points.delete(player);
   news.set(player, [...(news.get(player) ?? []), ...done]);
@@ -47,12 +50,14 @@ function tell() {
     if (done.length > FEW) player.sendMessage(`<col=a05a00>You finished ${done.length} achievements, for ${gained.toLocaleString("en-US")} points!</col>`);
     else for (const one of done) player.sendMessage(`<col=a05a00>Achievement done: ${one.name}.</col> ${one.words}: ${one.points} points.`);
     const open = Tree.COLUMNS.filter((column) => column.points > now - gained && column.points <= now);
-    if (open.some(({ relics }) => relics.length > 1)) player.sendMessage("<col=6a1fa0>You can pick a new relic!</col> Type ::relics to see them.");
+    if (open.some(({ relics }) => relics.length > 1)) player.sendMessage("<col=6a1fa0>You can pick a new relic!</col> They are in your journal, under the orange star.");
     if (open.some(({ relics }) => relics.length === 1)) player.sendMessage("<col=6a1fa0>You have the last relic, Soul Steal!</col> Your Dominion weapon takes souls from now on.");
     api.emitCustomEvent("persistence:save", { player, reason: "achievement" });
     if (list.panel.isOpen(player)) list.draw(player);
     if (tree.panel.isOpen(player)) tree.draw(player);
   }
+  for (const player of moved) if (player.isRegistered() && side.panel.isOpen(player)) side.draw(player);
+  moved.clear();
 }
 
 function pick(player, key) {
@@ -70,14 +75,16 @@ function pick(player, key) {
   api.emitCustomEvent("persistence:save", { player, reason: "relic" });
   tree.look(player, null);
   tree.draw(player);
+  moved.add(player);
 }
 /** A window opens over nothing else somebody is doing. */
-function open(window, { player }) {
+function open(window, { player }, ...more) {
   if (!isReal(player)) return;
   const inOurs = tree.panel.isOpen(player) || list.panel.isOpen(player);
   if (!inOurs && player.busy()) return void player.sendMessage("Finish what you are doing first.");
-  window.open(player);
+  window.open(player, ...more);
 }
+const openTab = (player) => api.emitCustomEvent("side-journal:mount", { player, groupId: SIDE, tabIndex: TAB });
 
 module.exports = {
   name: "Relics",
@@ -88,6 +95,14 @@ module.exports = {
     api.persistAttribute(CHOSEN);
     tree = makeTree({ pick, achievements: (player) => list.open(player) }, seeTree);
     list = makeList({ relics: (player) => tree.open(player) }, stateOf);
+    side = makeSide({ relics: (player) => open(tree, { player }), achievements: (player, group) => open(list, { player }, group) }, (player) => ({ ...seeTree(player), state: stateOf(player) }));
+    side.panel.register(api);
+    api.onInterfaceActionButton(TAB_BUTTON, ({ player }) => { openTab(player); return true; });
+    api.onCustomEvent("side-journal:restore-tab", ({ player, tabIndex }) => { if (tabIndex === TAB) openTab(player); });
+    api.onCustomEvent("side-journal:mounted", ({ player, groupId }) => {
+      player.getPacketSender().sendInterfaceActions(TAB_BUTTON, ["Relics"]);
+      if (groupId === SIDE) side.draw(player);
+    });
     tree.panel.register(api);
     list.panel.register(api);
     lookAt = Watch.register(api, did);

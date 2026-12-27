@@ -28,6 +28,8 @@ const LOOKS = {
 };
 /** Relics and achievements: the same, a little darker. */
 LOOKS.relics = { ...LOOKS.exchange, window: 31165 };
+/** The same in a tab of the journal, which has its own ground and nothing around it. */
+LOOKS.journal = { ...LOOKS.relics, bare: { width: 184, height: 233 } };
 /** Every window's name is a drawing too. */
 const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Choose your weapon": 30149, "Pet's Tools": 30168, "Pet's Bag": 30169, "Slayer Gem": 30166, "Choose your reward": 30167, "Upgrading Station": 30175 };
 const CORNER = 5;
@@ -41,6 +43,12 @@ class Panel {
   constructor(id, title, build, look = "steel") {
     const { createWidgetGroup } = group();
     Object.assign(this, { id, title, look: LOOKS[look], presses: new Map(), frames: new Map(), scroll: [], next: 1, ...createWidgetGroup(id) });
+    if (this.look.bare) {
+      const { width, height } = this.look.bare;
+      this.root = this.body = this.add(0, -1, { rawWidth: width, rawHeight: height, width, height });
+      this.parts = build(this);
+      return;
+    }
     this.root = this.add(0, -1, { rawWidth: FRAME.width, rawHeight: FRAME.height, ...FRAME, xPositionMode: 1, yPositionMode: 1 });
     this.picture([0, 0, FRAME.width, FRAME.height], this.look.window, this.root);
     if (this.look.plates) this.heading = this.text([70, 6, FRAME.width - 140, 22], title, { textColor: GOLD, fontId: 496, xTextAlignment: 1 }, this.root);

@@ -347,7 +347,9 @@ somebody who takes it off a dead player gets it plain.
 
 379 achievements in eight groups give points, 13,495 in all, and points open a tree of relics (`::achievements` and
 `::relics`). Players pick one relic in each of seven columns, at 250 points up to 10,000; the eighth, Soul Steal at 12,500,
-comes by itself. A Royal seal swaps one relic for another of the same column. A prestige takes none of it away.
+comes by itself. A Royal seal swaps one relic for another of the same column. A prestige takes none of it away. The journal's
+fourth tab, the orange star, shows the points, the picked relics and the four achievements somebody is closest to. In the base
+game that tab is a guide to beginners who come from Tutorial Island, which is off here.
 
 `relics/server/List.Relics.js` has the achievements, `Tree.Relics.js` the relics, `Watch.Relics.js` hears what players do,
 `Progress.Relics.js` counts it and `Perks.Relics.js` has what the relics do. A few things are changed in the game's own files

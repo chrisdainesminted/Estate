@@ -21,8 +21,8 @@ Module._load = function load(name, ...rest) {
 };
 const { ALL, GROUPS } = require("../relics/server/List.Relics.js");
 const Progress = require("../relics/server/Progress.Relics.js"), Tree = require("../relics/server/Tree.Relics.js"), Perks = require("../relics/server/Perks.Relics.js");
-const { BADGE, BADGES, WINDOW } = require("../relics/server/Art.Relics.js");
-const { makeTree, makeList, TREE, LIST } = require("../relics/server/Window.Relics.js");
+const { BADGE, BADGES, SMALL, WINDOW } = require("../relics/server/Art.Relics.js");
+const { makeTree, makeList, makeSide, TREE, LIST, SIDE } = require("../relics/server/Window.Relics.js");
 const plugin = require("../relics/server/Relics.plugin.js"), { SEAL } = require("../prestige/server/Ranks.Prestige.js");
 
 /** What has to happen for an achievement, as Watch.Relics says it: [kind, facts, amount]. */
@@ -79,7 +79,7 @@ test("the tree is what was agreed: a relic a column, the last one by itself", ()
 test("every badge has its picture, on a number the game store has nothing under", () => {
   const files = readdirSync(new URL("../windows/sprites/", import.meta.url)).map((name) => +name.split("-")[0]);
   assert.equal(new Set(files).size, files.length);
-  for (const id of [WINDOW, ...BADGES.flatMap(({ name }) => Object.values(BADGE[name]))]) {
+  for (const id of [WINDOW, ...Object.values(SMALL), ...BADGES.flatMap(({ name }) => Object.values(BADGE[name]))]) {
     assert.ok(files.includes(id), `${id}`);
     assert.ok(id > 31_005, `${id}`);
   }
@@ -171,6 +171,42 @@ test("the windows have every relic and every achievement, and a picked relic is 
     const all = new Set(panel.widgets.map(({ text }) => text));
     for (const word of words) assert.ok(all.has(word), word);
   }
+});
+
+test("almost done is what somebody is closest to, once for each thing it counts", () => {
+  const state = Progress.fresh();
+  Progress.count(state, "kill", { npc: "Chicken" }, 40);
+  const near = Progress.closest(state, 4);
+  assert.deepEqual([near.length, near[0].name, near[0].now, near[0].need], [4, "Chicken run", 40, 50]);
+  assert.equal(new Set(near.map(({ measure }) => measure)).size, 4);
+  Progress.count(state, "kill", { npc: "Chicken" }, 10);
+  assert.notEqual(Progress.closest(state, 1)[0].name, "Chicken run");
+  for (const one of Progress.ACHIEVEMENTS) for (const deed of deeds(one)) Progress.count(state, ...deed);
+  assert.deepEqual(Progress.closest(state, 4), []);
+});
+
+test("the journal's tab has the points, the relics picked and what is almost done", () => {
+  const said = new Map(), shown = new Set(), packets = {
+    sendString: (words, id) => said.set(id, words), sendInterfaceDisplayState: (id, hidden) => (hidden ? shown.delete(id) : shown.add(id)), isSubInterfaceOpen: (id) => id === SIDE,
+  };
+  const me = person({ getPacketSender: () => new Proxy(packets, { get: (all, name) => all[name] ?? (() => {}) }) });
+  const state = Progress.fresh(), see = { points: 2195, chosen: { 0: "double-haul", 1: "light-feet", 2: "clue-master" }, state }, asked = [];
+  Progress.count(state, "kill", { npc: "Chicken" }, 40);
+  const side = makeSide({ relics: () => asked.push("relics"), achievements: (_, group) => asked.push(group) }, () => see);
+  assert.equal(side.panel.isOpen(me), true);
+  side.draw(me);
+  const words = [...said.values()].map((line) => line.replace(/<[^>]+>/g, ""));
+  for (const line of ["2,195 points", "805 to the next relic", "Chicken run", "40/50"]) assert.ok(words.includes(line), line);
+  const small = side.panel.widgets.filter(({ uid, spriteId }) => shown.has(uid) && Object.values(SMALL).includes(spriteId)).map(({ spriteId }) => Object.keys(SMALL).find((name) => SMALL[name] === spriteId));
+  assert.deepEqual(small.map((name) => name.split("-")[1]), ["got", "got", "got", "shut", "shut", "shut", "shut", "shut"]);
+  // Nothing sticks out of the 184 by 233 the journal has. Bars that fill wait to the left of their own place, which cuts them off.
+  for (const { rawX: x = 0, rawY: y = 0, rawWidth: width, rawHeight: height } of side.panel.widgets) assert.ok(y >= 0 && x + width <= 184 && y + height <= 233, `${x},${y} ${width}x${height}`);
+  const row = side.panel.widgets.find(({ actions }) => actions?.[0] === "Show in the list");
+  side.panel.presses.get(row.uid)(me);
+  assert.deepEqual(asked, ["Monsters"]);
+  see.points = 3000;
+  side.draw(me);
+  assert.ok([...said.values()].some((line) => line.includes("You can pick a relic!")));
 });
 
 test("picking takes points, swapping takes a Royal seal, and other files can ask who has what", () => {

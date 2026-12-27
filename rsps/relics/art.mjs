@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
-const { BADGES, BADGE, WINDOW } = require("./server/Art.Relics.js");
+const { BADGES, BADGE, SMALL, WINDOW } = require("./server/Art.Relics.js");
 const sprite = (name) => fileURLToPath(new URL(`../windows/sprites/${name}.png`, import.meta.url));
 
 /** What is on each badge, on a 24 by 24 square. */
@@ -42,11 +42,11 @@ const OUTSIDE = "M12 23.500L3 17.500 .7 7.500 6 1H18L23.300 7.500 21 17.500Z", I
 const COLOURS = { got: ["#ffb24a", "#c23a18", "#7a1509", "#ffe9b0"], open: ["#e07a2a", "#4a3a2c", "#30261c", "#c9b79c"], shut: ["#4b463e", "#2a2620", "#201c17", "#5c564c"] };
 const LAST = { got: ["#d9a4ff", "#7a35c0", "#3a1266", "#f4e4ff"], shut: ["#7d5aa6", "#33224a", "#231733", "#9a7cc0"] };
 
-function badge(name, state) {
-  const last = name === "soul", [rim, top, bottom, ink] = (last ? LAST : COLOURS)[state === "open" && last ? "got" : state], size = last ? 52 : 34;
+function badge(name, state, small) {
+  const last = name === "soul", [rim, top, bottom, ink] = (last ? LAST : COLOURS)[state], size = small ? 20 : last ? 52 : 34;
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
     <path d="${OUTSIDE}" fill="#0d0a07"/><path d="${OUTSIDE}" transform="translate(12 12) scale(.93) translate(-12 -12)" fill="${rim}"/><path d="${INSIDE}" fill="url(#g)" stroke="#0d0a07" stroke-width=".7"/>
-    <g transform="translate(12 11.500) scale(.47) translate(-12 -12)" fill="${ink}" stroke="${ink}" stroke-width="0">${SIGNS[name]}</g></svg>`;
+    <g transform="translate(12 11.500) scale(${small ? .56 : .47}) translate(-12 -12)" fill="${ink}" stroke="${ink}" stroke-width="0">${SIGNS[name] ?? ""}</g></svg>`;
 }
 
 const browser = await chromium.launch(), page = await browser.newPage({ deviceScaleFactor: 1 });
@@ -55,6 +55,10 @@ for (const { name } of BADGES) {
     await page.setContent(`<body style="margin:0">${badge(name, state)}`);
     await page.locator("svg").screenshot({ path: sprite(`${BADGE[name][state]}-relic-${name}-${state}`), omitBackground: true });
   }
+}
+for (const [name, id] of Object.entries(SMALL)) {
+  await page.setContent(`<body style="margin:0">${badge(...name.split("-"), true)}`);
+  await page.locator("svg").screenshot({ path: sprite(`${id}-relic-small-${name}`), omitBackground: true });
 }
 // The stores' window, a little darker.
 await page.setContent(`<body style="margin:0"><img style="display:block;filter:brightness(.82)" src="data:image/png;base64,${readFileSync(sprite("30176-window-exchange")).toString("base64")}">`);

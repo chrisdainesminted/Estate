@@ -91,4 +91,12 @@ function count(state, kind, facts = {}, amount = 1) {
 /** The points of everything done. One that is gone from the list gives none. */
 const pointsOf = ({ done }) => done.reduce((sum, key) => sum + (BY_KEY.get(key)?.points ?? 0), 0);
 
-module.exports = { ACHIEVEMENTS, BY_KEY, KINDS: new Set(BY_KIND.keys()), SPOTS, fresh, count, reached, pointsOf };
+/** The achievements somebody is closest to, one for each thing they count, and those not begun yet if there are too few. */
+function closest(state, many) {
+  const done = new Set(state.done), seen = new Set();
+  return ACHIEVEMENTS.filter(({ key }) => !done.has(key)).map((one) => ({ ...one, now: reached(state, one) }))
+    .sort((a, b) => b.now / b.need - a.now / a.need || a.points - b.points)
+    .filter(({ measure }) => !seen.has(measure) && seen.add(measure)).slice(0, many);
+}
+
+module.exports = { ACHIEVEMENTS, BY_KEY, KINDS: new Set(BY_KIND.keys()), SPOTS, fresh, count, reached, pointsOf, closest };

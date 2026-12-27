@@ -48,6 +48,9 @@ export const RELIC_EDITS = [
     ["const { actionExperience, scheduledTicks } = require", "const { actionExperience, actionInterval } = require"],
     ["wait = scheduledTicks(Common.api, player, Common.core.Skill.HERBLORE, recipe.ticks);", 'wait = actionInterval(Common.api, player, Common.core.Skill.HERBLORE, "mix", recipe.ticks);'],
   ]],
+  // The journal's fourth tab is ours, and always there.
+  ["server/plugins/achievements/adventurepaths/Progress.AdventurePaths.js", [["        enabled ? 1 : Common.eligible(player) ? 2 : 0,\n", "        1,\n"]]],
+  ["server/plugins/achievements/adventurepaths/Journal.AdventurePaths.js", [["    api.onInterfaceActionClick(click);\n", "    // A click on the tab opens the relics' page (plugins/imported/relics).\n"]]],
   // Rune Well: spells on items ask what saves their runes, as fighting spells do.
   ["server/src/main/typescript/elvarg/net/packet/impl/MagicOnItemPacketListener.ts", [[
     "  private consumeRunes(player: any, costs: Item[]): void {\n", '  private consumeRunes(player: any, costs: Item[]): void {\n    const saving = { player, target: null, offensive: false, saved: false, message: null };\n    PluginManager.emitCustomEvent("magic:rune-saving", saving);\n    if (saving.saved) return;\n',

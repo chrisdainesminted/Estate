@@ -1,14 +1,14 @@
 /** The two windows of the relics: the tree itself, and the achievements that give the points for it. */
 const path = require("path");
 const { COLUMNS, RELICS, MOST, isOpen, picked, waiting } = require("./Tree.Relics");
-const { ACHIEVEMENTS, reached } = require("./Progress.Relics");
+const { ACHIEVEMENTS, reached, closest } = require("./Progress.Relics");
 const { GROUPS } = require("./List.Relics");
-const { BADGE } = require("./Art.Relics");
+const { BADGE, SMALL } = require("./Art.Relics");
 
-const TREE = 30126, LIST = 30128;
+const TREE = 30126, LIST = 30128, SIDE = 30129;
 const YELLOW = 0xffd65a, WHITE = 0xffffff, BLACK = 0x0e0b08, ORANGE = 0xffb83f, GREEN = 0x78d264, OUT = 0x786f64, VIOLET = 0xc8a0f0;
 const OPEN = { ground: 0x383027, rim: 0x6e604c }, SHUT = { ground: 0x26211b, rim: 0x3a332b };
-const SMALL = 494, BOLD = 496;
+const THIN = 494, BOLD = 496;
 /** The bar of points, and where the columns stand, in the window's own pixels. */
 const BAR = { x: 9, y: 32, width: 476, height: 19 }, FIRST = 10, STEP = 59.5, COLUMN = { y: 74, width: 56, height: 234 }, BADGE_SIZE = 34;
 /** Where the badges of a column stand: three of them, or the last one alone. */
@@ -49,12 +49,12 @@ function makeTree(press, see) {
     const columns = COLUMNS.map(({ points, relics }, i) => {
       const x = FIRST + Math.floor(i * STEP), whole = [x, COLUMN.y, COLUMN.width, COLUMN.height];
       const shut = cell(p, whole, SHUT), open = cell(p, whole, OPEN, undefined, { isHidden: true, hidden: true });
-      const need = p.text([x, COLUMN.y + 3, COLUMN.width, 15], thousands(points), { textColor: OUT, fontId: SMALL, xTextAlignment: 1 });
+      const need = p.text([x, COLUMN.y + 3, COLUMN.width, 15], thousands(points), { textColor: OUT, fontId: THIN, xTextAlignment: 1 });
       return { shut, open, need, relics: relics.map((relic, j) => {
         const last = relics.length === 1, size = last ? 52 : BADGE_SIZE, y = PLACES[relics.length][j], box = p.box([x + 1, y - 2, COLUMN.width - 2, size + 32], { opacity: 255, actions: [`Look at <col=ff9040>${relic.name}</col>`], flags: 2 });
         p.presses.set(box, (player) => look(player, relic.key));
         const states = Object.fromEntries(Object.entries(BADGE[relic.badge]).map(([state, sprite]) => [state, p.picture([x + (COLUMN.width - size) / 2, y, size, size], sprite, undefined, state === "shut" ? {} : { isHidden: true, hidden: true })]));
-        const name = p.text([x, y + size + 1, COLUMN.width, 28], "", { fontId: SMALL, xTextAlignment: 1, lineHeight: 13 });
+        const name = p.text([x, y + size + 1, COLUMN.width, 28], "", { fontId: THIN, xTextAlignment: 1, lineHeight: 13 });
         return { ...relic, last, lines: relic.name.split(" "), states, says: name };
       }) };
     });
@@ -66,7 +66,7 @@ function makeTree(press, see) {
     const question = p.text([x, y + 6, width, 18], "", { textColor: DIM, xTextAlignment: 1 }, card);
     const faces = Object.fromEntries([...RELICS.values()].map(({ key, badge }) => { const size = badge === "soul" ? 52 : BADGE_SIZE; return [key, p.picture([x + (width - size) / 2, y + (badge === "soul" ? 22 : 30), size, size], BADGE[badge].got, card, { isHidden: true, hidden: true })]; }));
     const title = p.text([x, y + 72, width, 18], "", { textColor: ORANGE, fontId: BOLD, xTextAlignment: 1 }, card), does = p.text([x + 14, y + 90, width - 28, 32], "", { xTextAlignment: 1, lineHeight: 15 }, card);
-    const note = p.text([x + 14, y + 122, width - 28, 18], "", { textColor: YELLOW, fontId: SMALL, xTextAlignment: 1 }, card);
+    const note = p.text([x + 14, y + 122, width - 28, 18], "", { textColor: YELLOW, fontId: THIN, xTextAlignment: 1 }, card);
     const both = p.put(0, [x, y + 142, width, 28], { isHidden: true, hidden: true }, card), alone = p.put(0, [x, y + 142, width, 28], {}, card);
     const go = p.button([60, 0, 110, 28], "Pick this one", (player) => { const relic = looking.get(player); if (relic) press.pick(player, relic); }, "Pick", both);
     p.button([180, 0, 110, 28], "Back", (player) => look(player, null), "Back", both);
@@ -165,8 +165,56 @@ function makeList(press, see) {
     panel.parts.views.forEach(({ parts }, i) => panel.show(player, parts, i === which));
     draw(player);
   }
-  function open(player) { panel.open(player); show(player, shown.get(player) ?? 0); }
+  function open(player, group) { panel.open(player); show(player, group ? GROUPS.indexOf(group) : shown.get(player) ?? 0); }
   return { panel, open, draw };
 }
 
-module.exports = { makeTree, makeList, TREE, LIST };
+/** The journal's own tab: the points, the relics, and what somebody is closest to. `see(player)`: { points, chosen, state }. */
+const NEAR = 4;
+function makeSide(press, see) {
+  const { Panel, thousands } = kit(), near = new WeakMap(), width = 184;
+  const panel = new Panel(SIDE, "Relics", (p) => {
+    p.text([0, 4, width, 18], "Relics", { textColor: ORANGE, fontId: BOLD, xTextAlignment: 1 });
+    cell(p, [5, 24, width - 10, 15], { ground: 0x4a100a });
+    const bar = meter(p, [5, 24, width - 10, 15], 0xce461e, 0xe86832);
+    const earned = p.text([5, 24, width - 10, 15], "", { textColor: WHITE, xTextAlignment: 1 }), news = p.text([0, 40, width, 16], "", { textColor: YELLOW, xTextAlignment: 1 });
+    const slots = COLUMNS.map(({ relics }, i) => {
+      const at = [5 + Math.round(i * 22), 58, 20, 20], last = relics.length === 1;
+      const states = Object.fromEntries([...relics.map(({ key, badge }) => [key, SMALL[`${badge}-got`]]), ...(last ? [] : [["open", SMALL["none-open"]]]), ["shut", SMALL[last ? "soul-shut" : "none-shut"]]].map(([state, sprite]) => [state, p.picture(at, sprite, undefined, state === "shut" ? {} : { isHidden: true, hidden: true })]));
+      p.presses.set(p.box(at, { opacity: 255, actions: ["Relics"], flags: 2 }), press.relics);
+      return { states, last };
+    });
+    p.text([5, 82, width - 10, 16], "Almost done", { textColor: ORANGE, fontId: BOLD });
+    const rows = Array.from({ length: NEAR }, (_, i) => {
+      const y = 99 + i * 27, name = p.text([5, y, width - 10, 16], ""), far = p.text([5, y, width - 10, 16], "", { textColor: WHITE, xTextAlignment: 2 });
+      p.box([5, y + 16, width - 10, 6], { color: 0x18130e, mouseOverColor: 0x18130e });
+      const todo = meter(p, [6, y + 17, width - 12, 4], 0xce6e1e);
+      p.presses.set(p.box([0, y, width, 25], { opacity: 255, actions: ["Show in the list"], flags: 2 }), (player) => press.achievements(player, near.get(player)?.[i]?.group));
+      return { name, far, todo };
+    });
+    p.button([2, 210, 89, 20], "Relics", press.relics);
+    p.button([93, 210, 89, 20], "Achievements", (player) => press.achievements(player));
+    return { bar, earned, news, slots, rows };
+  }, "journal");
+  panel.isOpen = (player) => player.getPacketSender().isSubInterfaceOpen(SIDE);
+  function draw(player) {
+    const { bar, earned, news, slots, rows } = panel.parts, { points, chosen, state } = see(player), free = waiting(points, chosen), next = COLUMNS.find((column) => column.points > points);
+    fill(player, bar, points / MOST);
+    panel.say(player, earned, `${thousands(points)} points`);
+    panel.say(player, news, free ? (free > 1 ? `You can pick ${free} relics!` : "You can pick a relic!") : next ? `${thousands(next.points - points)} to the next relic` : "You have them all!");
+    slots.forEach(({ states, last }, i) => {
+      const now = picked(i, points, chosen)?.key ?? (isOpen(i, points) && !last ? "open" : "shut");
+      for (const [name, id] of Object.entries(states)) panel.show(player, id, name === now);
+    });
+    const first = closest(state, NEAR);
+    near.set(player, first);
+    rows.forEach(({ name, far, todo }, i) => {
+      const one = first[i];
+      panel.say(player, name, one?.name ?? (i || first.length ? "" : "Everything is done!")).say(player, far, one ? `${thousands(one.now)}/${thousands(one.need)}` : "");
+      fill(player, todo, one ? one.now / one.need : 0);
+    });
+  }
+  return { panel, draw };
+}
+
+module.exports = { makeTree, makeList, makeSide, TREE, LIST, SIDE };
