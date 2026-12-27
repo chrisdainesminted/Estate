@@ -1,7 +1,7 @@
 /** The two windows of the relics: the tree itself, and the achievements that give the points for it. */
 const path = require("path");
 const { COLUMNS, RELICS, MOST, isOpen, picked, waiting } = require("./Tree.Relics");
-const { ACHIEVEMENTS, reached, closest } = require("./Progress.Relics");
+const { ACHIEVEMENTS, as, reached, closest } = require("./Progress.Relics");
 const { GROUPS } = require("./List.Relics");
 const { BADGE, SMALL } = require("./Art.Relics");
 
@@ -35,7 +35,10 @@ function meter(p, [x, y, width, height], colour, light, parent) {
 /** Any progress shows, and only all of it fills the bar. */
 const fill = (player, { inside, width }, part) => player.getPacketSender().sendInterfacePosition(inside, Math.min(part >= 1 ? 0 : -1, Math.max(part > 0 ? 1 : 0, Math.floor(width * part)) - width), 0);
 
-/** `press`: { pick(player, relic), achievements(player) }; `see(player)`: { points, chosen }. */
+/**
+ * `press`: { pick(player, relic), pickExtra(player, relic), achievements(player) }; `see(player)`: { points, chosen, room, extra },
+ * where `room` is for one more relic in the trimmed cape, and `extra` is the one in it.
+ */
 function makeTree(press, see) {
   const { Panel, DIM, thousands } = kit(), looking = new WeakMap();
   const at = (points) => Math.floor((BAR.width * points) / MOST);
@@ -71,38 +74,44 @@ function makeTree(press, see) {
     const go = p.button([60, 0, 110, 28], "Pick this one", (player) => { const relic = looking.get(player); if (relic) press.pick(player, relic); }, "Pick", both);
     p.button([180, 0, 110, 28], "Back", (player) => look(player, null), "Back", both);
     p.button([120, 0, 110, 28], "Back", (player) => look(player, null), "Back", alone);
-    return { bar, earned, news, columns, card, question, faces, title, does, note, both, alone, go };
+    const three = p.put(0, [x, y + 142, width, 28], { isHidden: true, hidden: true }, card);
+    p.button([8, 0, 110, 28], "Swap", (player) => { const relic = looking.get(player); if (relic) press.pick(player, relic); }, "Swap", three);
+    p.button([120, 0, 110, 28], "Put in my cape", (player) => { const relic = looking.get(player); if (relic) press.pickExtra(player, relic); }, "Put in my cape", three);
+    p.button([232, 0, 110, 28], "Back", (player) => look(player, null), "Back", three);
+    return { bar, earned, news, columns, card, question, faces, title, does, note, both, alone, three, go };
   }, "relics");
 
-  /** What somebody can do with a relic: words under it, and what the button says, if there is one. */
+  /** What somebody can do with a relic: words under it, what the button says, if there is one, and whether it may go in their cape. */
   function chance(player, relic) {
-    const { points, chosen } = see(player), { column } = RELICS.get(relic), here = picked(column, points, chosen), last = COLUMNS[column].relics.length === 1;
+    const { points, chosen, room, extra } = see(player), { column } = RELICS.get(relic), here = picked(column, points, chosen), last = COLUMNS[column].relics.length === 1;
     if (!isOpen(column, points)) return [`${last ? "It comes" : "Opens"} at ${thousands(COLUMNS[column].points)} points. You have ${thousands(points)}.`];
     if (here?.key === relic) return [last ? "It's yours." : "You have this one."];
+    if (room && extra === relic) return ["It's in your cape, and works while you wear it."];
+    if (room && here) return [extra ? "Either swap takes a Royal seal." : "Your cape has room for one more relic.", "Swap", true];
     return here ? [`You have ${here.name}. Swapping takes a Royal seal.`, "Swap"] : ["You can only pick one of these three.", "Pick this one"];
   }
   function look(player, relic) {
-    const { card, question, faces, title, does, note, both, alone, go } = panel.parts, before = looking.get(player);
+    const { card, question, faces, title, does, note, both, alone, three, go } = panel.parts, before = looking.get(player);
     looking.set(player, relic);
     if (before && before !== relic) panel.show(player, faces[before], false);
     if (!relic) return void panel.show(player, card, false);
-    const one = RELICS.get(relic), [words, button] = chance(player, relic);
+    const one = RELICS.get(relic), [words, button, cape = false] = chance(player, relic);
     panel.say(player, question, COLUMNS[one.column].question).say(player, title, one.name).say(player, does, one.does).say(player, note, words);
     if (button) panel.say(player, go, button);
-    panel.show(player, faces[relic], true).show(player, both, Boolean(button)).show(player, alone, !button).show(player, card, true);
+    panel.show(player, faces[relic], true).show(player, both, Boolean(button) && !cape).show(player, three, cape).show(player, alone, !button).show(player, card, true);
   }
   function draw(player) {
-    const { bar, earned, news, columns } = panel.parts, { points, chosen } = see(player), free = waiting(points, chosen), next = COLUMNS.find((column) => column.points > points);
+    const { bar, earned, news, columns } = panel.parts, { points, chosen, room, extra } = see(player), free = waiting(points, chosen), next = COLUMNS.find((column) => column.points > points);
     fill(player, bar, points / MOST);
     panel.say(player, earned, `${thousands(points)} points earned`);
-    panel.say(player, news, free ? (free > 1 ? `You can pick ${free} new relics!` : "You can pick a new relic!") : next ? dyed(`${thousands(next.points - points)} points to the next relic`, 0xb4aba0) : "You have them all!");
+    panel.say(player, news, free ? (free > 1 ? `You can pick ${free} new relics!` : "You can pick a new relic!") : next ? dyed(`${thousands(next.points - points)} points to the next relic`, 0xb4aba0) : room && !extra ? "Your cape has room for one more relic: pick any!" : "You have them all!");
     columns.forEach((column, i) => {
       const open = isOpen(i, points), have = picked(i, points, chosen);
       panel.show(player, column.open, open).show(player, column.shut, !open).say(player, column.need, dyed(thousands(COLUMNS[i].points), open ? YELLOW : OUT));
       for (const relic of column.relics) {
-        const state = have?.key === relic.key ? "got" : open ? "open" : "shut";
+        const inCape = room && extra === relic.key, state = have?.key === relic.key || inCape ? "got" : open ? "open" : "shut";
         for (const [name, id] of Object.entries(relic.states)) panel.show(player, id, name === state);
-        panel.say(player, relic.says, relic.lines.map((line) => dyed(line, relic.last ? VIOLET : { got: ORANGE, open: 0xe6e2da, shut: OUT }[state])).join("<br>"));
+        panel.say(player, relic.says, relic.lines.map((line) => dyed(line, relic.last || inCape ? VIOLET : { got: ORANGE, open: 0xe6e2da, shut: OUT }[state])).join("<br>"));
       }
     });
   }
@@ -114,7 +123,7 @@ function makeTree(press, see) {
   return { panel, open, draw, look };
 }
 
-/** `see(player)`: their { counts, done }. */
+/** `see(player)`: their { counts, done, iron }. */
 function makeList(press, see) {
   const { Panel, thousands } = kit(), shown = new WeakMap();
   const panel = new Panel(LIST, "Achievements", (p) => {
@@ -136,12 +145,12 @@ function makeList(press, see) {
         const y = 1 + i * ROW, ground = i % 2 ? 0x42382d : 0x3b3228;
         p.box([1, y, 332, 43], { color: ground, mouseOverColor: ground }, view);
         const name = p.text([8, y + 2, 240, 16], one.name, { textColor: ORANGE, fontId: BOLD }, view);
-        p.text([8, y + 17, 262, 14], one.words, {}, view);
+        const words = p.text([8, y + 17, 262, 14], one.words, {}, view);
         p.box([8, y + 33, METER + 2, 7], { color: 0x18130e, mouseOverColor: 0x18130e }, view);
         const todo = meter(p, [9, y + 34, METER, 5], 0xce6e1e, null, view), full = p.box([9, y + 34, METER, 5], { color: 0x50a03c, mouseOverColor: 0x50a03c, isHidden: true, hidden: true }, view);
         const far = p.text([198, y + 29, 130, 14], "", { textColor: WHITE }, view);
         p.text([248, y + 2, 80, 30], `${dyed(`${one.points} points`, YELLOW)}<br>${dyed(one.level, LEVELS[one.level])}`, { xTextAlignment: 2, yTextAlignment: 0, lineHeight: 15 }, view);
-        return { ...one, title: name, todo, full, far };
+        return { one, title: name, about: words, todo, full, far };
       });
       return { all, parts: [view, bar], rows };
     });
@@ -149,15 +158,16 @@ function makeList(press, see) {
   }, "relics");
 
   function draw(player) {
-    const { tabs, views } = panel.parts, state = see(player), done = new Set(state.done), which = shown.get(player) ?? 0;
+    const { tabs, views } = panel.parts, state = see(player), { iron } = state, done = new Set(state.done), which = shown.get(player) ?? 0;
     tabs.forEach(({ on, name, done: count }, i) => {
       panel.show(player, on, i === which).say(player, name, dyed(GROUPS[i], i === which ? YELLOW : ORANGE));
-      panel.say(player, count, `${views[i].all.filter(({ key }) => done.has(key)).length} of ${views[i].all.length} done`);
+      panel.say(player, count, `${views[i].all.filter((one) => done.has(as(one, iron).key)).length} of ${views[i].all.length} done`);
     });
-    for (const one of views[which].rows) {
-      const ready = done.has(one.key), now = reached(state, one);
-      fill(player, one.todo, ready ? 0 : now / one.need);
-      panel.show(player, one.full, ready).say(player, one.title, dyed(one.name, ready ? GREEN : ORANGE)).say(player, one.far, ready ? dyed("Done", GREEN) : `${thousands(now)} / ${thousands(one.need)}`);
+    for (const row of views[which].rows) {
+      const one = as(row.one, iron), ready = done.has(one.key), now = reached(state, one);
+      if (row.one.iron === false) panel.say(player, row.about, one.words);
+      fill(player, row.todo, ready ? 0 : now / one.need);
+      panel.show(player, row.full, ready).say(player, row.title, dyed(one.name, ready ? GREEN : ORANGE)).say(player, row.far, ready ? dyed("Done", GREEN) : `${thousands(now)} / ${thousands(one.need)}`);
     }
   }
   function show(player, which) {
@@ -216,7 +226,7 @@ function makeSide(press, see) {
       const now = picked(i, points, chosen)?.key ?? (isOpen(i, points) && !last ? "open" : "shut");
       for (const [name, id] of Object.entries(states)) panel.show(player, id, name === now);
     });
-    const first = closest(state, NEAR);
+    const first = closest(state, NEAR, state.iron);
     near.set(player, first);
     rows.forEach(({ name, far, todo }, i) => {
       const one = first[i];

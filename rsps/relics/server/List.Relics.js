@@ -63,5 +63,8 @@ add("Home",["Open for business","Put something up for sale in your store",E,{lis
 /** What an achievement is known by in a save: its name in small letters. No two may have the same. */
 const keyOf=(name)=>name.toLowerCase().replace(/'/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const LEVELS={[E]:"Easy",[M]:"Medium",[H]:"Hard",[X]:"Elite"};
+/** An Ironman has no store, so these stand in for what is done with one: worth the same, one for each. */
+const OWN_HANDS={"Open for business":["Own medicine","Make 100 potions with your own hands",{mix:100}],"First sale":["Own armour","Make 100 pieces of armour with your own hands",{armour:100}],"Shopkeeper":["Own table","Cook 1,000 meals with your own hands",{cook:1000}],"Merchant prince":["Own medicine cabinet","Make 1,000 potions with your own hands",{mix:1000}],"Window shopper":["Own magic","Make 100 runes with your own hands",{runes:100}]};
 const ALL=Object.entries(G).flatMap(([group,rows])=>rows.map(([name,words,points,rule])=>({key:keyOf(name),group,name,words,points,level:LEVELS[points],rule})));
-module.exports={ALL,GROUPS:Object.keys(G),keyOf};
+const IRON=new Map(ALL.filter(({name})=>OWN_HANDS[name]).map((one)=>{const [name,words,rule]=OWN_HANDS[one.name];return [one.key,{...one,key:keyOf(name),name,words,rule}];}));
+module.exports={ALL,IRON,GROUPS:Object.keys(G),keyOf};

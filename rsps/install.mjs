@@ -237,7 +237,7 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["icons", "icons/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }

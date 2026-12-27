@@ -8,8 +8,11 @@ const Watch = require("./Watch.Relics");
 const Perks = require("./Perks.Relics");
 const { makeTree, makeList, makeSide, SIDE } = require("./Window.Relics");
 const { SEAL } = require("../prestige/Ranks.Prestige");
+const { isTrimmed } = require("../completionist/Rules.Completionist");
 
 const PROGRESS = "relics2010:progress", CHOSEN = "relics2010:chosen";
+/** The relic in the trimmed Completionist cape: one more than the tree gives, from any of its columns, while the cape is worn. */
+const EXTRA = "relics2010:extra", CAPE_SLOT = 1;
 /** More achievements than this at the same moment get one line together. */
 const FEW = 3;
 /** The journal's fourth tab: the game keeps it for a guide to beginners that needs Tutorial Island, which is off here. */
@@ -29,13 +32,23 @@ function pointsOf(player) {
   if (!points.has(player)) points.set(player, Progress.pointsOf(stateOf(player)));
   return points.get(player);
 }
-const seeTree = (player) => ({ points: pointsOf(player), chosen: chosenOf(player) });
-const has = (player, relic) => isReal(player) && Tree.has(relic, pointsOf(player), chosenOf(player));
+const isAlone = (player) => { const query = { player, mode: "none" }; api.emitCustomEvent("ironman:mode", query); return query.mode !== "none"; };
+/** Whether somebody has earned the trimmed cape, worn or not. */
+const hasRoom = (player) => { const query = { player, trimmed: false }; api.emitCustomEvent("completionist2010:has", query); return query.trimmed; };
+const wearsIt = (player) => isTrimmed(player.getEquipment().getItems()[CAPE_SLOT]?.getId());
+const seeTree = (player) => ({ points: pointsOf(player), chosen: chosenOf(player), room: hasRoom(player), extra: player.getAttribute(EXTRA) ?? null });
+const seeList = (player) => ({ ...stateOf(player), iron: isAlone(player) });
+const has = (player, relic) => isReal(player) && (Tree.has(relic, pointsOf(player), chosenOf(player)) || (player.getAttribute(EXTRA) === relic && wearsIt(player)));
+/** How far somebody is with all of it: { done, all, open, columns, picked, left }. */
+function standing(player) {
+  const state = stateOf(player), left = Progress.left(state, isAlone(player)), points = pointsOf(player), chosen = chosenOf(player);
+  return { all: Progress.ACHIEVEMENTS.length, done: Progress.ACHIEVEMENTS.length - left.length, left, columns: Tree.COLUMNS.length, picked: Tree.COLUMNS.filter((_, i) => Tree.picked(i, points, chosen)).length };
+}
 
 /** Something that counts happened to somebody. */
 function did(player, kind, facts, amount) {
   if (!isReal(player)) return;
-  const done = Progress.count(stateOf(player), kind, facts, amount);
+  const done = Progress.count(stateOf(player), kind, facts, amount, isAlone(player));
   moved.add(player);
   if (!done.length) return;
   points.delete(player);
@@ -65,6 +78,7 @@ function pick(player, key) {
   if (!relic || !Tree.isOpen(relic.column, now) || Tree.COLUMNS[relic.column].relics.length === 1) return;
   const here = Tree.picked(relic.column, now, chosen);
   if (here?.key === key) return;
+  if (hasRoom(player) && player.getAttribute(EXTRA) === key) return void player.sendMessage(`${relic.name} is in your cape. Put another relic in there first.`);
   if (here) {
     const pack = player.getInventory();
     if (!pack.contains(SEAL.item)) return void player.sendMessage(`You need a ${SEAL.name} in your pack to swap ${here.name}. Any boss may bring one.`);
@@ -72,6 +86,22 @@ function pick(player, key) {
   }
   player.setAttribute(CHOSEN, { ...chosen, [relic.column]: key });
   player.sendMessage(here ? `You swap ${here.name} for <col=a05a00>${relic.name}</col>. ${relic.does}` : `You pick <col=a05a00>${relic.name}</col>. ${relic.does}`);
+  api.emitCustomEvent("persistence:save", { player, reason: "relic" });
+  tree.look(player, null);
+  tree.draw(player);
+  moved.add(player);
+}
+/** Puts a relic in the trimmed cape. Another one in its place takes a Royal seal, as in the tree. */
+function pickExtra(player, key) {
+  const relic = Tree.RELICS.get(key), before = Tree.RELICS.get(player.getAttribute(EXTRA));
+  if (!relic || !hasRoom(player) || Tree.COLUMNS[relic.column].relics.length === 1 || before === relic || Tree.has(key, pointsOf(player), chosenOf(player))) return;
+  if (before) {
+    const pack = player.getInventory();
+    if (!pack.contains(SEAL.item)) return void player.sendMessage(`You need a ${SEAL.name} in your pack to swap ${before.name}. Any boss may bring one.`);
+    pack.deleteNumber(SEAL.item, 1);
+  }
+  player.setAttribute(EXTRA, key);
+  player.sendMessage(`Your cape holds <col=a05a00>${relic.name}</col> now. ${relic.does} It works while you wear the cape.`);
   api.emitCustomEvent("persistence:save", { player, reason: "relic" });
   tree.look(player, null);
   tree.draw(player);
@@ -93,9 +123,10 @@ module.exports = {
     api = given;
     api.persistAttribute(PROGRESS);
     api.persistAttribute(CHOSEN);
-    tree = makeTree({ pick, achievements: (player) => list.open(player) }, seeTree);
-    list = makeList({ relics: (player) => tree.open(player) }, stateOf);
-    side = makeSide({ icons: (player) => api.emitCustomEvent("icons2010:open", { player }), relics: (player) => open(tree, { player }), achievements: (player, group) => open(list, { player }, group) }, (player) => ({ ...seeTree(player), state: stateOf(player) }));
+    api.persistAttribute(EXTRA, null);
+    tree = makeTree({ pick, pickExtra, achievements: (player) => list.open(player) }, seeTree);
+    list = makeList({ relics: (player) => tree.open(player) }, seeList);
+    side = makeSide({ icons: (player) => api.emitCustomEvent("icons2010:open", { player }), relics: (player) => open(tree, { player }), achievements: (player, group) => open(list, { player }, group) }, (player) => ({ ...seeTree(player), state: seeList(player) }));
     side.panel.register(api);
     api.onInterfaceActionButton(TAB_BUTTON, ({ player }) => { openTab(player); return true; });
     api.onCustomEvent("side-journal:restore-tab", ({ player, tabIndex }) => { if (tabIndex === TAB) openTab(player); });
@@ -108,6 +139,7 @@ module.exports = {
     lookAt = Watch.register(api, did);
     Perks.register(api, has, options);
     api.onCustomEvent("relics2010:has", (query) => { if (has(query.player, query.relic)) query.has = true; });
+    api.onCustomEvent("relics2010:standing", (query) => { Object.assign(query, standing(query.player)); });
     api.onCustomEvent("relics2010:tab", ({ player }) => openTab(player));
     api.onCustomEvent("relics2010:open", (event) => open(tree, event));
     api.onCustomEvent("achievements2010:open", (event) => open(list, event));
@@ -127,5 +159,5 @@ module.exports = {
       execute() { tell(); }
     })());
   },
-  did, has, pick,
+  did, has, pick, pickExtra, standing,
 };

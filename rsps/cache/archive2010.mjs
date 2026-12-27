@@ -119,12 +119,16 @@ export class Archive2010 {
     return placed ? { ground: await only(ground), objects: placed } : null;
   }
 
+  /** A whole group of the game of 2013. */
+  async later(index, group) {
+    return unpack(await this.#file(`archives/${index}/groups/${group}.dat`, `${LATER}_${index}_${group}.dat`, LATER), this.bzip2);
+  }
+
   /** The objects of a square as they stood in 2013, when a square's files sat together under its own number. */
   async #laterObjects(x, y) {
-    const read = async (index, group) => unpack(await this.#file(`archives/${index}/groups/${group}.dat`, `${LATER}_${index}_${group}.dat`, LATER), this.bzip2);
-    this.#later ??= readTable(await read(META, MAPS));
+    this.#later ??= readTable(await this.later(META, MAPS));
     const group = x | (y << 7), entry = this.#later.groups.get(group);
-    return entry ? split(await read(MAPS, group), entry.files).get(0) : null;
+    return entry ? split(await this.later(MAPS, group), entry.files).get(0) : null;
   }
 
   mapGroups(x, y) {

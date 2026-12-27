@@ -12,6 +12,8 @@ const BOSS_TASK = 98, MASTERS = ["Duradel", "Krystilia"], HELMET = /slayer helme
 const SKILL_NAMES = { Runecrafting: "Runecraft" };
 /** What a skill's own work is called here, by the kind the game gives it. */
 const MADE = { SMITHING: { smelt: "smelt", smith: "smith" }, HERBLORE: { mix: "mix" } }, ALWAYS = { CRAFTING: "craft", FLETCHING: "fletch" };
+/** Where armour is worn: head, body, shield, legs, hands and feet. */
+const ARMOUR = new Set([0, 4, 5, 7, 9, 10]);
 
 function register(api, did) {
   const { core } = api, { Skill } = core;
@@ -29,6 +31,7 @@ function register(api, did) {
   on("skills:produced", ({ player, skill, itemId, amount = 1, kind }) => {
     const [name] = Object.keys({ ...MADE, ...ALWAYS }).filter((one) => Skill[one] === skill), as = ALWAYS[name] ?? MADE[name]?.[kind];
     if (as) did(player, as, { item: [itemName(itemId), kind] }, amount);
+    if (as && ARMOUR.has(core.CacheDefinitions.getItem?.(itemId)?.wearPos)) did(player, "armour", {}, amount);
   });
   counted("runecrafting:success", "runes", ({ runeId }) => ({ item: itemName(runeId) }), ({ runeAmount = 1, bonusRunes = 0 }) => runeAmount + bonusRunes);
   counted("agility:lap", "laps", ({ course }) => ({ course }), ({ count }) => count ?? 1);

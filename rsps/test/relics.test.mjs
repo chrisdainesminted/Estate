@@ -16,7 +16,7 @@ Module._load = function load(name, ...rest) {
   if (name.endsWith("interface/widgetGroup")) return widgetGroup;
   if (name.endsWith("interface/data/kill-log.json")) return { boss: { rows: [{ name: "Zulrah", varp: "zulrah" }] } };
   if (name === "../teleports/MagicTeleports.plugin") return { lists: [{ name: "Bosses", places: [] }] };
-  const [, folder, file] = name.match(/^(?:\.\.|.*\/relics)\/(prestige|dungeoneering|teleports|home|modes)\/([^/]+)$/) ?? [];
+  const [, folder, file] = name.match(/^(?:\.\.|.*\/relics)\/(prestige|dungeoneering|teleports|home|modes|completionist)\/([^/]+)$/) ?? [];
   return usual.call(this, folder ? new URL(`../${folder}/server/${file}`, import.meta.url).pathname : name, ...rest);
 };
 const { ALL, GROUPS } = require("../relics/server/List.Relics.js");
