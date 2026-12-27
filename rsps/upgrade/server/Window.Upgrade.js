@@ -1,5 +1,6 @@
 /** The upgrading station's window: what somebody has to upgrade, what one try would bring, and what it takes. */
 const path = require("path");
+const { NUMERALS } = require("./Rules.Upgrade");
 
 const GROUP = 30124, COLUMNS = 5, ROWS = 8, LINES = 4, GROUND = 0x77718f, RIGHT = 214, WIDE = 268;
 
@@ -43,7 +44,7 @@ function make(press, { group = GROUP, look = "rune" } = {}) {
     view.things.forEach((_, i) => { const [box] = panel.frames.get(slots[i]); player.getPacketSender().sendInterfaceDisplayState(box, false); });
     panel.show(player, empty, !view.things.length).show(player, icon, Boolean(one));
     if (one) player.getPacketSender().sendItemOnInterface(icon, one.id, 0, 1);
-    panel.say(player, name, view.name ?? "").say(player, step, !one ? "" : view.full ? `<col=${INK.green}>+${view.level}, as good as it gets</col>` : `${view.level ? `+${view.level}` : "Not upgraded"}  <col=${INK.dim}>to</col>  <col=${INK.green}>+${view.level + 1}</col>`);
+    panel.say(player, name, view.name ?? "").say(player, step, !one ? "" : view.full ? `<col=${INK.green}>As good as it gets</col>` : `${view.level ? `(${NUMERALS[view.level]})` : "Not upgraded"}  <col=${INK.dim}>to</col>  <col=${INK.green}>(${NUMERALS[view.level + 1]})</col>`);
     panel.say(player, note, view.note ?? "");
     lines.forEach(([what, words], i) => { const line = view.lines?.[i]; panel.say(player, what, line?.[0] ?? "").say(player, words, line ? (line[2] === undefined ? `${line[1]}` : `${line[1]}  <col=${INK.dim}>to</col>  <col=${INK.green}>${line[2]}</col>`) : ""); });
     costs.forEach((part, i) => {

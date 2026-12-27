@@ -8,8 +8,9 @@ import { subscribePluginMessages } from "../../../network/serverConnection/domai
 import { levelAt, setLevels, soulsAt } from "./levels";
 
 const CHANNEL = "upgrade2010:levels";
+const NUMERALS = ["", "I", "II", "III", "IV", "V"];
 
-/** Shows how far a weapon or a piece of armour has been upgraded: on its picture, which the game's own drawing asks for, and in its name. Dominion weapons say how many souls they hold. */
+/** Shows how far a weapon or a piece of armour has been upgraded, behind its name: Abyssal whip (II). Dominion weapons say how many souls they hold. */
 export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
     static descriptor: PluginDescriptor = {
         name: "Upgrade levels",
@@ -25,15 +26,12 @@ export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
         this.stopListening = subscribePluginMessages(({ channel, data }) => {
             if (channel !== CHANNEL) return;
             setLevels(data);
-            // The game only redraws parts that change, and a level is not such a change.
-            this.client.widgetManager?.invalidateAll();
         });
     }
 
     protected async shutDown(): Promise<void> {
         this.stopListening?.();
         setLevels({});
-        this.client.widgetManager?.invalidateAll();
     }
 
     transformMenuEntries(entries: SimpleMenuEntry[], context: MenuTransformContext): SimpleMenuEntry[] {
@@ -41,8 +39,10 @@ export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
         // A slot has a number of its own; the list it belongs to is its `id`.
         const list = this.client.widgetManager?.getWidgetByUid(context.widgetId)?.id ?? context.widgetId;
         const level = levelAt(list, context.childIndex ?? -1, context.itemId), souls = soulsAt(list, context.childIndex ?? -1, context.itemId);
-        const words = souls !== undefined ? ` Souls: ${souls.toLocaleString("en-US")}` : level ? ` +${level}` : "";
-        if (!words) return entries;
-        return entries.map((entry) => (entry.target && !entry.target.includes(words) ? { ...entry, target: `${entry.target}<col=e0a8ff>${words}</col>` } : entry));
+        if (souls === undefined && !level) return entries;
+        // A level is part of the name and has its colour; souls have one of their own.
+        const words = souls !== undefined ? `<col=e0a8ff> Souls: ${souls.toLocaleString("en-US")}</col>` : ` (${NUMERALS[level]})`;
+        const put = (name: string) => (name.replace(/<\/col>$/, "").endsWith(words.replace(/<\/col>$/, "")) ? name : souls !== undefined ? name + words : name.replace(/(<\/col>)?$/, `${words}$1`));
+        return entries.map((entry) => (entry.target ? { ...entry, target: put(entry.target) } : entry));
     }
 }

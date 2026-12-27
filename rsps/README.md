@@ -323,8 +323,8 @@ for sale there but what players sell.
 
 ## Upgrading
 
-The rune ring at home makes a weapon or a piece of armour stronger: 4% more on all its bonuses with every level, up to
-+5. It takes what is as good as an abyssal whip or better: worn things that ask for level 70, raid drops and the best
+The rune ring at home makes a weapon or a piece of armour stronger: 4% more on all its bonuses with every level, from I
+to V, which goes behind its name: Abyssal whip (II). It takes what is as good as an abyssal whip or better: worn things that ask for level 70, raid drops and the best
 rings and amulets. Everything keeps its special attack or set effect.
 
 - A try works 90, 75, 60, 45 and then 30% of the time. One that fails takes what it cost; the item stays as it was.
@@ -338,7 +338,7 @@ rings and amulets. Everything keeps its special attack or set effect.
 itself, so it goes along to the bank or to another player. `Levels.Upgrade.js` moves it when the game makes something
 anew, as charging or repairing can; what grows into something dearer keeps as much as its tokens would have paid for. Shops refuse
 upgraded items, as they would pay for plain ones, and so do
-player stores. The Dark mage makes an item plain again and gives back 75% of the tokens its level took, but no shards or supplies. `upgrade/levels.ts` writes the level on the item's picture.
+player stores. The Dark mage makes an item plain again and gives back 75% of the tokens its level took, but no shards or supplies. `upgrade/Upgrade2010Plugin.ts` puts the level in the item's name.
 
 ## Raids
 

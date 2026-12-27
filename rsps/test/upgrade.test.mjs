@@ -193,13 +193,13 @@ test("the Dark mage takes what is good enough, once the player says yes", () => 
 });
 
 test("the Dark mage makes an upgraded item plain again for three quarters of its tokens", () => {
-  // Every level from +1 to +5, for the first group and the last.
+  // Every level from I to V, for the first group and the last.
   assert.deepEqual([1, 2, 3, 4, 5].map((level) => [Rules.givesBack({ group: 0 }, level), Rules.givesBack({ group: 4 }, level)]), [[15, 300], [45, 900], [90, 1_800], [150, 3_000], [240, 4_800]]);
   const best = new Item(WHIP), { player, on, asked, spawned, tick } = start({ pack: [best, new Item(WHIP)] }, { now: 0 }), tokens = () => player.inventory.getAmount(TOKEN);
   const [mage] = spawned, hold = () => on.onItemOnNpc({ player, target: mage, slot: 0, itemId: WHIP });
   Levels.setLevel(best, 5); tick();
   on.onBeforeNpcInteraction({ player, npc: mage, clickType: 1 });
-  assert.deepEqual([asked.at(-1)[1], asked.at(-1)[3]], ["Downgrade Abyssal whip +5 (240 tokens)", "Sacrifice Abyssal whip (10 tokens)"]);
+  assert.deepEqual([asked.at(-1)[1], asked.at(-1)[3]], ["Downgrade Abyssal whip (V) (240 tokens)", "Sacrifice Abyssal whip (10 tokens)"]);
   hold();
   const [, , yes] = asked.at(-1);
   // Not from the other end of the world, and only once.

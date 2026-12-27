@@ -66,7 +66,7 @@ function look(player) {
     marked.set(mark, { id: now.item.getId(), level });
     now.container.refreshItems();
     if (now.container === player.getEquipment()) core.BonusManager.update(player);
-    if (level < old.level) player.sendMessage(`Your ${now.item.getDefinition().getName()} keeps some of what the ${name} had: it is <col=6a1fa0>+${level}</col>.`);
+    if (level < old.level) player.sendMessage(`Your ${now.item.getDefinition().getName()} keeps some of what the ${name} had: it is <col=6a1fa0>${Rules.named(now.item.getDefinition().getName(), level)}</col> now.`);
     moved = true;
   }
   last.set(player, { marked, counts });

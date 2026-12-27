@@ -24,7 +24,7 @@ const near = (player) => {
   const at = player.getLocation();
   return at.getZ() === 0 && !player.getPrivateArea() && Math.max(Math.abs(at.getX() - STATION[0]), Math.abs(at.getY() - STATION[1])) <= CLOSE;
 };
-const nameOf = (item) => `${core.ItemDefinition.forId(Levels.plainId(item.getId())).getName()}${Levels.levelOf(item) ? ` +${Levels.levelOf(item)}` : ""}`;
+const nameOf = (item) => Rules.named(core.ItemDefinition.forId(Levels.plainId(item.getId())).getName(), Levels.levelOf(item));
 const isNote = (item) => Levels.plainId(item.getId()) !== item.getId();
 /** What somebody wears and carries that the ring does something for, best first. Notes and lent things don't count. */
 const thingsOf = (player) => [player.getEquipment(), player.getInventory()].flatMap(Levels.held)
@@ -56,7 +56,7 @@ function viewOf(player) {
   if (!item) return view;
   const level = Levels.levelOf(item), next = Rules.tryFor(Levels.kindOf(item.getId()), level);
   return {
-    ...view, name: item.getDefinition().getName(), level, full: !next, lines: linesOf(item, level), chance: next?.chance,
+    ...view, name: nameOf(item), level, full: !next, lines: linesOf(item, level), chance: next?.chance,
     note: next ? "If it fails, you keep the item." : "", costs: next?.costs.map(({ id, need }) => ({ id, need, have: has(player, id) })),
   };
 }
@@ -85,7 +85,7 @@ function go(player) {
     Levels.setLevel(item, level + 1);
     core.BonusManager.update(player);
     player.performGraphic(new core.Graphic(TRAIL, core.GraphicHeight.HIGH));
-    player.sendMessage(`<col=6a1fa0>The runes sink into your ${name}. It is +${level + 1} now!</col>`);
+    player.sendMessage(`<col=6a1fa0>The runes sink into your ${name}. It is ${/^[aeiou]/i.test(name) ? "an" : "a"} ${Rules.named(name, level + 1)} now!</col>`);
   } else {
     player.performGraphic(new core.Graphic(FIZZLE, core.GraphicHeight.HIGH));
     player.sendMessage(`The runes go dark. What you gave is gone, but your ${nameOf(item)} is unharmed.`);
@@ -150,14 +150,12 @@ function hold(event) {
   if (item?.getId() === event.itemId) offer(event.player, item);
 }
 
-/** Tells a player's game which of its items have a level, for the picture and the name. */
+/** Tells a player's game which of its items have a level, for their names. */
 function tell(player) {
   const bank = player.getInterfaceId() === 12 ? core.Bank.layout(player).map(({ item }) => item) : [], trade = player.getTrading?.();
   const trading = trade && trade.getState() >= core.TradeState.TRADE_SCREEN, offers = (one) => (trading && one ? one.getTrading().getContainer().getItems() : []);
   const places = { pack: player.getInventory().getItems(), worn: player.getEquipment().getItems(), bank, mine: offers(player), theirs: offers(trade?.getInteract?.()) };
   const levels = Object.fromEntries(Object.entries(places).map(([place, items]) => [place, Levels.listOf(items)]));
-  // In our own window an item's place is the picture's own number.
-  if (window.panel.isOpen(player)) levels.ring = Levels.listOf(thingsOf(player)).map(([at, ...rest]) => [window.panel.parts.slots[at], ...rest]);
   const more = { player, places, more: {} };
   api.emitCustomEvent("upgrade2010:shown", more);
   Object.assign(levels, more.more);

@@ -2,7 +2,10 @@
 const TOKEN = { item: 51024, name: "Upgrade token", examine: "A stone that cracked under what was pressed into it. The rune ring at home takes these." };
 const SHARD = { item: 51025, name: "Rune shard", examine: "Crystal that grew around a boss. The rune ring at home takes these." };
 const MOST = 5, PER_LEVEL = 0.04;
-/** For +1, +2 and so on: how often a try works in per cent, and how many times a group's own amount it takes. */
+/** An item's level goes behind its name: Abyssal whip (II). */
+const NUMERALS = ["", "I", "II", "III", "IV", "V"];
+const named = (name, level) => (level ? `${name} (${NUMERALS[level]})` : name);
+/** For I, II and so on: how often a try works in per cent, and how many times a group's own amount it takes. */
 const CHANCES = [90, 75, 60, 45, 30], TIMES = [1, 2, 3, 4, 6], SHARDS = [1, 2, 3, 5, 8], SUPPLIES = [5, 10, 15, 20, 30];
 /** From the least to the best: `pays` for a sacrificed one, `tokens` for the first try, and how many times the shards and supplies. */
 const GROUPS = [
@@ -139,4 +142,4 @@ const SOMETIMES = 1 / 3, BELOW_DAEMONHEIM = 1 / 25;
 /** How many shards one kill of a boss brings, or of one below Daemonheim, which has no name here. `roll` answers a number from 0 up to 1. */
 const shardsFrom = (boss, roll) => (!boss ? (roll() < BELOW_DAEMONHEIM ? 1 : 0) : HARDEST.has(boss) ? 3 : HARDER.has(boss) ? 1 : roll() < SOMETIMES ? 1 : 0);
 
-module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, tryFor, extra, rounded, paysFor, givesBack, carried, related, shardsFrom };
+module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, tryFor, extra, rounded, paysFor, givesBack, carried, related, shardsFrom };
