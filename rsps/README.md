@@ -365,13 +365,25 @@ relic in each column. It is free, comes in five colours that can be changed at a
 replaced. It has the best numbers of every style's best cape and saves shots like Ava's assembler. Ironmen can't use a store, so
 five achievements "with your own hands" stand in for the five of the store.
 
-The Golden Spring is the quest that trims it: a rune from each raid, brought down the stone lid in the temple, wakes a spring in a
-hidden cave. The player's own shadow climbs out, with their looks and their style of fighting; dying to it is safe. Then the
-spring takes 10,000 souls of one Dominion weapon and the cape is dipped. While the trimmed cape is worn, one more relic works.
+The Golden Spring is the quest that trims it. King Roald tells of three keepers who sealed a spring under his temple, and gives a
+lantern that shows their ghosts and the way to them. Any order will do:
 
-`completionist/server/Rules.Completionist.js` has the numbers and the steps, `Shadow` the fight, `Cave` the player's own copy of
-the cave and `Window` the king's window. `completionist/cave.mjs` and `runes.mjs` draw the cave and the runes, our own work. The
-shape of the cape is RuneScape's: `completionist/cape.mjs` fetches it from the archive while installing, and it isn't in here.
+- The Keeper of Life, in the graveyard and swamp of Lumbridge, has to be caught three times (`Life`).
+- The Keeper of Blood, in the graveyard near Canifis, has to be kept alive through one night in a private copy of the place (`Blood`).
+- The Keeper of Light lies in a court under the ruins of Uzer: mirrors lead the sun to his tomb, three times (`Light`, and `Mirrors`
+  for the light itself).
+
+Each gives a rune and teaches the words that wake it. With all three the stone lid opens. At the pedestals in the cave the player picks
+the right words out of four; a wrong choice costs health. A dark figure mocks them, until the light of all three shows that it is the
+player's own shadow, with their looks and their style of fighting; dying to it is safe. Then the spring takes 10,000 souls of one
+Dominion weapon, and the cape is dipped. While the trimmed cape is worn, one more relic works.
+
+All of it is in `completionist/server`: `Rules` has the numbers, the words and the steps, `Place` every place and number, `Folk` the
+ghosts and how they talk, `Area` the private places, `Cave` and `Shadow` the cave and the fight, `Window` the king's window. `Film` makes
+the short films (black bars, large words, a camera that moves; the client hides everything else while one runs, see
+`frame/Frame2010Plugin.ts`), and `Scenes` has the five of this quest. `completionist/cave.mjs`, `court.mjs` and `runes.mjs` draw the cave,
+the sun court and the runes, our own work. The shape of the cape is RuneScape's: `completionist/cape.mjs` fetches it from the archive while
+installing, and it isn't in here.
 
 ## Chat icons
 

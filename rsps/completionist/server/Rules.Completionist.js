@@ -22,34 +22,51 @@ const PRESTIGES = 3;
 const needs = ({ prestige, done, all, picked, columns }) => [["Prestiges", Math.min(prestige, PRESTIGES), PRESTIGES], ["Achievements", done, all], ["Relics", picked, columns]];
 const isComplete = (standing) => needs(standing).every(([, has, takes]) => has >= takes);
 
-/** The quest for the trimmed cape. Each raid has a rune, and the three wake the spring. */
+/**
+ * The quest for the trimmed cape. Three keepers sealed the spring, and each kept a rune and the words that go with it. The words are made up,
+ * and what they mean is told once, so it pays to remember them. `answer` is what the figure at the spring says once a rune is lit.
+ */
 const QUEST = "The Golden Spring", SOULS = 10_000;
 const RUNES = [
-  { key: "xeric", raid: "Chambers of Xeric", name: "Xeric's rune", item: 51036, examine: "From the depths of the Chambers of Xeric. It hums." },
-  { key: "verzik", raid: "Theatre of Blood", name: "Verzik's rune", item: 51037, examine: "From the Theatre of Blood. It is warm to the touch." },
-  { key: "amascut", raid: "Tombs of Amascut", name: "Amascut's rune", item: 51038, examine: "From the Tombs of Amascut. Sand runs from it without end." },
+  { key: "life", keeper: "Keeper of Life", name: "Rune of Life", pedestal: "Pedestal of Life", item: 51036, words: "Viridis vitae, surge!", means: "Life, rise", answer: "You'll never win.", examine: "It is warm, and something in it grows." },
+  { key: "blood", keeper: "Keeper of Blood", name: "Rune of Blood", pedestal: "Pedestal of Blood", item: 51037, words: "Sanguis antiqui, arde!", means: "Old blood, burn", answer: "Every soul you took was weaker than you. That's why you took it.", examine: "It beats, slowly, like a heart." },
+  { key: "light", keeper: "Keeper of Light", name: "Rune of Light", pedestal: "Pedestal of Light", item: 51038, words: "Lumen aeterni, veni!", means: "Endless light, come", answer: "Turn back. You are nothing without them.", examine: "It never gets dark in your hand." },
 ];
-const STAGES = { RUNES: "runes", SHADOW: "shadow", SOULS: "souls", DONE: "done" };
-const start = () => ({ stage: STAGES.RUNES, found: [], placed: [] });
-/** The rune that finishing something brings to somebody on the quest, or undefined. Any mode of a raid will do. */
-const runeFrom = (quest, boss) => (quest?.stage === STAGES.RUNES ? RUNES.find(({ key, raid }) => boss?.startsWith(raid) && !quest.found.includes(key)) : undefined);
-/** The runes that somebody found and still has to bring to the spring. */
-const toBring = (quest) => (quest?.stage === STAGES.RUNES ? RUNES.filter(({ key }) => quest.found.includes(key) && !quest.placed.includes(key)) : []);
-/** Puts runes into the spring. Answers how the quest stands after it. */
-function place(quest, keys) {
-  const placed = [...new Set([...quest.placed, ...keys])];
+/** Words that sound right and aren't. */
+const FALSE_WORDS = ["Viridis vitae, arde!", "Sanguis antiqui, veni!", "Lumen aeterni, surge!", "Viridis antiqui, surge!", "Sanguis vitae, arde!", "Lumen vitae, veni!"];
+const LANTERN = { item: 51039, name: "Keeper's lantern", examine: "Whoever carries it sees the three keepers." };
+const STAGES = { KEEPERS: "keepers", CAVE: "cave", SHADOW: "shadow", SOULS: "souls", DIP: "dip", DONE: "done" }, ORDER = Object.values(STAGES);
+const start = () => ({ stage: STAGES.KEEPERS, found: [], placed: [] });
+const runeOf = (key) => RUNES.find((rune) => rune.key === key);
+/** A quest with one more keeper's rune in it; the third opens the way down. */
+function find(quest, key) {
+  if (quest?.stage !== STAGES.KEEPERS || quest.found.includes(key)) return quest;
+  const found = [...quest.found, key];
+  return { ...quest, found, stage: found.length === RUNES.length ? STAGES.CAVE : quest.stage };
+}
+/** The runes that somebody has and hasn't lit yet. */
+const toBring = (quest) => ([STAGES.KEEPERS, STAGES.CAVE].includes(quest?.stage) ? RUNES.filter(({ key }) => quest.found.includes(key) && !quest.placed.includes(key)) : []);
+/** Lights a rune on its pedestal. The third shows who stands at the spring. */
+function place(quest, key) {
+  const placed = [...new Set([...quest.placed, key])];
   return { ...quest, placed, stage: placed.length === RUNES.length ? STAGES.SHADOW : quest.stage };
+}
+/** What somebody can say at a pedestal: the three keepers' words and one that is false, in an order of `next()` (0 up to 1). */
+function sayings(next = Math.random) {
+  const all = [...RUNES.map(({ words }) => words), FALSE_WORDS[Math.floor(next() * FALSE_WORDS.length)]];
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  return all;
 }
 /** The four steps as the window tells them: [what, how far, "done" | "now" | "later"]. */
 function steps(quest) {
-  const at = quest ? Object.values(STAGES).indexOf(quest.stage) : -1, found = quest?.found.length ?? 0, placed = quest?.placed.length ?? 0;
+  const at = quest ? ORDER.indexOf(quest.stage) : -1, found = quest?.found.length ?? 0, placed = quest?.placed.length ?? 0;
   const state = (done, now) => (done ? "done" : now ? "now" : "later"), all = RUNES.length;
   return [
-    ["Find a rune in each raid", at > 0 || found === all ? "All three found" : `${found} of ${all}: ${RUNES.filter(({ key }) => !quest?.found.includes(key)).map(({ raid }) => raid.split(" ")[0]).join(", ")}`, state(at > 0 || found === all, at === 0)],
-    ["Wake the spring", at > 0 ? "It is awake" : `${placed} of ${all} runes brought`, state(at > 0, at === 0 && found > placed)],
-    ["Beat your own shadow", at > 1 ? "It is gone" : "It climbs out of the spring", state(at > 1, at === 1)],
-    ["Give souls and dip the cape", at > 2 ? "The cape is trimmed" : `${SOULS.toLocaleString("en-US")} on one weapon`, state(at > 2, at === 2)],
+    ["Find the three keepers", at > 0 ? "All three found" : `${found} of ${all}: ${RUNES.filter(({ key }) => !quest?.found.includes(key)).map(({ key }) => key[0].toUpperCase() + key.slice(1)).join(", ")}`, state(at > 0, at === 0)],
+    ["Light their pedestals", at > 1 ? "The spring is awake" : `${placed} of ${all} lit, in the cave`, state(at > 1, at === 1)],
+    ["Beat who waits there", at > 2 ? "It is gone" : "Wear your cape", state(at > 2, at === 2)],
+    ["Give souls and dip the cape", at > 4 ? "The cape is trimmed" : at === 4 ? "The souls are given" : `${SOULS.toLocaleString("en-US")} on one weapon`, state(at > 4, at >= 3)],
   ];
 }
 
-module.exports = { NAME, TRIMMED, COLOURS, capeFrom, isTrimmed, itemOf, BONUSES, SAVED, STAFF_LOOK, PRESTIGES, needs, isComplete, QUEST, SOULS, RUNES, STAGES, start, runeFrom, toBring, place, steps };
+module.exports = { NAME, TRIMMED, COLOURS, capeFrom, isTrimmed, itemOf, BONUSES, SAVED, STAFF_LOOK, PRESTIGES, needs, isComplete, QUEST, SOULS, RUNES, LANTERN, FALSE_WORDS, STAGES, start, runeOf, find, toBring, place, sayings, steps };

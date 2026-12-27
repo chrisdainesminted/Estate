@@ -9,7 +9,7 @@ import { hsl, random, Shape, TILE } from "../home/shape.mjs";
 import { crystal, move, spin, step } from "../home/stations.mjs";
 import { CAPE_MODELS } from "./cape.mjs";
 
-const Place = createRequire(import.meta.url)("./server/Place.Completionist.js");
+const require = createRequire(import.meta.url), Place = require("./server/Place.Completionist.js"), { RUNES } = require("./server/Rules.Completionist.js");
 const { SQUARE, MIDDLE, SPRING_SIZE, STEPS_SIZE, STEPS_AT, HOLDERS } = Place;
 const SETTINGS = 2, MAPS = 5, MODELS = 7, UNDERLAY = 1, OBJECT = 6, MONSTER = 9;
 const FIRST = { model: 1_712_001, object: 132_000 }, GROUND = 100;
@@ -102,7 +102,7 @@ function pool(shape, y, wide, light, heart, arms = 3, sides = 36, rings = 9) {
   }
 }
 /** Rings joined with see-through sides that show from both. */
-function veil(shape, rings, colour, clear) {
+export function veil(shape, rings, colour, clear) {
   for (let k = 0; k + 1 < rings.length; k++) for (let i = 0; i < rings[k].length; i++) {
     const j = (i + 1) % rings[k].length, more = { clear: clear(k) };
     shape.both(rings[k][i], rings[k][j], rings[k + 1][j], colour, more);
@@ -110,7 +110,7 @@ function veil(shape, rings, colour, clear) {
   }
 }
 /** A soul on its way up: a small head with a tail that sways below it. */
-function soul(shape, x, y, z, size, colour, next) {
+export function soul(shape, x, y, z, size, colour, next) {
   const from = shape.points.length, turn = next() * FULL, rows = [[-1.5, 0], [-1.2, 0.55], [-0.5, 0.8], [0.2, 0.55], [1.2, 0.35], [2.4, 0.18], [3.8, 0]];
   veil(shape, rows.map(([h, r], k) => Array.from({ length: 6 }, (_, i) => shape.point(Math.cos((i / 6) * FULL) * r * size + Math.sin(k * 1.1) * k * size * 0.16, h * size, Math.sin((i / 6) * FULL) * r * size))), colour, (k) => 40 + k * 24);
   spin(shape, from, turn);
@@ -140,26 +140,38 @@ export function spring(awake) {
   return shape.model();
 }
 
-/** Each rune's light: Xeric's, Verzik's and Amascut's. */
+/** Each rune's light: life, blood and light. */
 const LIGHTS = [[20, 7, 70], [0, 7, 54], [7, 7, 74]];
+/** The sign on each rune, as on the one in the pack: flat pieces, each a brightness and its corners (aside, up). */
+const SIGNS = [
+  [[12, [[0, 34], [13, 20], [17, 4], [9, -12], [0, -18], [-9, -12], [-17, 4], [-13, 20]]], [12, [[-3, -14], [3, -14], [3, -34], [-3, -34]]], [36, [[-2, 28], [2, 28], [2, -20], [-2, -20]]]],
+  [[12, [[0, 32], [15, 0], [15, -12], [8, -23], [-8, -23], [-15, -12], [-15, 0]]], [36, [[0, 10], [6, -4], [0, -15], [-6, -4]]]],
+  [[12, Array.from({ length: 8 }, (_, i) => [Math.sin((i / 8) * FULL) * 13, Math.cos((i / 8) * FULL) * 13])], ...Array.from({ length: 8 }, (_, i) => {
+    const at = (turn, far) => [Math.sin((i / 8) * FULL + turn) * far, Math.cos((i / 8) * FULL + turn) * far];
+    return [32, [at(-0.2, 17), at(0, 27), at(0.2, 17)]];
+  })],
+];
 /** A low column for a rune, empty or with the rune floating over it. */
-export function holder(which = null) {
+export function holder(which, lit) {
   const next = random(95), shape = new Shape(), marble = () => hsl(8, 1, 80 + next() * 14);
   shape.box([-46, -16, -46], [46, 0, 46], marble, BRIGHT);
   shape.lathe(0, 0, [[-104, 24], [-16, 34]], 8, marble);
-  shape.lathe(0, 0, [[-124, 30], [-124, 46], [-114, 50], [-102, 30]], 8, (ring) => (ring === 1 ? (which === null ? hsl(8, 2, 44) : GOLD) : marble()));
-  shape.lathe(0, 0, [[-121, 0], [-121, 31]], 8, which === null ? hsl(40, 1, 16) : hsl(...LIGHTS[which]));
-  if (which === null) return shape.model();
+  shape.lathe(0, 0, [[-124, 30], [-124, 46], [-114, 50], [-102, 30]], 8, (ring) => (ring === 1 ? (lit ? GOLD : hsl(8, 2, 44)) : marble()));
+  shape.lathe(0, 0, [[-121, 0], [-121, 31]], 8, hsl(LIGHTS[which][0], LIGHTS[which][1] - (lit ? 0 : 3), LIGHTS[which][2] - (lit ? 0 : 38)));
+  if (!lit) return shape.model();
   const [hue, strong, light] = LIGHTS[which], from = shape.points.length;
   shape.box([-30, -218, -8], [30, -140, 8], () => hsl(hue, 1, 30 + next() * 10));
-  for (const z of [-11, 11]) { shape.box([-5, -206, z - 3], [5, -152, z + 3], hsl(hue, strong, light + 24)); shape.box([-20, -186, z - 3], [20, -175, z + 3], hsl(hue, strong, light + 12)); }
+  for (const front of [-1, 1]) SIGNS[which].forEach(([bright, corners]) => {
+    const at = corners.map(([x, y]) => shape.point(x * front, -178 - y, front * (9 + bright / 4)));
+    for (let i = 1; i + 1 < at.length; i++) shape.both(at[0], at[i], at[i + 1], hsl(hue, strong, Math.min(120, light + bright)));
+  });
   spin(shape, from, which * 0.5 - 0.5);
   veil(shape, [[34, -122], [44, -200], [50, -290]].map(([r, y]) => Array.from({ length: 8 }, (_, i) => shape.point(Math.cos((i / 8) * FULL) * r, y, Math.sin((i / 8) * FULL) * r))), hsl(hue, strong, light + 20), (k) => [186, 224][k]);
   return shape.model();
 }
 
 /** The way back up, to the south. */
-function stair() {
+export function stair() {
   const next = random(97), shape = new Shape(), count = 9, wide = 1.45 * TILE;
   for (let i = 0; i < count; i++) shape.box([-wide, -(i + 1) * 42, (1.4 - (i + 1) * 0.32) * TILE], [wide, -i * 42 + 1, (1.4 - i * 0.32) * TILE + 6], () => stone(next() * 0.7), hsl(8, 1, 74 + i * 4));
   for (const side of [-1, 1]) for (let i = 0; i < count; i += 2) shape.box([side * wide - 18, -(i + 2) * 42 - 14, (1.4 - (i + 2) * 0.32) * TILE], [side * wide + 18, 0, (1.4 - i * 0.32) * TILE], () => hsl(8, 1, 78 + next() * 10), i === 0 ? GOLD : BRIGHT);
@@ -169,12 +181,12 @@ function stair() {
 /** Every piece by name. */
 export const cavePieces = () => ({
   walls: walls(), growths: growths(), ...Object.fromEntries(COLUMNS.map(([, , broken], i) => [`column:${i}`, pillar(broken, i + 61)])), ...Object.fromEntries(STONES.map(([, , i]) => [`stones:${i}`, rubble(i + 71)])),
-  stair: stair(), sleeping: spring(false), spring: spring(true), holder: holder(), ...Object.fromEntries(HOLDERS.map((_, i) => [`holder:${i}`, holder(i)])),
+  stair: stair(), sleeping: spring(false), spring: spring(true), ...Object.fromEntries(HOLDERS.flatMap((_, i) => [[`holder:${i}`, holder(i, false)], [`lit:${i}`, holder(i, true)]])),
 });
 /** What a player can use, and what the server puts down itself: [number, how wide, name, options]. */
 const USABLE = {
   stair: [Place.STEPS, STEPS_SIZE, "Steps", ["Climb-up"]], sleeping: [Place.SLEEPING, SPRING_SIZE, "Golden spring", ["Touch"]], spring: [Place.SPRING, SPRING_SIZE, "Golden spring", ["Touch"]],
-  holder: [Place.HOLDER, 1, "Rune holder", []], ...Object.fromEntries(HOLDERS.map((_, i) => [`holder:${i}`, [Place.lit(i), 1, "Rune holder", []]])),
+  ...Object.fromEntries(RUNES.flatMap(({ pedestal }, i) => [[`holder:${i}`, [Place.holder(i), 1, pedestal, ["Cast"]]], [`lit:${i}`, [Place.lit(i), 1, pedestal, []]]])),
 };
 /** More light, and less between sun and shade, as the sun doesn't get here: [light, contrast]. */
 const LIGHT = { walls: [26, 30], growths: [22, 20], stair: [30, 20] };
@@ -197,24 +209,37 @@ export function makeCave(number) {
   return { tiles, places, walkable };
 }
 
-/** Puts the cave, everything for it and the shadow in the game's files. */
-export function addCave(store) {
-  const under = store.files(SETTINGS, UNDERLAY), objects = store.files(SETTINGS, OBJECT), monsters = store.files(SETTINGS, MONSTER), numbers = new Map();
-  for (const [id, colour] of ROCK) under.set(id, new Writer().u8(1).u24(colour).u8(0).done());
-  store.put(SETTINGS, UNDERLAY, under);
-  let { model, object } = FIRST;
-  for (const [name, piece] of Object.entries(cavePieces())) {
+const same = (id) => id;
+/** Puts pieces in the game's files as things of a map. Answers each one's number. `first`: the numbers to go on from; `usable` as USABLE above, `lights` as LIGHT. */
+export function addPieces(store, pieces, first, usable, lights) {
+  const objects = store.files(SETTINGS, OBJECT), numbers = new Map();
+  let { model, object } = first;
+  for (const [name, piece] of Object.entries(pieces)) {
     store.put(MODELS, model, new Map([[0, writeModel(piece)]]));
-    const [id, size, words, options] = USABLE[name] ?? [object++], w = new Writer().u8(7, 1).s32(model++), light = LIGHT[name];
+    const [id, size, words, options] = usable[name] ?? [object++], w = new Writer().u8(7, 1).s32(model++), light = lights[name];
     if (words) { w.u8(2).text(words).u8(14, size, 15, size); options.forEach((option, i) => w.u8(30 + i).text(option)); } else w.u8(17);
     if (light) w.u8(29, light[0], 39, light[1]);
     objects.set(id, w.u8(0).done());
     numbers.set(name, id);
   }
   store.put(SETTINGS, OBJECT, objects);
-  const same = (id) => id;
-  monsters.set(Place.SHADOW, writeMonster({ models: [CAPE_MODELS[1].id], name: "Shadow", size: 1, options: [null, "Attack"], level: 126, drawnFirst: true }, { stand: 808, walk: 819 }, { model: same, animation: same }));
+  return numbers;
+}
+/** Floors of one colour each: [number, colour]. */
+export function addFloors(store, floors) {
+  const under = store.files(SETTINGS, UNDERLAY);
+  for (const [id, colour] of floors) under.set(id, new Writer().u8(1).u24(colour).u8(0).done());
+  store.put(SETTINGS, UNDERLAY, under);
+}
+export const addMap = (store, { x, y }, { tiles, places }) => store.put(MAPS, (x << 8) | y, new Map([[0, writeGround(tiles, { underlay: same, overlay: same })], [1, writePlacements(places)]]));
+
+/** Puts the cave, everything for it and the shadow in the game's files. */
+export function addCave(store) {
+  addFloors(store, ROCK);
+  const numbers = addPieces(store, cavePieces(), FIRST, USABLE, LIGHT), monsters = store.files(SETTINGS, MONSTER);
+  const shadow = (name, options, level) => writeMonster({ models: [CAPE_MODELS[1].id], name, size: 1, options, level, drawnFirst: true }, { stand: 808, walk: 819 }, { model: same, animation: same });
+  monsters.set(Place.SHADOW, shadow("Shadow", [null, "Attack"], 126));
+  monsters.set(Place.FIGURE, shadow("Dark figure", [], 0));
   store.put(SETTINGS, MONSTER, monsters);
-  const { tiles, places } = makeCave((name) => numbers.get(name));
-  store.put(MAPS, (SQUARE.x << 8) | SQUARE.y, new Map([[0, writeGround(tiles, { underlay: same, overlay: same })], [1, writePlacements(places)]]));
+  addMap(store, SQUARE, makeCave((name) => numbers.get(name)));
 }

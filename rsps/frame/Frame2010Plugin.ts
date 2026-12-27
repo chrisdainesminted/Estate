@@ -30,6 +30,11 @@ const SUMMONING = 24;
 /** What a click on it offers; the server's side is in summoning/server/Summoning.plugin.js. */
 const ORB_ACTIONS = ["Speak to familiar", "Call familiar", "See its pack", "Renew familiar", "Send familiar away"];
 
+/** The window of the quest films (completionist/server/Film.Completionist.js): while it is up, nothing else shows. */
+const FILM = 30131;
+/** No frame has more parts than this. */
+const MOST_PARTS = 200;
+
 type Widget = Record<string, any>;
 /** What a property should be, or how to work it out from what the game set. */
 type Change = Record<string, number | boolean | ((stock: number) => number)>;
@@ -134,6 +139,8 @@ export class Frame2010Plugin extends Plugin implements ClientPlugin {
     private readonly parts = layout();
     /** What the game had set on each part we changed, to put back. */
     private readonly changed = new Map<Widget, Record<string, { stock: any; ours: any }>>();
+    /** The parts of the frame that a film hides, and whether they were hidden before it. */
+    private readonly dark = new Map<Widget, boolean>();
     private images?: Record<string, string>;
     private loading?: Promise<void>;
     private shown = false;
@@ -152,6 +159,7 @@ export class Frame2010Plugin extends Plugin implements ClientPlugin {
     }
 
     protected async shutDown(): Promise<void> {
+        this.lightUp();
         this.stopListening?.();
         this.hide();
     }
@@ -169,6 +177,7 @@ export class Frame2010Plugin extends Plugin implements ClientPlugin {
 
     updateWidgetLayout(): void {
         const manager = this.client.widgetManager;
+        this.film();
         if (!this.isEnabled() || manager?.rootInterface !== MODERN) return this.hide();
         // Today's frame stays until the pictures are in.
         if (!this.images) {
@@ -187,6 +196,25 @@ export class Frame2010Plugin extends Plugin implements ClientPlugin {
         for (const edge of (manager.getWidgetByUid((MODERN << 16) | 96) as Widget | undefined)?.children ?? []) {
             if (edge?.spriteId >= 820 && edge.spriteId <= 827) this.change(edge, { hidden: true });
         }
+    }
+
+    /** Hides the whole frame, whichever it is, but for the place that a film's window is in. */
+    private film(): void {
+        const manager = this.client.widgetManager, slot = [...(manager?.interfaceParents ?? [])].find(([, parent]) => parent.group === FILM)?.[0];
+        if (slot === undefined) return this.lightUp();
+        const root = slot >>> 16, keep = new Set<number>(), part = (uid: number) => manager.getWidgetByUid(uid) as Widget | undefined;
+        for (let uid = slot; uid !== -1 && !keep.has(uid); uid = part(uid)?.parentUid ?? -1) keep.add(uid);
+        for (let child = 0; child < MOST_PARTS; child++) {
+            const widget = part((root << 16) | child);
+            if (!widget || keep.has(widget.uid) || !(keep.has(widget.parentUid) || widget.parentUid === -1) || widget.parentUid === slot) continue;
+            if (!this.dark.has(widget)) this.dark.set(widget, Boolean(widget.hidden));
+            this.set(widget, { hidden: true });
+        }
+    }
+
+    private lightUp(): void {
+        for (const [widget, hidden] of this.dark) this.set(widget, { hidden });
+        this.dark.clear();
     }
 
     /** The Summoning points left, and as much of the disc in the dark as is gone. */
