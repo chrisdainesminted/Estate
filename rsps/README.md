@@ -209,6 +209,11 @@ Names and rules are in `prestige/server/Ranks.Prestige.js`, the XP rates in `mod
 `prestige/items.mjs` makes the items, gives them their colours and sets how
 strong the weapons are; `prestige/server/Tools.Prestige.js` lists the tools a pet keeps. Still to come: perks.
 
+Dominion weapons can't be upgraded. They steal souls instead (`prestige/server/Souls.Prestige.js`): one for every kill of a monster of level
+300 or more and of any boss, at most 500 of one kind and 10,000 in all. They stay on the weapon, whose name shows them, and
+at 1,000, 2,500, 5,000, 7,500 and 10,000 it gets stronger. All of it waits for the last relic of the relic tree, which is still
+to come and answers `relics2010:has`.
+
 ## The skills
 
 `skills/` puts Summoning and Dungeoneering in as real skills: levels, experience,
@@ -303,6 +308,19 @@ The places are listed in `teleports/server/Places.Teleports.js`, and the monster
 `windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the pet's), red and gold
 (Dungeon Complete and what a prestige lets you pick) or white marble (Prestige): its `LOOKS`.
 
+## Player stores
+
+The exchange clerks, at home and everywhere else, open a wall of player stores, in the look the exchange had in 2010. Nothing is
+for sale there but what players sell.
+
+- A store has room for 32 things. Its owner clicks something in the pack, says how many and for how much, and it sells also
+  while they're away. The coins wait in the store until they collect them.
+- A search shows every price anybody asks for an item, cheapest first.
+- Buyers pay from the pack first and then from the bank. An Ironman may look, but neither buy nor sell.
+
+`stores/server/Rules.Stores.js` has the rules, `stores/art.py` draws the window, and all stores are kept in one file,
+`server/data/saves/player-stores.json`. What the game's old exchange still owes somebody can be collected as before.
+
 ## Upgrading
 
 The rune ring at home makes a weapon or a piece of armour stronger: 4% more on all its bonuses with every level, up to
@@ -314,11 +332,12 @@ rings and amulets. Everything keeps its special attack or set effect.
   dragonstones for rings and amulets. The better the item and the higher the level, the more.
 - The Dark mage gives 10 to 200 tokens for such an item, if players can trade it and it is worth at least 50,000 coins.
 - Bosses have the shards: one in every three kills, one every time from harder bosses, three from the hardest and from raids.
+  A boss below Daemonheim has one in 25 kills, which goes straight to the bank.
 
 `upgrade/server/Rules.Upgrade.js` has all the numbers and says which item is in which group. The level is kept on the item
 itself, so it goes along to the bank or to another player. `Levels.Upgrade.js` moves it when the game makes something
-anew, as charging or repairing can; what grows into something dearer keeps as much as its tokens would have paid for. Shops and the exchange refuse
-upgraded items, as they would pay for plain ones. `upgrade/levels.ts` writes the level on the item's picture.
+anew, as charging or repairing can; what grows into something dearer keeps as much as its tokens would have paid for. Shops refuse
+upgraded items, as they would pay for plain ones; player stores sell them with their level. `upgrade/levels.ts` writes the level on the item's picture.
 
 ## Raids
 

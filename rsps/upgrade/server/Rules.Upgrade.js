@@ -55,8 +55,6 @@ const BY_NAME = [
     /^masori (mask|body|chaps)/, /^justiciar/, /^ancestral/, /^virtus/, /^chaotic /, /^(eagle-eye|farseer) kiteshield/, /^(ultor|venator|magus|bellator) ring/, "osmumten's fang", "ghrazi rapier", "dragon hunter lance", "dragon hunter crossbow",
     "zaryte vambraces", "venator bow", "elder maul", "arcane spirit shield", "spectral spirit shield", "sanguinesti staff", "eye of ayak", "voidwaker", "nightmare staff", "noxious halberd", "bow of faerdhinen", "blade of saeldor",
     "avernic defender", "elidinis' ward", "ferocious gloves", "crimson kisten", "zorya's tome", "tonalztics of ralos", "arclight", "scorching bow", "purging staff", "dizana's quiver", "twinflame staff",
-    // What the last prestige brings.
-    /^dominion (longsword|bow|staff)/,
   ]],
   [1, [
     /godsword$/, /^armadyl (helmet|chestplate|chainskirt|crossbow)$/, /^bandos (chestplate|tassets|boots)$/, /^(statius|vesta|morrigan|zuriel)'s/, /^(blood|blue|eclipse) moon/, /^(berserker|archers|seers|warrior) ring/, /^crystal (helm|body|legs)/, "dragon claws", "burning claws", "dragon warhammer", "amulet of torture",
@@ -66,8 +64,8 @@ const BY_NAME = [
 ];
 /** Raid drops, rings and amulets that ask for less than level 70 and count all the same. Those in the lists above do too. */
 const ALSO = new Set(["amulet of fury", "lightbearer", "ring of the gods", "treasonous ring", "tyrannical ring"]);
-/** What asks for level 70 and is still left out: what Daemonheim and other places lend, bits of old versions, and capes for a skill. */
-const NEVER = /katagon|gorgonite|promethium|primal|celestial|sagittarian|spiritbloom|tyrannoleather|^runic |megaleather|^ecto|stegoleather|^(catalytic|doomcore|hexhunter|grave creeper|empowered|entgallow|corpsethorn)|^(saika|maoma|koriff)'s|\((beta|basic|attuned|perfected|deadman|last man standing)\)|corrupted|blighted|d'hide|^(ancient|armadyl|bandos|guthix|saradomin|zamorak) (chaps|coif|bracers)|broken|mangled| \d+\/10|^new crystal|crystal (bow|shield|halberd) full|cape\b|^crystal (axe|pickaxe|harpoon)|^slayer's staff/i;
+/** What asks for level 70 and is still left out: what Daemonheim and other places lend, bits of old versions, capes for a skill, and what the last prestige brings: that has souls instead. */
+const NEVER = /katagon|gorgonite|promethium|primal|celestial|sagittarian|spiritbloom|tyrannoleather|^runic |megaleather|^ecto|stegoleather|^(catalytic|doomcore|hexhunter|grave creeper|empowered|entgallow|corpsethorn)|^(saika|maoma|koriff)'s|\((beta|basic|attuned|perfected|deadman|last man standing)\)|corrupted|blighted|d'hide|^(ancient|armadyl|bandos|guthix|saradomin|zamorak) (chaps|coif|bracers)|broken|mangled| \d+\/10|^new crystal|crystal (bow|shield|halberd) full|cape\b|^crystal (axe|pickaxe|harpoon)|^slayer's staff|^dominion /i;
 const LEVEL = 70, AMMUNITION = 13, AMULET = 2, RING = 12;
 
 const matches = (family, list) => list.some((one) => (typeof one === "string" ? one === family : one.test(family)));
@@ -133,8 +131,8 @@ const HARDEST = new Set([
   "Chambers of Xeric", "Chambers of Xeric: Challenge Mode", "Theatre of Blood", "Theatre of Blood: Hard Mode", "Tombs of Amascut", "Tombs of Amascut: Expert Mode", "The Corrupted Gauntlet", "The Nightmare", "Phosani's Nightmare", "Nex", "Sol Heredit", "TzKal-Zuk",
   "Duke Sucellus (Awakened)", "The Leviathan (Awakened)", "The Whisperer (Awakened)", "Vardorvis (Awakened)", "Yama", "Fractured Archive",
 ]);
-const SOMETIMES = 1 / 3;
-/** How many shards one kill of a boss brings. `roll` answers a number from 0 up to 1. */
-const shardsFrom = (boss, roll) => (HARDEST.has(boss) ? 3 : HARDER.has(boss) ? 1 : roll() < SOMETIMES ? 1 : 0);
+const SOMETIMES = 1 / 3, BELOW_DAEMONHEIM = 1 / 25;
+/** How many shards one kill of a boss brings, or of one below Daemonheim, which has no name here. `roll` answers a number from 0 up to 1. */
+const shardsFrom = (boss, roll) => (!boss ? (roll() < BELOW_DAEMONHEIM ? 1 : 0) : HARDEST.has(boss) ? 3 : HARDER.has(boss) ? 1 : roll() < SOMETIMES ? 1 : 0);
 
 module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, tryFor, extra, rounded, paysFor, carried, related, shardsFrom };

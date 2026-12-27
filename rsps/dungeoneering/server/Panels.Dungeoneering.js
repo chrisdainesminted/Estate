@@ -19,6 +19,11 @@ const LOOKS = {
   // Pale stone: dark words on it, and no shadow under them.
   marble: { window: 30160, corners: [30161, 30162, 30163, 30164], rim: 0x6b5020, flat: true, colours: { [PALE]: 0x2c2210, [DIM]: 0x5a4a2c, [GOLD]: 0x7a4a08, [RED]: 0xa31515, [WELL]: 0xd8d0bc, [DARK]: 0xe6e0d0, [EDGE]: 0x8a6a2c, [BUTTON]: 0xc79a4a, [LIT]: 0xf0cc7c, [EMBER]: 0xd9a441, [CHOSEN]: 0xf2d48a, [FAINT]: 0x9a8a68, [GREEN]: 0x1f6b22 } },
   rune: { window: 30170, corners: [30171, 30172, 30173, 30174], rim: 0xb9a6e8, colours: { [PALE]: 0xe8e4f4, [DIM]: 0xa49dbd, [GOLD]: 0xf0c860, [WELL]: 0x0c0b14, [DARK]: 0x201e30, [EDGE]: 0x4a4468, [BUTTON]: 0x4b3a7c, [LIT]: 0x8a4fd8, [EMBER]: 0x9a5cf0, [CHOSEN]: 0x4a2c80, [FAINT]: 0x6a6486 } },
+  // The player stores, as the exchange looked in 2010: names that change, so they are words and no drawing, and round buttons in a few sizes.
+  exchange: {
+    window: 30176, corners: [], rim: 0x776c5e, press: 0xe8a838, plates: { "36x23": 30183, "20x18": 30184, "60x18": 30185, "102x18": 30186, "89x20": 30187, "62x23": 30188, "160x32": 30189, "110x28": 30190 },
+    colours: { [PALE]: 0xe6e2da, [DIM]: 0xb4aba0, [GOLD]: 0xffb83f, [WELL]: 0x322b23, [DARK]: 0x3c332a, [EDGE]: 0x2a231b, [BUTTON]: 0x5f5145, [LIT]: 0x7d6a56, [EMBER]: 0x8c7c5e, [CHOSEN]: 0x5a4a34, [FAINT]: 0x8c8068 },
+  },
   royal: { window: 30151, corners: [30156, 30157, 30158, 30159], rim: 0xe8b85a, colours: { [PALE]: 0xfbeedd, [DIM]: 0xd0aa96, [GOLD]: 0xffd36b, [WELL]: 0x140405, [DARK]: 0x2a090c, [EDGE]: 0x6b3a1a, [BUTTON]: 0x701c22, [LIT]: 0xb5821f, [EMBER]: 0xd9a441, [CHOSEN]: 0x6b3a1a } },
 };
 /** Every window's name is a drawing too. */
@@ -36,7 +41,8 @@ class Panel {
     Object.assign(this, { id, title, look: LOOKS[look], presses: new Map(), frames: new Map(), scroll: [], next: 1, ...createWidgetGroup(id) });
     this.root = this.add(0, -1, { rawWidth: FRAME.width, rawHeight: FRAME.height, ...FRAME, xPositionMode: 1, yPositionMode: 1 });
     this.picture([0, 0, FRAME.width, FRAME.height], this.look.window, this.root);
-    this.picture([(FRAME.width - 300) / 2, 8, 300, 24], TITLES[title], this.root);
+    if (this.look.plates) this.heading = this.text([70, 6, FRAME.width - 140, 22], title, { textColor: GOLD, fontId: 496, xTextAlignment: 1 }, this.root);
+    else this.picture([(FRAME.width - 300) / 2, 8, 300, 24], TITLES[title], this.root);
     const shut = [FRAME.width - 34, 10, 20, 20];
     this.presses.set(this.box(shut, { color: EDGE, mouseOverColor: LIT, opacity: 90, actions: ["Close"], flags: 2 }, this.root), (player) => this.close(player));
     this.picture(shut, ART.close, this.root);
@@ -64,6 +70,10 @@ class Panel {
   /** A sheet of what the window is made of: shaded, with a light rim, and its corners cut unless it is a row of a list. Answers the box, which takes the clicks. */
   plate(at, more, parent, { cut = true } = {}) {
     const [x, y, width, height] = at, id = this.box(at, more, parent);
+    if (this.look.plates) {
+      this.picture(at, this.look.plates[`${width}x${height}`], parent);
+      return id;
+    }
     this.picture(at, ART.shade, parent);
     this.rim(at, parent);
     if (cut) [[x, y], [x + width - CORNER, y], [x, y + height - CORNER], [x + width - CORNER, y + height - CORNER]].forEach(([left, top], i) => this.picture([left, top, CORNER, CORNER], this.look.corners[i], parent));
@@ -78,7 +88,7 @@ class Panel {
   /** A button with words on it. Answers the words' number, to change them. */
   button(at, words, press, action = words, parent) {
     this.presses.set(this.plate(at, { color: BUTTON, mouseOverColor: LIT, actions: [action], flags: 2 }, parent), press);
-    return this.text(at, words, { xTextAlignment: 1 }, parent);
+    return this.text(at, words, { xTextAlignment: 1, ...(this.look.press && { textColor: this.look.press }) }, parent);
   }
   /** What a chosen thing looks like, laid over it: hidden until it is. Answers its parts, for `show`. */
   chosen(at, parent, hidden = true) {

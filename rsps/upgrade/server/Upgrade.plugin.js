@@ -10,12 +10,12 @@ const { makeOwed } = require("../prestige/Owed.Prestige");
 const { everyTick } = require("../dungeoneering/Common.Dungeoneering");
 
 const MAGE = 2583, STATION = Islands.world(Islands.STATION.at), CLOSE = 7, CHANNEL = "upgrade2010:levels";
-const OWED = "upgrade2010:shards", TOKEN = Rules.TOKEN.item, SHARD = Rules.SHARD.item;
+const OWED = "upgrade2010:shards", BANKED = "upgrade2010:dungeon-shards", TOKEN = Rules.TOKEN.item, SHARD = Rules.SHARD.item;
 /** What the fourteen bonuses are called, and where some of them begin. */
 const ATTACK = 0, DEFENCE = 5, STRENGTH = 10, PRAYER = 13;
 const WORDS = ["Stab attack", "Slash attack", "Crush attack", "Magic attack", "Ranged attack", "Stab defence", "Slash defence", "Crush defence", "Magic defence", "Ranged defence", "Strength", "Ranged strength", "Magic damage", "Prayer"];
 const TRAIL = 199, FIZZLE = 85;
-let api, core, window, shards, chance;
+let api, core, window, shards, banked, chance;
 /** Which item each player has chosen, and what the game last heard of their levels. */
 const chosen = new WeakMap(), sent = new WeakMap();
 
@@ -141,10 +141,15 @@ function hold(event) {
 function tell(player) {
   const bank = player.getInterfaceId() === 12 ? core.Bank.layout(player).map(({ item }) => item) : [], trade = player.getTrading?.();
   const trading = trade && trade.getState() >= core.TradeState.TRADE_SCREEN, offers = (one) => (trading && one ? one.getTrading().getContainer().getItems() : []);
-  const levels = { pack: player.getInventory().getItems(), worn: player.getEquipment().getItems(), bank, mine: offers(player), theirs: offers(trade?.getInteract?.()) };
-  for (const place of Object.keys(levels)) levels[place] = Levels.listOf(levels[place]);
+  const places = { pack: player.getInventory().getItems(), worn: player.getEquipment().getItems(), bank, mine: offers(player), theirs: offers(trade?.getInteract?.()) };
+  const levels = Object.fromEntries(Object.entries(places).map(([place, items]) => [place, Levels.listOf(items)]));
   // In our own window an item's place is the picture's own number.
   if (window.panel.isOpen(player)) levels.ring = Levels.listOf(thingsOf(player)).map(([at, ...rest]) => [window.panel.parts.slots[at], ...rest]);
+  const more = { player, places, shown: [], more: {} };
+  api.emitCustomEvent("upgrade2010:shown", more);
+  // Pictures in other windows of ours, with the items behind them: [picture, { id, meta }…].
+  for (const [picture, { id, meta }] of more.shown) if (meta?.[Levels.LEVEL]) (levels.ring ??= []).push([picture, id, meta[Levels.LEVEL]]);
+  Object.assign(levels, more.more);
   const words = JSON.stringify(levels);
   if (sent.get(player) === words) return;
   sent.set(player, words);
@@ -155,6 +160,7 @@ function look() {
     if (!player?.isRegistered() || player.isPlayerBot?.()) continue;
     Levels.look(player);
     shards.hand(player);
+    banked.hand(player);
     tell(player);
   }
 }
@@ -169,13 +175,15 @@ module.exports = {
     Levels.init(core);
     window = make({ choose, go });
     window.panel.register(api);
-    shards = makeOwed({
-      api, key: OWED, item: SHARD, locked, together: true,
+    const owed = {
+      api, item: SHARD, locked, together: true,
       full: () => "You found rune shards! You get them as soon as you have room for them.",
       got: (count, inBank) => `<col=6a1fa0>You find ${count > 1 ? `${count} rune shards` : "a rune shard"}.</col>${inBank ? ` ${count > 1 ? "They're" : "It's"} in your bank.` : ""}`,
-    });
+    };
+    shards = makeOwed({ ...owed, key: OWED });
+    banked = makeOwed({ ...owed, key: BANKED, banked: true });
     api.registerBonusProvider({ apply: Levels.strengthen });
-    api.onCustomEvent("prestige2010:killed", ({ player, boss }) => shards.add(player, Rules.shardsFrom(boss, chance)));
+    api.onCustomEvent("prestige2010:killed", ({ player, boss }) => (boss ? shards : banked).add(player, Rules.shardsFrom(boss, chance)));
     api.onCustomEvent("upgrade2010:open", ({ player }) => show(player));
     api.onServerStartup(() => {
       const [x, y] = Islands.world(Islands.MAGE), npc = api.spawnNpc({ id: MAGE, x, y, z: 0, wanderRadius: 0, direction: Islands.FACING.E.person });

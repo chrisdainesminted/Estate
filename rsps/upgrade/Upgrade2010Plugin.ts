@@ -5,11 +5,11 @@ import type { ClientPlugin } from "../ClientPluginManager";
 import type { SimpleMenuEntry } from "../../../ui/menu/MenuEngine";
 import type { MenuTransformContext } from "../../../ui/menu/menuTransforms";
 import { subscribePluginMessages } from "../../../network/serverConnection/domain/pluginMessages";
-import { levelAt, setLevels } from "./levels";
+import { levelAt, setLevels, soulsAt } from "./levels";
 
 const CHANNEL = "upgrade2010:levels";
 
-/** Shows how far a weapon or a piece of armour has been upgraded: on its picture, which the game's own drawing asks for, and in its name. */
+/** Shows how far a weapon or a piece of armour has been upgraded: on its picture, which the game's own drawing asks for, and in its name. Dominion weapons say how many souls they hold. */
 export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
     static descriptor: PluginDescriptor = {
         name: "Upgrade levels",
@@ -40,8 +40,9 @@ export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
         if (context.surface === "world" || !context.widgetId || !context.itemId) return entries;
         // A slot has a number of its own; the list it belongs to is its `id`.
         const list = this.client.widgetManager?.getWidgetByUid(context.widgetId)?.id ?? context.widgetId;
-        const level = levelAt(list, context.childIndex ?? -1, context.itemId);
-        if (!level) return entries;
-        return entries.map((entry) => (entry.target && !entry.target.includes(" +") ? { ...entry, target: `${entry.target}<col=e0a8ff> +${level}</col>` } : entry));
+        const level = levelAt(list, context.childIndex ?? -1, context.itemId), souls = soulsAt(list, context.childIndex ?? -1, context.itemId);
+        const words = souls !== undefined ? ` Souls: ${souls.toLocaleString("en-US")}` : level ? ` +${level}` : "";
+        if (!words) return entries;
+        return entries.map((entry) => (entry.target && !entry.target.includes(words) ? { ...entry, target: `${entry.target}<col=e0a8ff>${words}</col>` } : entry));
     }
 }

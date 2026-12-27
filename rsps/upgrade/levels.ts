@@ -17,23 +17,28 @@ const WORN_AT = new Map([[387, 15], [84, 10]].flatMap(([group, first]) => WORN.m
 /** The game's letters, in light purple. */
 const FONT = 495, COLOUR = 0xe0a8ff;
 
-const known = new Map<string, number>();
+const known = new Map<string, number>(), souls = new Map<string, number>();
 const keyOf = (place: Place, slot: number, item: number) => `${place}:${slot}:${item}`;
 
 /** Takes over what the server says. */
-export function setLevels(places: Partial<Record<Place, Levels>>): void {
-    known.clear();
-    for (const [place, levels] of Object.entries(places) as [Place, Levels][]) for (const [slot, item, level] of levels) known.set(keyOf(place, slot, item), level);
+export function setLevels({ souls: held = {}, ...places }: Partial<Record<Place, Levels>> & { souls?: Partial<Record<Place, Levels>> }): void {
+    for (const [counts, lists] of [[known, places], [souls, held]] as const) {
+        counts.clear();
+        for (const [place, list] of Object.entries(lists) as [Place, Levels][]) for (const [slot, item, count] of list) counts.set(keyOf(place, slot, item), count);
+    }
 }
 
-/** The level of the item in a part of a window, or 0. */
-export function levelAt(widget: number, slot: number, item: number): number {
-    if (!known.size) return 0;
+function countAt(counts: Map<string, number>, widget: number, slot: number, item: number): number | undefined {
+    if (!counts.size) return undefined;
     const worn = WORN_AT.get(widget);
-    if (worn !== undefined) return known.get(keyOf("worn", worn, item)) ?? 0;
+    if (worn !== undefined) return counts.get(keyOf("worn", worn, item));
     const place = LISTS.get(widget);
-    return known.get(place ? keyOf(place, slot, item) : keyOf("ring", widget, item)) ?? 0;
+    return counts.get(place ? keyOf(place, slot, item) : keyOf("ring", widget, item));
 }
+/** The level of the item in a part of a window, or 0. */
+export const levelAt = (widget: number, slot: number, item: number): number => countAt(known, widget, slot, item) ?? 0;
+/** How many souls the weapon there holds, or undefined for anything that holds none. */
+export const soulsAt = (widget: number, slot: number, item: number): number | undefined => countAt(souls, widget, slot, item);
 
 /** Writes "+3" in the corner of an upgraded item's picture, clear of the edge, where some places cut it off. */
 export function drawLevel(node: WidgetNode, item: number, x: number, y: number, width: number, height: number, alpha: number, text: Text): void {

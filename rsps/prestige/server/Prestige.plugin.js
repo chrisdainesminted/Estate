@@ -14,6 +14,7 @@ const Window = require("./Window.Prestige");
 const Islands = require("../home/Islands.Home");
 const Seal = require("./Seal.Prestige");
 const Weapons = require("./Weapons.Prestige");
+const Souls = require("./Souls.Prestige");
 const { PRESTIGE, prestigeOf, timesOf } = require("../modes/Choices.Modes");
 
 const RATE = "modes2010:rate";
@@ -176,7 +177,9 @@ module.exports = {
     Boons.register(api, { picked: (player) => boonOf(player)?.id, rate: rateOf });
     Gem.register(api);
     Seal.register(api);
-    require("../dungeoneering/Common.Dungeoneering").everyTick(Seal.look);
+    const souls = Souls.register(api), { everyTick } = require("../dungeoneering/Common.Dungeoneering");
+    everyTick(Seal.look);
+    everyTick(souls.beat);
     const picker = (rank, more) => makePicker({ ...more, things: RANKS[rank].choice, rateOf, pick: (player, thing) => pick(player, rank, thing) });
     pickers = {
       [BOON]: picker(BOON, { group: 30122, title: "Choose your reward", note: (player) => (toPick(player) === BOON ? `You can pick one. Only a ${SEAL.name} swaps it for another.` : `You have the ${boonOf(player)?.id}. Pick what to swap it for.`) }),

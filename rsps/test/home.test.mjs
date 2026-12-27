@@ -110,6 +110,6 @@ test("the tips at login tell of this world and not of boats", () => {
 test("every look of a window has its pictures", () => {
   const { LOOKS, ART, TITLES } = require("../dungeoneering/server/Panels.Dungeoneering.js");
   const drawn = new Set(readdirSync(new URL("../windows/sprites/", import.meta.url)).map((file) => Number.parseInt(file, 10)));
-  const needed = [...Object.values(LOOKS).flatMap(({ window, corners }) => [window, ...corners]), ...Object.values(ART), ...Object.values(TITLES)];
+  const needed = [...Object.values(LOOKS).flatMap(({ window, corners, plates }) => [window, ...corners, ...Object.values(plates ?? {})]), ...Object.values(ART), ...Object.values(TITLES)];
   assert.deepEqual(needed.filter((number) => !drawn.has(number)), []);
 });

@@ -21,7 +21,7 @@ test("the better something is, the more an upgrade takes, and the less often it 
 });
 
 test("the ring leaves out what is lent, broken or too weak", () => {
-  for (const name of ["Primal longsword", "Dharok's greataxe 0/100 (broken)", "Bandos chaps", "Armadyl coif", "Crystal bow (basic)", "Fire cape"]) assert.equal(classify(name), null, name);
+  for (const name of ["Primal longsword", "Dharok's greataxe 0/100 (broken)", "Bandos chaps", "Armadyl coif", "Crystal bow (basic)", "Fire cape", "Dominion longsword (T3)"]) assert.equal(classify(name), null, name);
   assert.equal(classify("Rune scimitar", { level: 40 }), null);
   assert.equal(classify("Dragon arrow", { stacks: true }), null);
   assert.equal(classify("Dharok's platebody 25", { slot: BODY }).family, "dharok's platebody");
@@ -32,7 +32,7 @@ test("the ring leaves out what is lent, broken or too weak", () => {
 });
 
 test("harder bosses have more shards", () => {
-  assert.deepEqual([Rules.shardsFrom("Nex", () => 0.9), Rules.shardsFrom("Vorkath", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.1), Rules.shardsFrom(null, () => 0.1)], [3, 1, 0, 1, 1]);
+  assert.deepEqual([Rules.shardsFrom("Nex", () => 0.9), Rules.shardsFrom("Vorkath", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.1), Rules.shardsFrom(null, () => 0.039), Rules.shardsFrom(null, () => 0.04)], [3, 1, 0, 1, 1, 0]);
 });
 
 const WHIP = 1, WHIP_NOTE = 2, MIX = 3, FURY = 4, TORTURE = 5, RANCOUR = 6, BREAD = 7, TOKEN = Rules.TOKEN.item, SHARD = Rules.SHARD.item, RUNITE = Rules.KINDS.melee.item;
@@ -192,10 +192,15 @@ test("the Dark mage takes what is good enough, once the player says yes", () => 
   assert.match(player.said.at(-2), /Bring me/);
 });
 
-test("shards from bosses reach the pack", () => {
-  const { player, on, tick } = start({}, { now: 0.1 });
-  on["prestige2010:killed"]({ player, boss: "Zulrah" }); on["prestige2010:killed"]({ player, boss: "Nex" });
+test("shards from bosses reach the pack, and those from below Daemonheim the bank", () => {
+  const luck = { now: 0.1 }, { player, on, tick } = start({}, luck), killed = (boss) => on["prestige2010:killed"]({ player, boss });
+  killed("Zulrah"); killed("Nex");
   tick(); tick();
   assert.equal(player.inventory.getAmount(SHARD), 4);
   assert.equal(player.said.length, 1);
+  killed(null); tick();
+  assert.equal(player.bank.getAmount(SHARD), 0);
+  luck.now = 0.01; killed(null); tick();
+  assert.deepEqual([player.bank.getAmount(SHARD), player.inventory.getAmount(SHARD)], [1, 4]);
+  assert.match(player.said.at(-1), /in your bank/);
 });
