@@ -15,8 +15,8 @@ const DUNGEONEERING_ICON = -20113;
 /** Summoning's cell in the skills panel. */
 const SUMMONING_CELL = 24;
 
-/** The Slayer task for Frost Dragons. Their cave is at sea, but a teleport of ours goes there. */
-const FROST_DRAGONS = 130;
+/** The Slayer task for Frost Dragons. Their cave is at sea, but a teleport of ours goes there. Gryphons only live at sea. */
+const FROST_DRAGONS = 130, GRYPHONS = 128;
 
 /** The game's tables that list every skill: what a row holds, the row Sailing leaves, and ours. */
 const TABLES = {
@@ -55,10 +55,16 @@ function forgetSailing({ Skill, SkillManager }) {
   }
 }
 
-/** Slayer masters give Frost Dragons without the Sailing level they'd ask for. */
-function openFrostDragons({ taskById }) {
-  const task = taskById.get(FROST_DRAGONS);
-  task.statsAll = task.statsAll.filter(({ skill }) => skill !== SAILING);
+/**
+ * Slayer masters give Frost Dragons without the Sailing level they'd ask for, and Gryphons and what else is
+ * for sailors to nobody. The game would read number 23 as Summoning here, so those ask for a level that nobody can have.
+ * A master's list has to keep its rows, because the rewards window goes by their places.
+ */
+function changeTasks({ taskById }) {
+  const dragons = taskById.get(FROST_DRAGONS), gryphons = taskById.get(GRYPHONS);
+  dragons.statsAll = dragons.statsAll.filter(({ skill }) => skill !== SAILING);
+  gryphons.statsAll = [...gryphons.statsAll, { skill: SAILING }];
+  for (const { statsAll } of taskById.values()) for (const one of statsAll) if (one.skill === SAILING) one.level = Infinity;
 }
 
 module.exports = {
@@ -68,10 +74,10 @@ module.exports = {
   DUNGEONEERING,
   changed,
   forgetSailing,
-  openFrostDragons,
+  changeTasks,
   register(api) {
     forgetSailing(api.core);
-    api.onServerStartup(() => openFrostDragons(require("../skills/slayer/Data.Slayer").get()));
+    api.onServerStartup(() => changeTasks(require("../skills/slayer/Data.Slayer").get()));
     const { CacheDefinitions } = api.core;
     const stock = CacheDefinitions.getEnumValues.bind(CacheDefinitions);
     const ours = Object.fromEntries(Object.keys(TABLES).map((id) => [id, new Map(changed(id, stock(Number(id))))]));

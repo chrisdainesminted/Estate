@@ -199,11 +199,12 @@ test("the game's tables get our skills in Sailing's place", () => {
   assert.equal(skills.changed(680, [[22, "Construction"], [23, "Sailing"]]).some(([, name]) => name === "Sailing"), false);
 });
 
-test("Frost Dragons take no Sailing, and other tasks stay as they are", () => {
-  const frost = { statsAll: [{ skill: 23, level: 87 }] }, aquanites = { statsAll: [{ skill: 18, level: 78 }, { skill: 23, level: 73 }] };
-  skills.openFrostDragons({ taskById: new Map([[130, frost], [129, aquanites]]) });
+test("Slayer masters give Frost Dragons without Sailing, and Gryphons and Aquanites to nobody", () => {
+  const frost = { statsAll: [{ skill: 23, level: 87 }] }, gryphons = { statsAll: [{ skill: 18, level: 51 }] }, aquanites = { statsAll: [{ skill: 18, level: 78 }, { skill: 23, level: 73 }] };
+  skills.changeTasks({ taskById: new Map([[130, frost], [128, gryphons], [129, aquanites]]) });
   assert.deepEqual(frost.statsAll, []);
-  assert.equal(aquanites.statsAll.length, 2);
+  assert.deepEqual(gryphons.statsAll, [{ skill: 18, level: 51 }, { skill: 23, level: Infinity }]);
+  assert.deepEqual(aquanites.statsAll, [{ skill: 18, level: 78 }, { skill: 23, level: Infinity }]);
 });
 
 test("Sailing can't be trained and always reads level 1", () => {
