@@ -391,7 +391,7 @@ installing, and it isn't in here.
 the notes below it. It shows what it would send, and only sends with `send CHANNEL` behind it. `node seren/post.mjs hello` gives the bot its
 name and picture and lists the channels. The bot's key is never kept in here: it is a network secret for `discord.com`, or `DISCORD_TOKEN`.
 `seren/server.mjs` makes the channels and roles: `link` gives the address that adds Seren to a server, `look` lists what a server has and what
-is missing, and `make SERVER` adds only that. It never changes or deletes what is there. Seren herself is our own drawing (`seren/draw.py`).
+is missing, and `make SERVER` adds only that. It never changes or deletes what is there. Seren herself is our own drawing (`seren/draw.py`), and so is the server's icon (`title/seal.py`).
 
 ## Chat icons
 
