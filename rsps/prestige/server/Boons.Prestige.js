@@ -38,10 +38,10 @@ function bankPile(player, pile) {
   return true;
 }
 /** The game's own mark for a boss misses some of the newer ones: those are in our list of teleports. */
-function namesOfBosses() {
+function namesOfBosses(game = core) {
   const { beastOf } = require("../teleports/Beasts.Teleports");
   const beasts = require("../teleports/MagicTeleports.plugin").lists.find(({ name }) => name === "Bosses").places.map(beastOf).filter((beast) => beast?.itself);
-  return new Set([...beasts.map(({ npc }) => core.CacheDefinitions.getNpc(npc)?.name), "Eldric the Ice King", "Shellbane Gryphon"]);
+  return new Set([...beasts.map(({ npc }) => game.CacheDefinitions.getNpc(npc)?.name).filter(Boolean), "Eldric the Ice King", "Shellbane Gryphon"]);
 }
 const isBoss = (boss, npcId) => boss || (bossNames ??= namesOfBosses()).has(core.CacheDefinitions.getNpc(npcId)?.name);
 const stacks = (item) => { const { stackability, noteTemplate } = core.CacheDefinitions.getItem(item); return stackability === 1 || noteTemplate >= 0; };
@@ -86,4 +86,4 @@ function register(given, { picked, rate, bosses = null, roll = Math.random }) {
   api.onCustomEvent("fishing:interval", works);
 }
 
-module.exports = { register, quicker, has, tierOf, FASTER };
+module.exports = { register, quicker, namesOfBosses, has, tierOf, FASTER };

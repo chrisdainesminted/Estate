@@ -37,7 +37,7 @@ const BOONS = [
   } },
 ];
 /** For the king, who swaps one of those for another. Any boss may drop it, once in so many kills. */
-const SEAL = { item: 51021, name: "Royal seal", examine: "King Roald would swap your ring, gloves or gem for another for this.", oneIn: 1000 };
+const SEAL = { item: 51021, name: "Royal seal", examine: "Swaps a relic, or at King Roald your ring, gloves or gem, for another.", oneIn: 1000 };
 /** The third time brings one of these, to pick. Each has a colour and a strength for the XP rate its owner plays. */
 const WEAPONS = [
   { id: "longsword", name: "Dominion longsword", style: "Melee", about: "Hits every 1.2 seconds.<br>Goes with a shield.", items: { easy: 51003, normal: 51004, hard: 51005 } },

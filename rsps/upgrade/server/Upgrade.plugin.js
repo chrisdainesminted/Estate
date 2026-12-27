@@ -70,6 +70,18 @@ function choose(player, which) {
   show(player);
 }
 
+/** Shard Finder: more shards, and a failed try costs less. */
+const MORE = 1.5, SAVED = 0.25;
+const finds = (player) => { const query = { player, relic: "shard-finder", has: false }; api.emitCustomEvent("relics2010:has", query); return query.has; };
+/** A whole number that comes to this over a while. */
+const fair = (exact) => Math.floor(exact) + (chance() < exact % 1 ? 1 : 0);
+/** Tells the achievements what somebody did. */
+const did = (player, kind, amount = 1) => api.emitCustomEvent("relics2010:did", { player, kind, amount });
+function found(player, boss) {
+  const some = Rules.shardsFrom(boss, chance);
+  (boss ? shards : banked).add(player, some && finds(player) ? fair(some * MORE) : some);
+}
+
 function go(player) {
   const things = thingsOf(player), item = things[Math.max(0, things.indexOf(chosen.get(player)))];
   if (!item) return void player.sendMessage("Wear or carry something as good as an abyssal whip, or better.");
@@ -79,16 +91,17 @@ function go(player) {
   const missing = next.costs.filter(({ id, need }) => has(player, id) < need);
   if (missing.length) return void player.sendMessage(`You still need ${missing.map(({ id, name, need }) => `${(need - has(player, id)).toLocaleString("en-US")} x ${name}`).join(", ")}.`);
   chosen.set(player, item);
-  for (const { id, need } of next.costs) take(player, id, need);
-  const name = item.getDefinition().getName();
-  if (chance() * 100 < next.chance) {
+  const name = item.getDefinition().getName(), works = chance() * 100 < next.chance, less = !works && finds(player);
+  for (const { id, need } of next.costs) take(player, id, less ? fair(need * (1 - SAVED)) : need);
+  if (works) {
     Levels.setLevel(item, level + 1);
+    did(player, "upgrade", level + 1);
     core.BonusManager.update(player);
     player.performGraphic(new core.Graphic(TRAIL, core.GraphicHeight.HIGH));
     player.sendMessage(`<col=6a1fa0>The runes sink into your ${name}. It is ${/^[aeiou]/i.test(name) ? "an" : "a"} ${Rules.named(name, level + 1)} now!</col>`);
   } else {
     player.performGraphic(new core.Graphic(FIZZLE, core.GraphicHeight.HIGH));
-    player.sendMessage(`The runes go dark. What you gave is gone, but your ${nameOf(item)} is unharmed.`);
+    player.sendMessage(`The runes go dark. ${less ? "Most of what you gave" : "What you gave"} is gone, but your ${nameOf(item)} is unharmed.`);
   }
   show(player);
 }
@@ -106,6 +119,8 @@ function sacrifice(player, item, count) {
   if (some < item.getAmount() && !pack.getFreeSlots() && !pack.contains(TOKEN)) return void player.sendMessage("You have no room for the tokens.");
   pack.deleteAtSlot(slot, some);
   pack.add(new core.Item(TOKEN, each * some), true);
+  did(player, "sacrifice");
+  did(player, "markTokens", each * some);
   player.sendMessage(`The Dark mage takes your ${some > 1 ? `${some} x ` : ""}${name} and gives you <col=6a1fa0>${(each * some).toLocaleString("en-US")} upgrade tokens</col>.`);
 }
 /** What he gives for making an item plain again, or 0 when it is. */
@@ -150,6 +165,14 @@ function hold(event) {
   if (item?.getId() === event.itemId) offer(event.player, item);
 }
 
+/** Somebody who kills another player gets the item, but plain. */
+function lost({ player, killer, item, kept, shouldDropItems }) {
+  if (!killer || killer === player || kept || shouldDropItems === false || !Levels.levelOf(item)) return;
+  const name = nameOf(item);
+  Levels.clear(player, item);
+  player.sendMessage(`The runes left your ${name} as you died.`);
+}
+
 /** Tells a player's game which of its items have a level, for their names. */
 function tell(player) {
   const bank = player.getInterfaceId() === 12 ? core.Bank.layout(player).map(({ item }) => item) : [], trade = player.getTrading?.();
@@ -192,7 +215,7 @@ module.exports = {
     shards = makeOwed({ ...owed, key: OWED });
     banked = makeOwed({ ...owed, key: BANKED, banked: true });
     api.registerBonusProvider({ apply: Levels.strengthen });
-    api.onCustomEvent("prestige2010:killed", ({ player, boss }) => (boss ? shards : banked).add(player, Rules.shardsFrom(boss, chance)));
+    api.onCustomEvent("prestige2010:killed", ({ player, boss }) => found(player, boss));
     api.onCustomEvent("upgrade2010:open", ({ player }) => show(player));
     api.onServerStartup(() => {
       const [x, y] = Islands.world(Islands.MAGE), npc = api.spawnNpc({ id: MAGE, x, y, z: 0, wanderRadius: 0, direction: Islands.FACING.E.person });
@@ -201,6 +224,7 @@ module.exports = {
     api.onPlayerLogin(({ player }) => sent.delete(player));
     api.onBeforeNpcInteraction(talk);
     api.onItemOnNpc(hold);
+    api.onPlayerDeathItemDrop(lost);
     everyTick(look);
   },
 };

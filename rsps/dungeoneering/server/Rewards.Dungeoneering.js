@@ -70,10 +70,14 @@ function finish(floor) {
       size: plan.size, complexity: plan.complexity, team: party.members.length, opened: floor.opened.size, critical, all: plan.rooms.length,
       killed: floor.guardians.killed, guardians: floor.guardians.all, deaths: floor.deaths.get(player) ?? 0,
     });
-    const gained = Math.round(total(worth, prestige, part)), tokens = Math.floor(gained / 10);
+    const gained = Math.round(total(worth, prestige, part)), tokens = Math.floor((gained / 10) * (Common.relic(player, "deep-delver") ? 1.5 : 1));
     record.tokens += tokens;
     record.bosses[plan.boss.from.boss] = (record.bosses[plan.boss.from.boss] ?? 0) + 1;
     if (plan.complexity === record.complexity && record.complexity < 6) record.complexity++;
+    Common.did(player, "floors", { theme: plan.theme, size: plan.size, complexity: plan.complexity, party: party.members.length, deaths: floor.deaths.get(player) ?? 0 });
+    Common.did(player, "floor", { amount: plan.floor });
+    Common.did(player, "tokens", { amount: tokens });
+    Common.did(player, "dungeonBosses", { id: plan.boss.from.boss });
     results.push({ player, floor: plan.floor, done, again, worth: Math.round(worth), prestige: Math.round(prestige), part, gained, tokens, titles: titlesOf(floor, player), ticks: floor.ticks });
   }
   party.lastBoss = plan.boss.from.boss;

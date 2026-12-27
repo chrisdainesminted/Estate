@@ -340,6 +340,21 @@ anew, as charging or repairing can; what grows into something dearer keeps as mu
 upgraded items, as they would pay for plain ones, and so do
 player stores. The Dark mage makes an item plain again and gives back 75% of the tokens its level took, but no shards or supplies. `upgrade/Upgrade2010Plugin.ts` puts the level in the item's name.
 
+An upgraded item stays with whoever upgraded it: it can't be traded or staked, nobody else ever sees it on the ground, and
+somebody who takes it off a dead player gets it plain.
+
+## Achievements and relics
+
+379 achievements in eight groups give points, 13,495 in all, and points open a tree of relics (`::achievements` and
+`::relics`). Players pick one relic in each of seven columns, at 250 points up to 10,000; the eighth, Soul Steal at 12,500,
+comes by itself. A Royal seal swaps one relic for another of the same column. A prestige takes none of it away.
+
+`relics/server/List.Relics.js` has the achievements, `Tree.Relics.js` the relics, `Watch.Relics.js` hears what players do,
+`Progress.Relics.js` counts it and `Perks.Relics.js` has what the relics do. A few things are changed in the game's own files
+(`relics/edits.mjs`), which ask with `Has.Relics.js`; our other folders tell what somebody did with the event
+`relics2010:did`. `node relics/art.mjs` draws the badges. Pictures of our own go on numbers above 31,005, or from 30,000 to 30,199:
+between those is the 2010 frame.
+
 ## Raids
 
 The three raids and the Gauntlet are in the base game; here they are played through and eased for

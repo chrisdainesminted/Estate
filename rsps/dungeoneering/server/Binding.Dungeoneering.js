@@ -43,6 +43,7 @@ function bind(player, old, slot) {
     player.getInventory().deleteAtSlot(slot, 1);
     player.getInventory().addItem(Common.newItem(as));
   }
+  Common.did(player, "bind");
   Common.message(player, "You bind it to yourself. It will be with you on every floor from now on.");
 }
 function askToDestroy(player, old, slot) {

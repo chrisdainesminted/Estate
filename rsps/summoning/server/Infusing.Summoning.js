@@ -28,6 +28,7 @@ function infuse(player, creature, wanted) {
   for (const [id, each] of creature.needs) Things.take(player, id, each * amount);
   Things.give(player, creature.pouch, amount);
   Common.xp(player, "SUMMONING", creature.xpMade * amount);
+  Common.did(player, "pouches", { amount });
   work(player);
   Common.message(player, `You infuse ${amount === 1 ? Work.an(`${creature.name} pouch`) : `${amount} ${creature.name} pouches`}.`);
   draw(player);

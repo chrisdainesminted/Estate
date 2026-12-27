@@ -235,6 +235,7 @@ function summon(player, pouch) {
   if (!spend(player, creature)) return true;
   Work.stop(player);
   Familiars.bring(new Follower(player, creature));
+  Common.did(player, "summon", { npc: creature.name });
   Common.message(player, `You summon ${Work.an(creature.name)}. It stays for ${creature.minutes} minutes.`);
   return true;
 }

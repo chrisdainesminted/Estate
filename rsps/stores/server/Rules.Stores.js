@@ -1,6 +1,6 @@
 /**
  * What players have for sale. Nothing here touches the game, so it can be tested alone. A store is
- * { name, coins, items: [{ no, id, amount, price, meta }] } under its owner's account name; `no` is a number no other
+ * { name, coins, sold, earned, items: [{ no, id, amount, price, meta }] } under its owner's account name; `no` is a number no other
  * thing for sale has ever had, so nobody buys something else than what they saw.
  */
 const MOST = 32, DEAREST = 2_147_483_647;
@@ -12,7 +12,7 @@ class Market {
     this.next = next;
     this.stores = new Map(Object.entries(stores));
   }
-  toJSON() { return { next: this.next, stores: Object.fromEntries([...this.stores].filter(([, { items, coins }]) => items.length || coins > 0)) }; }
+  toJSON() { return { next: this.next, stores: Object.fromEntries([...this.stores].filter(([, { items, coins, sold }]) => items.length || coins > 0 || sold)) }; }
   /** Somebody's store. `name` is what others see, which may change. */
   storeOf(key, name = key) {
     if (!this.stores.has(key)) this.stores.set(key, { name, coins: 0, items: [] });
@@ -52,7 +52,11 @@ class Market {
   /** Somebody buys: the coins wait in the store. `price` is what they saw; when it has changed since, nothing happens. */
   sell(key, no, count, price) {
     if (this.find(key, no)?.price !== price || !this.take(key, no, count)) return false;
-    this.stores.get(key).coins += count * price;
+    const store = this.stores.get(key);
+    store.coins += count * price;
+    // All they ever sold, and for how much.
+    store.sold = (store.sold ?? 0) + count;
+    store.earned = (store.earned ?? 0) + count * price;
     return true;
   }
   /** Everything for sale whose name has all these words in it, cheapest first. */

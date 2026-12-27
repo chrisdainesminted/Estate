@@ -31,10 +31,12 @@ function workOut(place, known) {
   return { ...place, item, wild, note, ...(beast && { npc, animation: beast.idleSeqId ?? -1 }) };
 }
 
+/** The achievements count how many different places somebody used. */
+const been = (player, place) => api.emitCustomEvent("relics2010:did", { player, kind: "places", id: place.name });
 /** Somebody clicked a place. */
 function go(player, place) {
   player.getPacketSender().sendInterfaceRemoval();
-  if (place.event) { api.emitCustomEvent(place.event, { player }); return; }
+  if (place.event) { been(player, place); api.emitCustomEvent(place.event, { player }); return; }
   let tile = place.tile;
   if (place.live) {
     const request = { player };
@@ -71,6 +73,7 @@ function leave(player, place, tile) {
     api.emitCustomEvent(place.admission, request);
     if (!request.handled || request.allowed === false) { player.sendMessage(request.handled ? REFUSED[place.admission] ?? NO_ANSWER : NO_ANSWER); return; }
   }
+  been(player, place);
   if (place.arrival) api.emitCustomEvent(place.arrival, { player });
   core.TeleportHandler.teleport(player, to, core.TeleportType.NORMAL, false);
 }

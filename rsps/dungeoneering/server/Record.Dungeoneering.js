@@ -17,7 +17,7 @@ function recordOf(player) {
 const level = (player) => Common.level(player, "DUNGEONEERING");
 /** The deepest floor a level lets somebody on: a new one every second level. */
 const deepest = (player) => Math.min(FLOORS, Math.floor((level(player) + 1) / 2));
-const bindSlots = (player) => BIND_LEVELS.filter((needed) => level(player) >= needed).length;
+const bindSlots = (player) => BIND_LEVELS.filter((needed) => level(player) >= needed).length + (Common.relic(player, "deep-delver") ? 1 : 0);
 const attach = (api) => api.persistAttribute(KEY);
 
 module.exports = { FLOORS, BIND_LEVELS, recordOf, level, deepest, bindSlots, attach };

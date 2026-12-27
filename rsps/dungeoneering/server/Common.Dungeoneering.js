@@ -47,6 +47,9 @@ const show = (mobile, id, height = 0, delay = 0) => { if (id > 0) mobile.perform
 function showAt(area, location, id, height = 0, delay = 0) {
   for (const player of area.getPlayers()) player.getPacketSender().sendGraphic(core.Graphic.delayed(Things.gfx(id), delay, height), location);
 }
+/** Tells the achievements what somebody did, and asks whether they have a relic. */
+const did = (player, kind, more) => api?.emitCustomEvent?.("relics2010:did", { player, kind, ...more });
+const relic = (player, name) => { const query = { player, relic: name, has: false }; api?.emitCustomEvent?.("relics2010:has", query); return query.has; };
 const message = (player, text) => player.getPacketSender().sendMessage(text);
 const newItem = (id, amount = 1) => new core.Item(Things.item(id), amount);
 
@@ -111,7 +114,7 @@ function hurt(mobile, amount) {
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 module.exports = {
-  init, below, between, chance, oneIn, pick, later, everyTick, skill, level, levelNow, boost, boostOf, xp, animate, show, showAt, message, newItem,
+  init, below, between, chance, oneIn, pick, later, everyTick, skill, level, levelNow, boost, boostOf, xp, animate, show, showAt, message, did, relic, newItem,
   gap, gapBetween, sizeOf, shoot, throwAt, strike, styleOf, hurt, fullHealth, capital, walk, optionOf,
   get api() { return api; },
   get core() { return core; },

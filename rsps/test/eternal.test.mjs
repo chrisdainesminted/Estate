@@ -14,7 +14,7 @@ Animation.DEFAULT_RESET_ANIMATION = new Animation(-1);
 const core = {
   Animation, Skill: new Proxy({}, { get: (_, name) => name }), Task: class { stop() {} }, TaskManager: { submit: (task) => tasks.push(task) },
 };
-Eternal.attach({ core, onServerStartup: (act) => act(), onPlayerDisconnect: (act) => { on.leave = act; }, onCustomEvent: (name, act) => { on[name] = act; } }, (name) => IDS[name]);
+Eternal.attach({ core, onServerStartup: (act) => act(), onPlayerDisconnect: (act) => { on.leave = act; }, emitCustomEvent() {}, onCustomEvent: (name, act) => { on[name] = act; } }, (name) => IDS[name]);
 const ticks = (count) => { for (let i = 0; i < count; i++) tasks[0].execute(); };
 
 function player({ level = 50, pack = [], worn = [] } = {}) {

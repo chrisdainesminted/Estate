@@ -18,10 +18,13 @@ const last = new WeakMap();
 
 const plugin = (name) => require(path.join(__dirname, "../..", name));
 
+/** [name, count] of everything in the log, and what it leaves out. */
+const rowsOf = () => [...plugin("interface/data/kill-log.json").boss.rows.map(({ name, varp }) => [name, varp]), ...NEWER];
+const names = () => rowsOf().map(([name]) => name);
 /** Every boss's count, in one fixed order. */
 function counts(player) {
   if (!bosses) {
-    const seen = new Set(), rows = [...plugin("interface/data/kill-log.json").boss.rows.map(({ name, varp }) => [name, varp]), ...NEWER];
+    const seen = new Set(), rows = rowsOf();
     bosses = rows.map(([name, varp]) => ({ name, varp: core.CacheDefinitions.getVarpId(varp) })).filter(({ varp }) => Number.isInteger(varp) && !seen.has(varp) && seen.add(varp));
   }
   completions ??= plugin("minigames/tfa/Records.FracturedArchive").completionsOf;
@@ -38,7 +41,10 @@ function killed(player) {
 }
 /** `boss` is its name in the log, or null for one below Daemonheim. */
 function fell(player, boss) {
-  if (chance() < 1 / SEAL.oneIn) owed.add(player, 1);
+  if (chance() < 1 / SEAL.oneIn) {
+    owed.add(player, 1);
+    api.emitCustomEvent("relics2010:did", { player, kind: "seal" });
+  }
   api.emitCustomEvent("prestige2010:killed", { player, boss });
 }
 /** To be called every tick. */
@@ -64,4 +70,4 @@ function register(given, { roll: random = Math.random, kills = counts, locked } 
   api.onCustomEvent("dungeoneering:boss-died", ({ players }) => players.forEach((player) => fell(player, null)));
 }
 
-module.exports = { register, look, OWED, EVERY };
+module.exports = { register, look, names, OWED, EVERY };

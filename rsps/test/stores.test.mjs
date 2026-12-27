@@ -31,6 +31,7 @@ test("nobody buys at another price than the one they saw, or more than there is"
   assert.equal(market.sell("ann", no, 1, 500), false);
   assert.equal(market.sell("ann", no, 4, 900), true);
   assert.deepEqual([market.storeOf("ann").coins, market.find("ann", no).amount], [3600, 6]);
+  assert.deepEqual([market.storeOf("ann").sold, market.storeOf("ann").earned], [4, 3600]);
   assert.equal(market.sell("ann", no, 6, 900), true);
   assert.equal(market.sell("ann", no, 1, 900), false);
   // The next thing for sale never gets the number of one that's gone.

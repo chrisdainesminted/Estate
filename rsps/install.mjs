@@ -12,6 +12,7 @@ import { MODELS } from "./prestige/staff.mjs";
 import { RAID_EDITS } from "./raids/edits.mjs";
 import { UPGRADE_EDITS } from "./upgrade/edits.mjs";
 import { STORE_EDITS } from "./stores/edits.mjs";
+import { RELIC_EDITS } from "./relics/edits.mjs";
 import { SHARD, TOKEN } from "./upgrade/shapes.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 
@@ -235,7 +236,7 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
@@ -260,7 +261,8 @@ export function install(tsps) {
   addClientPlugin(tsps, "Upgrade2010Plugin", "upgrade", "the levels of upgraded items");
   for (const [file, edits] of UPGRADE_EDITS) edit(tsps, file, "upgrading", edits);
   for (const [file, edits] of STORE_EDITS) edit(tsps, file, "the player stores", edits);
-  done.push("home, its teleports, Summoning, the game modes, prestige, upgrading and the player stores");
+  for (const [file, edits] of RELIC_EDITS) edit(tsps, file, "relics and achievements", edits);
+  done.push("home, its teleports, Summoning, the game modes, prestige, upgrading, the player stores, achievements and relics");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices
   // on the same network can connect.

@@ -45,6 +45,12 @@ function placeFor(player, { id, amount, meta = null }) {
   return spot.to.getAddableAmount(item) >= amount ? { to: spot.to, item, banked: true } : null;
 }
 const put = ({ to, item }) => to.add(item, true);
+/** Tells the achievements what somebody did, and what their store sold, which may have been while they were away. */
+const did = (player, kind, amount = 1) => api.emitCustomEvent("relics2010:did", { player, kind, amount });
+function tellSales(player) {
+  const { sold = 0, earned = 0 } = market?.stores.get(keyOf(player)) ?? {};
+  if (sold) { did(player, "sold", sold); did(player, "earned", earned); }
+}
 const purses = (player) => [player.getInventory(), ...player.getBanks()].filter(Boolean);
 const purseOf = (player) => purses(player).reduce((sum, place) => sum + place.getAmount(COINS), 0);
 /** From the pack first, then from the bank. */
@@ -179,6 +185,7 @@ function list(player, item, was, amount, price) {
   }
   market.add(key, thing);
   keep(player);
+  did(player, "listed");
   go(player, { screen: "store", item: undefined });
   player.sendMessage(`You put ${amount > 1 ? `${amount.toLocaleString("en-US")} x ` : ""}${nameOf(thing.id)} in your store for ${coinsOf(price)}${amount > 1 ? " each" : ""}.`);
   redraw();
@@ -212,7 +219,12 @@ function buy(player) {
   keep(player);
   const what = `${count > 1 ? `${count.toLocaleString("en-US")} x ` : ""}${nameOf(bought.id)}`;
   player.sendMessage(`You buy ${what} for ${coinsOf(total)}.${place.banked ? " It's in your bank." : ""}`);
-  online().find((other) => keyOf(other) === key)?.sendMessage(`${player.getDisplayName()} buys ${what} from your store for ${coinsOf(total)}.`);
+  did(player, "bought");
+  const owner = online().find((other) => keyOf(other) === key);
+  if (owner) {
+    owner.sendMessage(`${player.getDisplayName()} buys ${what} from your store for ${coinsOf(total)}.`);
+    tellSales(owner);
+  }
   go(player, { screen: views.get(player).from === "results" ? "results" : "store" });
   redraw();
 }
@@ -292,6 +304,7 @@ module.exports = {
     window = make(Object.fromEntries(Object.entries(press).map(([name, act]) => [name, (player, which) => { if (market && looking(player)) act(player, which); }])));
     window.panel.register(api);
     api.onCustomEvent("stores2010:open", open);
+    api.onCustomEvent("relics2010:look", ({ player }) => tellSales(player));
     api.onItemFirstAction(pick);
     api.onInterfaceActionButton(SIDE << 16, (event) => event.action === 1 && pick(event));
     api.onPlayerLogin(({ player }) => {

@@ -224,3 +224,32 @@ test("shards from bosses reach the pack, and those from below Daemonheim the ban
   assert.deepEqual([player.bank.getAmount(SHARD), player.inventory.getAmount(SHARD)], [1, 4]);
   assert.match(player.said.at(-1), /in your bank/);
 });
+
+test("an upgraded item never goes to somebody else", async () => {
+  const world = start({ pack: [new Item(WHIP), new Item(WHIP)] }, { now: 0 }), { player, on } = world, [first, second] = player.inventory.slots, killer = world.join();
+  Levels.setLevel(first, 5); Levels.setLevel(second, 2);
+  const die = (item, more) => { on.onPlayerDeathItemDrop({ player, killer, item, kept: false, shouldDropItems: true, ...more }); return Levels.levelOf(item); };
+  // One that's kept keeps its level, and so does one that waits in a grave.
+  assert.deepEqual([die(first, { kept: true }), die(first, { killer: null }), die(first, { shouldDropItems: false })], [5, 5, 5]);
+  assert.equal(die(first), 0);
+  assert.match(player.said.at(-1), /left your Abyssal whip \(V\)/);
+  assert.equal(Levels.levelOf(second), 2);
+  // Trades, stakes and the ground each ask for the level.
+  const { UPGRADE_EDITS } = await import("../upgrade/edits.mjs");
+  for (const file of ["Trading.ts", "DuelArena.plugin.js", "ItemOnGround.ts", "ShopManager.ts", "GrandExchange.plugin.js"]) assert.ok(UPGRADE_EDITS.some(([path, edits]) => path.endsWith(file) && edits.some(([, to]) => to.includes(Levels.LEVEL))), file);
+});
+
+test("a Shard Finder loses a quarter less when a try fails, and finds half as many shards again", () => {
+  const roll = { now: 0.95 }, world = start({ pack: [new Item(WHIP), ...supplies()] }, roll), { player, press, on } = world, told = [];
+  const emit = world.api.emitCustomEvent;
+  world.api.emitCustomEvent = (name, what) => { if (name === "relics2010:has") what.has = what.relic === "shard-finder"; else if (name === "relics2010:did") told.push([what.kind, what.amount]); else emit?.(name, what); };
+  on["upgrade2010:open"]({ player });
+  press.go(player);
+  // 20 tokens, 1 shard and 5 bars: three quarters of each, and by chance one more for the rest of it.
+  assert.deepEqual([TOKEN, SHARD, RUNITE].map(player.inventory.getAmount), [85, 10, 47]);
+  assert.deepEqual(told, []);
+  roll.now = 0;
+  press.go(player);
+  assert.deepEqual([TOKEN, SHARD, RUNITE].map(player.inventory.getAmount), [65, 9, 42]);
+  assert.deepEqual(told, [["upgrade", 1]]);
+});

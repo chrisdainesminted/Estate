@@ -65,6 +65,7 @@ function start(player, object, option) {
   if (animation === null) return void player.sendMessage(`You need ${work.needs}. Your pack, your hands and your pet all count.`);
   sessions.set(player, { work, object, ticks: 0 });
   player.performAnimation(new core.Animation(animation));
+  api.emitCustomEvent("relics2010:did", { player, kind: "eternal", id: option });
   player.sendMessage(`${work.says} You'll go on until you do something else.`);
 }
 function step() {

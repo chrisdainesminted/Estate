@@ -70,6 +70,7 @@ function buy(player, reward) {
   if (why) return Common.message(player, why);
   Record.recordOf(player).tokens -= reward[2];
   player.getInventory().addItem(new Common.core.Item(itemId(reward[0]), 1));
+  Common.did(player, "dungeonBuy");
   Common.message(player, `You buy ${nameOf(reward[0])}.`);
 }
 function experience(player, amount) {
