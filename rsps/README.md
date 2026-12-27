@@ -163,7 +163,7 @@ unlocks. They must have taken off what they wear and sent their familiar away.
 |---|---|---|---|---|---|
 | Start | | | 150 x | 50 x | 15 x |
 | First | Imp | Bronze | 125 x | 42 x | 10 x |
-| Second | Stronger imp | Silver | 100 x | 34 x | 5 x |
+| Second | A pick of three: loot ring, quick gloves or Slayer gem | Silver | 100 x | 34 x | 5 x |
 | Third | Dominion weapon | Gold | 75 x | 25 x | 2 x |
 
 - **Imp:** a pet. Drop it and it follows, and the first time it asks for a name: everybody sees that name
@@ -172,8 +172,18 @@ unlocks. They must have taken off what they wear and sent their familiar away.
   It also keeps up to 30 plain tools, one of each kind: use one on it, or open Tools. Skills find them as if
   they were in the pack. Use logs, a gem and the like on it and it lends the knife, chisel or needle for
   them. Where pets can't go, such as the dungeons and the Gauntlet, it's no help.
-- **Stronger imp:** one time in ten it finds one more of what's gathered (`ONE_MORE` in
-  `prestige/server/Imp.Prestige.js`).
+- **Ring, gloves or gem:** black with blue on Easy (T1), red on Normal (T2) and gold on Hard (T3), and the
+  same in what they do:
+  - **Loot ring:** while it's worn, what a kill drops goes straight to the bank. An Ultimate Ironman,
+    who has none, gets it in the pack, as bank notes where there are any. What doesn't fit stays on the ground.
+  - **Quick gloves:** while they're worn, chopping, mining and fishing go half again as fast (`FASTER` in
+    `prestige/server/Boons.Prestige.js`).
+  - **Slayer gem:** its window lists every task. Its owner takes the one they want, with the kills and points of
+    the best Slayer master who'd give it to them, skips tasks for nothing and teleports to the monster
+    (`prestige/server/Haunts.Prestige.js`).
+- **Royal seal:** King Roald swaps the ring, gloves or gem for another of the three for one. One boss kill in
+  1,000 brings one (`oneIn` in `SEAL`), whatever the Boss Kill Log counts as a kill, and the bosses of the dungeons.
+  Its shape is our own: `prestige/seal.mjs`.
 - **Weapon:** pick one of three, once: a longsword, a bow or a staff. Each hits every 1.2 seconds, where a
   whip takes 2.4 (the bow on Rapid). The bow needs no arrows and the staff no runes. They are black, with
   the colour of the XP rate their owner plays, and the harder the rate, the stronger they are:
@@ -276,7 +286,7 @@ The places are listed in `teleports/server/Places.Teleports.js`, and the monster
 `Beasts.Teleports.js`. `Crevices.Teleports.js` opens the rooms of the Lizardman Caves.
 `dungeoneering/server/Panels.Dungeoneering.js` puts all our windows together from the pictures that
 `windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the imp's), red and gold
-(Dungeon Complete and the choice of a weapon) or white marble (Prestige): its `LOOKS`.
+(Dungeon Complete and what a prestige lets you pick) or white marble (Prestige): its `LOOKS`.
 
 ## Raids
 

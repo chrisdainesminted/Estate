@@ -417,6 +417,7 @@ class Floor {
     this.won = true;
     this.place(room, Things.LADDER[this.theme], x, y, face, { width: 1, height: 2 });
     this.tell("You have defeated the boss. Climb down the ladder when the party is ready.");
+    Common.api?.emitCustomEvent?.("dungeoneering:boss-died", { players: this.players });
   }
   vote(player) {
     if (!this.won || this.voted.has(player)) return;

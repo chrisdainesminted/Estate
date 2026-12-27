@@ -1,20 +1,28 @@
 /**
  * King Roald, in the temple at home, lets a player with 99 in every skill begin again: once, twice,
  * three times. Each time brings an item, a dot beside their name, and slower XP. He also replaces
- * an item somebody has lost.
+ * an item somebody has lost, and swaps the second one for a Royal seal.
  */
-const { RANKS, IMP, weaponOf, weaponFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
+const { RANKS, IMP, SEAL, pickedOf, thingFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
 const Icons = require("./Icons.Prestige");
+const Bank = require("./Bank.Prestige");
+const Boons = require("./Boons.Prestige");
+const Gem = require("./Gem.Prestige");
 const Imp = require("./Imp.Prestige");
+const { makePicker } = require("./Picker.Prestige");
 const Window = require("./Window.Prestige");
 const Islands = require("../home/Islands.Home");
+const Seal = require("./Seal.Prestige");
 const Weapons = require("./Weapons.Prestige");
 const { PRESTIGE, prestigeOf, timesOf } = require("../modes/Choices.Modes");
 
-const RATE = "modes2010:rate", WEAPON = "prestige2010:weapon";
+const RATE = "modes2010:rate";
+/** Which thing each time brought them, by its place in RANKS. */
+const PICKED = [null, "prestige2010:boon", "prestige2010:weapon"];
+const BOON = 1, WEAPON = 2, NOT_LATER = "You can't swap it later.";
 const KING = 5215, KING_AT = Islands.world(Islands.KING), TALK = 1, CLOSE = 10;
 const FIREWORKS = 199;
-let api, core, window, picker;
+let api, core, window, pickers;
 
 const levelsOf = (player) => core.Skill.values().map((skill) => [skill.getName(), player.getSkillManager().getMaxLevel(skill)]);
 const isNear = (player) => {
@@ -23,7 +31,7 @@ const isNear = (player) => {
 };
 const isWearing = (player) => player.getEquipment().getItems().some((item) => item && item.getId() > 0);
 const familiarOf = (player) => require("../dungeoneering/Familiars.Dungeoneering").familiarOf(player);
-const see = (player) => ({ rank: prestigeOf(player), levels: levelsOf(player), rate: player.getAttribute(RATE), weapon: player.getAttribute(WEAPON) });
+const see = (player) => ({ rank: prestigeOf(player), levels: levelsOf(player), rate: player.getAttribute(RATE), picks: PICKED.map((key) => key && player.getAttribute(key)) });
 const why = (player) => refusal({ ...see(player), worn: isWearing(player), familiar: Boolean(familiarOf(player)), near: isNear(player) });
 
 /** The dot before somebody's name, after any the game itself put there. */
@@ -46,7 +54,7 @@ const hasOne = (player) => (item) => (item === IMP ? Imp.holds(player) : [player
 function give(player, id) {
   const item = new core.Item(id, 1);
   if (player.getInventory().getFreeSlots() > 0) player.getInventory().addItem(item);
-  else if (!Imp.hasNoBank(player) && player.getBank(0).getFreeSlots() > 0) {
+  else if (!Bank.hasNoBank(api, player) && player.getBank(0).getFreeSlots() > 0) {
     player.getBank(0).add(item, true);
     return ". It's in your bank";
   } else return ". You have no room for it: ask King Roald for it when you do";
@@ -61,12 +69,12 @@ function replace(player) {
   }
 }
 
-/** Gives the weapon the colour of the rate its owner plays, wherever they keep it. Only an easier rate can be changed to, so a gold one was never anything less. */
+/** Gives what they picked the colour of the rate they play, wherever they keep it. Only an easier rate can be changed to, so a gold one was never anything less. */
 function match(player) {
   for (const place of [player.getInventory(), player.getEquipment(), ...player.getBanks()]) {
     let changed = false;
     for (const item of place?.getItems() ?? []) {
-      const right = item && weaponFrom(item.getId())?.items[player.getAttribute(RATE)];
+      const right = item && thingFrom(item.getId())?.items[player.getAttribute(RATE)];
       if (!right || right === item.getId()) continue;
       item.setId(right);
       changed = true;
@@ -77,35 +85,57 @@ function match(player) {
   }
 }
 
-/** Whether somebody has earned a weapon and not yet said which. */
-const canPick = (player) => prestigeOf(player) >= RANKS.length && !weaponOf(player.getAttribute(WEAPON));
-function pick(player, { id }) {
-  picker.panel.close(player);
-  if (!canPick(player)) return;
-  const { item, name } = rewardOf(RANKS[RANKS.length - 1], { ...see(player), weapon: id });
-  api.sendMultiChatboxPrompt(player, `Take the ${name}? You can't swap it later.`, `Yes, the ${id}.`, () => {
-    if (!canPick(player)) return;
-    player.setAttribute(WEAPON, id);
+/** Which time's things somebody has earned and not yet picked from, or 0. */
+const toPick = (player) => [BOON, WEAPON].find((rank) => prestigeOf(player) > rank && !pickedOf(rank, see(player).picks)) ?? 0;
+/** What somebody picked the second time, for a seal to swap, or null. */
+const boonOf = (player) => (prestigeOf(player) > BOON ? pickedOf(BOON, see(player).picks) : null);
+const holdsSeal = (player) => player.getInventory().contains(SEAL.item);
+const canSwap = (player) => Boolean(boonOf(player)) && holdsSeal(player) && isNear(player);
+
+function pick(player, rank, thing) {
+  pickers[rank].panel.close(player);
+  const swaps = rank === BOON && toPick(player) !== BOON;
+  if (swaps ? !canSwap(player) : toPick(player) !== rank) return;
+  if (swaps && boonOf(player) === thing) return void player.sendMessage(`You already have the ${thing.id}.`);
+  const picks = [];
+  picks[rank] = thing.id;
+  const { item, name } = rewardOf(rank, { ...see(player), picks });
+  const words = swaps ? `Swap your ${boonOf(player).id} and the ${SEAL.name} for the ${name}?` : `Take the ${name}? ${rank === BOON ? `Only a ${SEAL.name} swaps it later.` : NOT_LATER}`;
+  api.sendMultiChatboxPrompt(player, words, `Yes, the ${thing.id}.`, () => {
+    if (swaps ? !canSwap(player) : toPick(player) !== rank) return;
+    if (swaps) {
+      player.getInventory().deleteNumber(SEAL.item, 1);
+      takeAway(player, boonOf(player));
+    }
+    player.setAttribute(PICKED[rank], thing.id);
     player.sendMessage(`You take the <col=a05a00>${name}</col>${give(player, item)}.`);
-  }, "No, let me look again.", () => picker.open(player));
+  }, "No, let me look again.", () => pickers[rank].open(player));
 }
-/** The prestige window, or the choice of weapon for somebody who still has it to make. */
-const open = (player) => (canPick(player) ? picker : window).open(player);
+/** Every one of a thing they have, wherever they keep it. */
+function takeAway(player, { items }) {
+  for (const place of [player.getInventory(), player.getEquipment(), ...player.getBanks()]) {
+    let gone = false;
+    for (const item of Object.values(items)) while (place?.contains(item)) { place.deleteNumber(item, 1); gone = true; }
+    if (gone && place === player.getEquipment()) player.getUpdateFlag().flag(core.Flag.APPEARANCE);
+  }
+}
+/** The prestige window, or the choice for somebody who still has one to make. */
+const open = (player) => (toPick(player) ? pickers[toPick(player)] : window).open(player);
 
 function prestige(player) {
   const no = why(player);
   if (no) return void player.sendMessage(no);
-  const skills = player.getSkillManager(), rank = prestigeOf(player) + 1, { times, name } = RANKS[rank - 1];
+  const skills = player.getSkillManager(), rank = prestigeOf(player) + 1, { times } = RANKS[rank - 1];
   for (const skill of core.Skill.values()) skills.setLevel(skill, startOf(skill.getName()));
   player.setAttribute(PRESTIGE, rank);
   dress(player);
   player.performGraphic(new core.Graphic(FIREWORKS, core.GraphicHeight.HIGH));
   core.World.sendMessage(`<img=${Icons.iconOf(rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
-  const { item } = rewardOf(RANKS[rank - 1], see(player));
-  const earned = RANKS[rank - 1].shows ? "Your imp grows stronger: now and then it finds you one more of what you gather" : `You earn ${rank === 1 ? "an" : "a"} <col=a05a00>${name}</col>${item ? give(player, item) : ""}`;
+  const { item, name } = rewardOf(rank - 1, see(player));
+  const earned = item ? `You earn an <col=a05a00>${name}</col>${give(player, item)}` : `You earn a pick of three: the ${RANKS[rank - 1].choice.map(({ id }) => id).join(", the ")}`;
   player.sendMessage(`${earned}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
   api.emitCustomEvent("prestige2010:done", { player, rank });
-  if (canPick(player)) picker.open(player);
+  if (toPick(player)) open(player);
 }
 function go(player) {
   const no = why(player);
@@ -117,7 +147,18 @@ function go(player) {
 function talk(event) {
   if (!event.npc?.homePrestige || event.clickType !== TALK) return;
   event.handled = true;
-  open(event.player);
+  const { player } = event;
+  if (toPick(player) || !canSwap(player)) return void open(player);
+  api.sendMultiChatboxPrompt(player, `King Roald sees your ${SEAL.name}.`, `Swap my ${boonOf(player).id} for another.`, () => pickers[BOON].open(player), "Show me my prestige.", () => window.open(player));
+}
+/** The seal, held out to the king. */
+function hold(event) {
+  if (!event.target?.homePrestige || event.itemId !== SEAL.item) return;
+  event.handled = true;
+  const { player } = event;
+  if (toPick(player)) return void open(player);
+  if (!boonOf(player)) return void player.sendMessage("King Roald swaps what the second prestige brings for this. You haven't earned that yet.");
+  pickers[BOON].open(player);
 }
 
 module.exports = {
@@ -128,13 +169,21 @@ module.exports = {
     core = api.core;
     window = Window.make({ see, go, replace });
     window.panel.register(api);
-    Imp.register(api, { rank: prestigeOf });
+    Imp.register(api);
     Imp.appear();
-    picker = Weapons.makePicker({ pick, rateOf: (player) => player.getAttribute(RATE) });
-    picker.panel.register(api);
+    Boons.register(api, { picked: (player) => boonOf(player)?.id });
+    Gem.register(api);
+    Seal.register(api);
+    require("../dungeoneering/Common.Dungeoneering").everyTick(Seal.look);
+    const rateOf = (player) => player.getAttribute(RATE), picker = (rank, more) => makePicker({ ...more, things: RANKS[rank].choice, rateOf, pick: (player, thing) => pick(player, rank, thing) });
+    pickers = {
+      [BOON]: picker(BOON, { group: 30122, title: "Choose your reward", note: (player) => (toPick(player) === BOON ? `You can pick one. Only a ${SEAL.name} swaps it for another.` : `You have the ${boonOf(player)?.id}. Pick what to swap it for.`) }),
+      [WEAPON]: picker(WEAPON, { group: 30119, title: "Choose your weapon", note: () => "You can pick one. Its colour and strength go with your XP rate." }),
+    };
+    for (const { panel } of Object.values(pickers)) panel.register(api);
     Weapons.registerWeapons(api);
     api.persistAttribute(PRESTIGE, null);
-    api.persistAttribute(WEAPON, null);
+    for (const key of PICKED.slice(BOON)) api.persistAttribute(key, null);
     api.onPlayerLogin(({ player }) => after(player, () => { sendPictures(player); dress(player); match(player); }));
     api.onCustomEvent("modes2010:chosen", ({ player }) => match(player));
     api.onCustomEvent("account:refresh-chat-icons", ({ player }) => after(player, dress));
@@ -143,6 +192,7 @@ module.exports = {
       if (npc) npc.homePrestige = true;
     });
     api.onBeforeNpcInteraction(talk);
+    api.onItemOnNpc(hold);
     api.registerCommand("prestige", ({ player }) => { open(player); return true; }, core.PlayerRights.NONE, "See your prestige and what it takes");
   },
 };

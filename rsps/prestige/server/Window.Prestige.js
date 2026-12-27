@@ -1,6 +1,6 @@
 /** The prestige window: the three times and what each brings, how far somebody is, and the button to begin again. */
 const path = require("path");
-const { RANKS, WEAPONS, NEEDED, rewardOf, short } = require("./Ranks.Prestige");
+const { RANKS, NEEDED, rewardOf, short } = require("./Ranks.Prestige");
 const { timesOf } = require("../modes/Choices.Modes");
 
 const GROUP = 30118, ROW = 88;
@@ -34,10 +34,10 @@ function make({ see, go, replace }) {
 
   function open(player) {
     panel.open(player);
-    const { rank, levels, rate, weapon } = see(player), { rows, count, left } = panel.parts;
+    const { rank, levels, rate, picks } = see(player), { rows, count, left } = panel.parts;
     rows.forEach((row, i) => {
-      const reward = rewardOf(RANKS[i], { rate, weapon }), state = i < rank ? `<col=${INK.green}>Done</col>` : i === rank ? "Next" : "";
-      player.getPacketSender().sendItemOnInterface(row.icon, reward.item ?? reward.shows ?? WEAPONS[0].items[rate], 0, 1);
+      const reward = rewardOf(i, { rate, picks }), state = i < rank ? `<col=${INK.green}>Done</col>` : i === rank ? "Next" : "";
+      player.getPacketSender().sendItemOnInterface(row.icon, reward.item ?? reward.choice[0].items[rate], 0, 1);
       panel.say(player, row.title, reward.name).say(player, row.words, reward.line).say(player, row.state, state).say(player, row.rate, `XP rate after it: ${timesOf(rate, i + 1)} x`).show(player, row.next, i === rank);
     });
     const missing = short(levels), rest = missing.length - LISTED;

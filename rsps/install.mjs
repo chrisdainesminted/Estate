@@ -5,8 +5,9 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
-import { addItems, STAFF_MODELS } from "./prestige/items.mjs";
+import { addItems, SEAL_MODELS, STAFF_MODELS } from "./prestige/items.mjs";
 import { addShots, SHOTS } from "./prestige/shots.mjs";
+import { SEAL } from "./prestige/seal.mjs";
 import { MODELS } from "./prestige/staff.mjs";
 import { RAID_EDITS } from "./raids/edits.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
@@ -227,6 +228,7 @@ export function install(tsps) {
   const data = join(tsps, "server/data");
   for (const [file, bytes] of [
     ...Object.values(STAFF_MODELS).map((file) => [`models/${file}`, MODELS[basename(file, ".dat")]]),
+    ...Object.values(SEAL_MODELS).map((file) => [`models/${file}`, SEAL]),
     ...SHOTS.map(({ row, bytes }) => [`assets/${row.file}/spotanim.dat`, bytes]),
   ]) {
     mkdirSync(dirname(join(data, file)), { recursive: true });

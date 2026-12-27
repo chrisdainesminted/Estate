@@ -1,7 +1,8 @@
 /** The things a prestige brings: the shape of something the game has, in our own colours. Their names are in `server/Ranks.Prestige.js`. */
 import { createRequire } from "node:module";
 import { BARK, BLADE } from "./staff.mjs";
-const { RANKS, WEAPONS, tierName } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
+import { WAX } from "./seal.mjs";
+const { RANKS, BOONS, SEAL, WEAPONS, tierName } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
 
 const SKILLS = 25;
 /** The game writes a colour as one number: hue (0-63), how strong (0-7), how light (0-127). */
@@ -19,6 +20,8 @@ export const TIERS = {
 };
 /** The numbers the game knows our own staff's three files by. It keeps the first million for its own. */
 export const STAFF_MODELS = { 1510001: "dominion-staff/drop.dat", 1510002: "dominion-staff/equip.dat", 1510003: "dominion-staff/equip-female.dat" };
+/** The same for the Royal seal's one. */
+export const SEAL_MODELS = { 1510004: "dominion-seal/drop.dat" };
 const [DROP, EQUIP, EQUIP_FEMALE] = Object.keys(STAFF_MODELS).map(Number);
 const black = (light) => [0, 0, light];
 /** Shades of any colour, as the nearest to black that still tells them apart. */
@@ -47,6 +50,14 @@ const SHAPES = {
   },
 };
 
+/** The ring, gloves and gem: shapes the game has, black with the tier's colour. Worn or carried, they change no fight. */
+const BOON_SHAPES = {
+  // The band is black and the stone has the colour.
+  ring: { baseItemId: 6575, objType: { inventoryActions: [null, "Wear", null, null, "Drop"] }, paint: (tint) => [[9152, black(20)], ...shades(tint, [[127, 1.35], [123, 1.35], [82, 0.8]])] },
+  gloves: { baseItemId: 11858, objType: { inventoryActions: [null, "Wear", null, null, "Drop"] }, paint: (tint) => [[20, black(12)], [8396, black(24)], ...shades(tint, [[8417, 1.1]])] },
+  gem: { baseItemId: 4155, objType: { inventoryActions: ["Tasks", null, "Teleport", "Skip task", "Drop"] }, paint: (tint) => [[931, black(18)], ...shades(tint, [[918, 0.7], [478, 1.3], [10365, 1.7]])] },
+};
+
 const make = (id, name, examine, baseItemId, objType, itemDef) => ({
   id, baseItemId, objType: { name, examine, isTradable: false, subops: [], ...objType },
   // No levels to use them, as somebody who has just prestiged has none. Worth nothing, as King Roald replaces them for nothing.
@@ -54,6 +65,11 @@ const make = (id, name, examine, baseItemId, objType, itemDef) => ({
 });
 export const ITEMS = [
   make(RANKS[0].item, RANKS[0].name, RANKS[0].examine, PET.baseItemId, PET.objType),
+  { ...make(SEAL.item, SEAL.name, SEAL.examine, 4155, { model: +Object.keys(SEAL_MODELS)[0], zoom2d: 1450, xan2d: 420, yan2d: 0, zan2d: 0, offsetX2d: 0, offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"], ...recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [0, 6, 54]]]) }), models: SEAL_MODELS },
+  ...BOONS.flatMap(({ id, name, about, items }) => Object.entries(items).map(([rate, item]) => {
+    const { baseItemId, objType, paint } = BOON_SHAPES[id];
+    return make(item, tierName(name, rate), `${about.replaceAll("<br>", " ")} ${TIERS[rate].says}`, baseItemId, { ...objType, ...recolour(paint(TIERS[rate].colour)) }, { bonuses: Array(14).fill(0) });
+  })),
   ...WEAPONS.flatMap(({ id, name, items }) => Object.entries(items).map(([rate, item]) => {
     const { baseItemId, objType, paint, bonuses, itemDef } = SHAPES[id], tier = TIERS[rate];
     return make(item, tierName(name, rate), tier.says, baseItemId, { inventoryActions: WIELD, ...objType, ...recolour(paint(tier.colour)) }, { ...itemDef, bonuses: bonuses(tier) });
@@ -64,10 +80,10 @@ ITEMS.at(-1).models = STAFF_MODELS;
 
 /** Puts them at the end of the game's list of extra items, in place of any of ours already there. `text` is that file. */
 export function addItems(text) {
-  // All of ours but the imp are called Dominion something, and so was what the imp replaced.
-  const ours = new Set(ITEMS.map(({ id }) => id)), known = (name) => name === RANKS[0].name || name?.startsWith("Dominion ");
+  // Ours once had other names, which all began with Dominion.
+  const ours = new Set(ITEMS.map(({ id }) => id)), names = new Set(ITEMS.map(({ objType }) => objType.name)), known = (name) => names.has(name) || name?.startsWith("Dominion ");
   if (JSON.parse(text).some(({ id, objType }) => ours.has(id) && !known(objType?.name))) throw new Error("The game has items of its own with the prestige items' numbers.");
-  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1[01]),/.test(line)).join("\n").replace(/,$/, "");
+  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1\d|2[01]),/.test(line)).join("\n").replace(/,$/, "");
   const out = `${rest},\n${ITEMS.map((item) => `  ${JSON.stringify(item)}`).join(",\n")}\n]\n`;
   JSON.parse(out);
   return out;

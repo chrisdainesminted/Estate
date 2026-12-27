@@ -1,19 +1,20 @@
 /**
  * The imp, a pet its owner names. While it follows its owner it sends what they gather to their bank, so a full
  * pack never stops them, and keeps their tools for them. An Ultimate Ironman has no bank, and gets bank
- * notes. The second prestige makes it stronger: now and then it gathers one more.
+ * notes.
  */
 const path = require("path");
 const { IMP, RANKS } = require("./Ranks.Prestige");
+const Bank = require("./Bank.Prestige");
 const Tools = require("./Tools.Prestige");
 
-const GROUP = 30120, OFF = "prestige2010:imp-rests", CALLED = "prestige2010:imp-name", LONGEST = 12, STRONGER = 2, ONE_MORE = 1 / 10, NEAR = 24, NOT_HERE = "Your imp can't help you here.";
+const GROUP = 30120, OFF = "prestige2010:imp-rests", CALLED = "prestige2010:imp-name", LONGEST = 12, NEAR = 24, NOT_HERE = "Your imp can't help you here.";
 /** Itself as a creature: the game's imp, with a pet's options. */
 const CREATURE = { kind: "npc", id: 51001, baseId: 3134, fields: { name: RANKS[0].name, actions: ["Tools", "Name", "Pick-up", "Banking", null], combatLevel: 0, drawMapDot: false } };
 /** What a hunter gets back with a catch and lays again: that stays with them. */
 const LAID_AGAIN = ["BIRD_SNARE", "BOX_TRAP", "RABBIT_SNARE", "NET_TRAP", "GUAM_TAR", "MARRENTILL_TAR", "TARROMIN_TAR", "HARRALANDER_TAR", "IRIT_TAR"];
 
-let api, core, kept, panel, rankOf, chance = Math.random, pets = null, later;
+let api, core, kept, panel, pets = null, later;
 /** player -> what was last sent on, so each new thing is told once. */
 const told = new WeakMap();
 
@@ -64,32 +65,18 @@ function arrives({ npc }) {
 
 // ---- what's gathered ----
 
-const bankOf = (player, item) => player.getBank(core.Bank.getTabForItem(player, item));
-function hasNoBank(player) {
-  const query = { player, mode: "none" };
-  api.emitCustomEvent("ironman:mode", query);
-  return query.mode === "ultimate";
-}
-/** Where some of an item would go, `{ to, id, words }`, or null when there's nowhere for it. */
-function place(player, item) {
-  if (!isBanking(player) || kept.has(item) || !helps(player)) return null;
-  const { note, noteTemplate, stackability } = core.CacheDefinitions.getItem(item);
-  const notes = hasNoBank(player), id = notes ? note : item;
-  if (notes && (stackability === 1 || noteTemplate >= 0 || !(note > 0))) return null;
-  const to = notes ? player.getInventory() : bankOf(player, item);
-  return to.getFreeSlots() > 0 || to.contains(id) ? { to, id, words: notes ? "turns the %s into bank notes" : "takes the %s to your bank" } : null;
-}
+const hasNoBank = (player) => Bank.hasNoBank(api, player);
+/** Where some of an item would go, or null when it stays with whoever gathered it. */
+const place = (player, item) => (isBanking(player) && !kept.has(item) && helps(player) ? Bank.spotFor(api, player, item) : null);
 /** Sends it on; false when it stays with whoever gathered it. */
 function send(player, item, amount, later) {
   const spot = amount > 0 ? place(player, item) : null;
   if (!spot) return false;
-  const more = rankOf(player) >= STRONGER && chance() < ONE_MORE, name = core.CacheDefinitions.getItem(item).name.toLowerCase();
-  spot.to.add(new core.Item(spot.id, amount + (more ? 1 : 0)), true);
-  const lines = [];
-  if (told.get(player) !== item) lines.push(`${itself(player)} ${spot.words.replace("%s", name)}.`);
-  if (more) lines.push(`${itself(player)} found one more: ${name}.`);
+  spot.to.add(new core.Item(spot.id, amount), true);
+  if (told.get(player) === item) return true;
   told.set(player, item);
-  const say = () => lines.forEach((line) => player.sendMessage(line));
+  const name = core.CacheDefinitions.getItem(item).name.toLowerCase();
+  const say = () => player.sendMessage(`${itself(player)} ${spot.notes ? `turns the ${name} into bank notes` : `takes the ${name} to your bank`}.`);
   // After the skill's own line about it, where it takes one.
   if (Array.isArray(later)) later.push(say); else say();
   return true;
@@ -173,12 +160,9 @@ function click(event) {
   [open, askName, null, toggle][clickType - 1](player);
 }
 
-/** `rank(player)`: how often somebody has prestiged. */
-function register(given, { rank, roll = Math.random }) {
+function register(given) {
   api = given;
   core = api.core;
-  rankOf = rank;
-  chance = roll;
   kept = new Set(LAID_AGAIN.map((name) => core.ItemIdentifiers[name]));
   api.persistAttribute(OFF, false);
   api.persistAttribute(CALLED, null);
@@ -205,4 +189,4 @@ function appear() {
   api.onPlayerLogin(({ player }) => Tools.lend(player, helps));
 }
 
-module.exports = { register, appear, hasNoBank, holds, helps, open, named, CREATURE, ONE_MORE };
+module.exports = { register, appear, holds, helps, open, named, CREATURE };

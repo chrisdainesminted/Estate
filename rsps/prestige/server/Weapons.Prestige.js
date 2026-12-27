@@ -1,11 +1,10 @@
 /**
- * The third prestige's weapon: how each fights, and the window it is picked in. All three hit every
+ * How the third prestige's weapons fight. All three hit every
  * 1.2 seconds. The bow makes its own arrows and the staff casts a spell of its own, without runes.
  */
 const path = require("path");
-const { WEAPONS, tierName } = require("./Ranks.Prestige");
+const { WEAPONS } = require("./Ranks.Prestige");
 
-const GROUP = 30119, WIDTH = 150, STEP = 160, GROUND = 0x8794a0;
 /** Game ticks between hits. A whip takes four. On Rapid the game itself takes one off a bow. */
 const TICKS = 2, RAPID = 1;
 const BOW_RANGE = 7, STAFF_RANGE = 7;
@@ -62,35 +61,4 @@ function registerWeapons(api) {
   registerStaff(api);
 }
 
-/** The window to pick one in. `pick(player, weapon)` once somebody presses a button, `rateOf(player)` for its colour. */
-function makePicker({ pick, rateOf }) {
-  const { Panel, GOLD, DIM } = require(path.join(__dirname, "../dungeoneering/Panels.Dungeoneering"));
-  const panel = new Panel(GROUP, "Choose your weapon", (p) => {
-    const note = p.text([12, 38, 470, 20], "", { textColor: DIM, xTextAlignment: 1 });
-    const cards = WEAPONS.map((weapon, i) => {
-      const x = 12 + i * STEP;
-      p.plate([x, 64, WIDTH, 238]);
-      // A lighter ground, for black things to show on.
-      p.plate([x + 12, 74, WIDTH - 24, 74], { color: GROUND }, undefined, { cut: false });
-      const icon = p.icon([x + 43, 88, 72, 64]);
-      const name = p.text([x, 154, WIDTH, 20], weapon.name, { textColor: GOLD, fontId: 495, xTextAlignment: 1 });
-      p.text([x, 174, WIDTH, 18], weapon.style, { xTextAlignment: 1 });
-      p.text([x + 8, 196, WIDTH - 16, 60], weapon.about, { fontId: 494, xTextAlignment: 1, yTextAlignment: 0, lineHeight: 14 });
-      p.button([x + 12, 262, WIDTH - 24, 28], `Take the ${weapon.id}`, (player) => pick(player, weapon), "Take");
-      return { icon, name };
-    });
-    return { note, cards };
-  }, "royal");
-  function open(player) {
-    panel.open(player);
-    const rate = rateOf(player), { note, cards } = panel.parts;
-    WEAPONS.forEach(({ items, name }, i) => {
-      player.getPacketSender().sendItemOnInterface(cards[i].icon, items[rate], 0, 1);
-      panel.say(player, cards[i].name, tierName(name, rate));
-    });
-    panel.say(player, note, "You can pick one. Its colour and strength go with your XP rate.");
-  }
-  return { panel, open };
-}
-
-module.exports = { registerWeapons, makePicker, staffHit, ARROWS, BOLTS, GROUP };
+module.exports = { registerWeapons, staffHit, ARROWS, BOLTS };
