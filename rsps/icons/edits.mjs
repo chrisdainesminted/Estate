@@ -1,7 +1,7 @@
 /**
  * What the chat icons change in TSPS's game page: [file, [[from, to]…]]. Its icons are pictures of 32 dots at most,
- * which an enlarged interface blows up. A world can send the outline of one instead, and the page draws that at the
- * size it is seen at.
+ * which an enlarged interface blows up. A world can send the outline of one instead, or a larger
+ * picture, and the page draws that at the size it is seen at.
  */
 const STORE = "client/common/gamemode/GamemodeContentStore.ts", TREE = "client/widgets/gl/widgetsGl/renderWidgetTree.ts";
 const RESOLVER = `        const inlineImageResolver = (imgId: number) => {
@@ -13,23 +13,35 @@ const RESOLVER = `        const inlineImageResolver = (imgId: number) => {
 const FINE = RESOLVER.replace("(imgId: number) => {\n", "(imgId: number) => {\n            const fine = getFineModIcon(imgId, rootScaleX);\n            if (fine) return fine;\n");
 export const ICON_EDITS = [
   [STORE, [
-    ["    height: number;\n    rgba: string;\n};\n", "    height: number;\n    rgba: string;\n    /** Filled outlines, in the icon's own dots, in place of `rgba`. */\n    shape?: CustomModIconPart[];\n};\n\ntype CustomModIconPart = { fill: string; points: Array<[number, number]> };\n"],
-    ["pixels: Uint8ClampedArray; canvas?: HTMLCanvasElement };\n", `pixels: Uint8ClampedArray; canvas?: HTMLCanvasElement; shape?: CustomModIconPart[]; drawn?: Map<number, HTMLCanvasElement> };
+    ["    height: number;\n    rgba: string;\n};\n", "    height: number;\n    rgba: string;\n    /** Filled outlines, in the icon's own dots, in place of `rgba`. */\n    shape?: CustomModIconPart[];\n    /** The address of a larger PNG of the game page's own, in place of `rgba`. It stands at the bottom left. */\n    picture?: string;\n};\n\ntype CustomModIconPart = { fill: string; points: Array<[number, number]> };\n"],
+    ["pixels: Uint8ClampedArray; canvas?: HTMLCanvasElement };\n", `pixels: Uint8ClampedArray; canvas?: HTMLCanvasElement; shape?: CustomModIconPart[]; picture?: HTMLImageElement; drawn?: Map<number, HTMLCanvasElement> };
 const isModIconShape = (shape: unknown): shape is CustomModIconPart[] => Array.isArray(shape) && shape.length > 0 && shape.length <= 64 && shape.every((part) =>
     typeof part?.fill === "string" && Array.isArray(part.points) && part.points.length <= 256 &&
     part.points.every((point: unknown) => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)));
 
-/** Draws an icon's outlines \`scale\` times its size, once for each size. */
+/** A picture of the game page's own, as /icons/raider.png. */
+const OWN_PNG = /^\\/[a-z0-9-]+\\/[a-z0-9-]+\\.png$/;
+
+/** Draws an icon's outlines or picture \`scale\` times its size, once for each size. */
 function drawModIconShape(entry: CustomModIconEntry, scale: number): HTMLCanvasElement | undefined {
     const size = Math.max(1, Math.min(10, Math.ceil(scale) || 1));
     const drawn = (entry.drawn ??= new Map());
     const known = drawn.get(size);
     if (known || typeof document === "undefined") return known;
+    if (entry.picture && !entry.picture.naturalWidth) return undefined;
     const canvas = document.createElement("canvas");
     canvas.width = entry.width * size;
     canvas.height = entry.height * size;
     const ctx = canvas.getContext("2d");
     if (!ctx) return undefined;
+    if (entry.picture) {
+        ctx.imageSmoothingQuality = "high";
+        const { naturalWidth, naturalHeight } = entry.picture;
+        const fit = Math.min(canvas.width / naturalWidth, canvas.height / naturalHeight);
+        ctx.drawImage(entry.picture, 0, canvas.height - naturalHeight * fit, naturalWidth * fit, naturalHeight * fit);
+        drawn.set(size, canvas);
+        return canvas;
+    }
     ctx.scale(size, size);
     for (const { fill, points } of entry.shape ?? []) {
         ctx.fillStyle = fill;
@@ -45,15 +57,21 @@ function drawModIconShape(entry: CustomModIconEntry, scale: number): HTMLCanvasE
 /** An icon sent as outlines, as sharp as something drawn \`scale\` times its size can be. */
 export function getFineModIcon(frame: number, scale: number): { canvas: HTMLCanvasElement; width: number; height: number } | undefined {
     const entry = customModIcons.get(frame | 0);
-    const canvas = entry?.shape && drawModIconShape(entry, scale);
+    const canvas = (entry?.shape || entry?.picture) && drawModIconShape(entry, scale);
     return entry && canvas ? { canvas, width: entry.width, height: entry.height } : undefined;
 }
 
 `],
-    ["    if (!entry) return undefined;\n    if (entry.canvas) return entry.canvas;\n", "    if (!entry) return undefined;\n    if (entry.shape) return drawModIconShape(entry, 1);\n    if (entry.canvas) return entry.canvas;\n"],
+    ["    if (!entry) return undefined;\n    if (entry.canvas) return entry.canvas;\n", "    if (!entry) return undefined;\n    if (entry.shape || entry.picture) return drawModIconShape(entry, 1);\n    if (entry.canvas) return entry.canvas;\n"],
     ["                        !Number.isInteger(height) || height <= 0 || height > 32 ||\n                        typeof row?.rgba !== \"string\") continue;\n", `                        !Number.isInteger(height) || height <= 0 || height > 32) continue;
                     if (isModIconShape(row?.shape)) {
                         customModIcons.set(frame, { width, height, pixels: new Uint8ClampedArray(0), shape: row.shape });
+                        continue;
+                    }
+                    if (typeof row?.picture === "string" && OWN_PNG.test(row.picture) && typeof Image !== "undefined") {
+                        const picture = new Image();
+                        picture.src = row.picture;
+                        customModIcons.set(frame, { width, height, pixels: new Uint8ClampedArray(0), picture });
                         continue;
                     }
                     if (typeof row?.rgba !== "string") continue;
