@@ -385,6 +385,13 @@ the short films (black bars, large words, a camera that moves; the client hides 
 the sun court and the runes, our own work. The shape of the cape is RuneScape's: `completionist/cape.mjs` fetches it from the archive while
 installing, and it isn't in here.
 
+## Seren, the Discord bot
+
+`seren/post.mjs` puts an update in a Discord channel: a poster (`seren/poster.py`, a picture of the game with the update's name on it) and
+the notes below it. It shows what it would send, and only sends with `send CHANNEL` behind it. `node seren/post.mjs hello` gives the bot its
+name and picture and lists the channels. The bot's key is never kept in here: it is a network secret for `discord.com`, or `DISCORD_TOKEN`.
+Seren herself is our own drawing (`seren/draw.py`).
+
 ## Chat icons
 
 Players earn icons for their name in the chat and choose one of them in the journal, under the orange star and then Icons, or
