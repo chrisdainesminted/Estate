@@ -350,12 +350,28 @@ somebody who takes it off a dead player gets it plain.
 comes by itself. A Royal seal swaps one relic for another of the same column. A prestige takes none of it away. The journal's
 fourth tab, the orange star, shows the points, the picked relics and the four achievements somebody is closest to. In the base
 game that tab is a guide to beginners who come from Tutorial Island, which is off here.
+Its second page has the icons (below).
 
 `relics/server/List.Relics.js` has the achievements, `Tree.Relics.js` the relics, `Watch.Relics.js` hears what players do,
 `Progress.Relics.js` counts it and `Perks.Relics.js` has what the relics do. A few things are changed in the game's own files
 (`relics/edits.mjs`), which ask with `Has.Relics.js`; our other folders tell what somebody did with the event
 `relics2010:did`. `node relics/art.mjs` draws the badges. Pictures of our own go on numbers above 31,005, or from 30,000 to 30,199:
 between those is the 2010 frame.
+
+## Chat icons
+
+Players earn icons for their name in the chat and choose one of them in the journal, under the orange star and then Icons, or
+none. An Ironman's helmet and a staff member's crown always show, before it. There are two so far (`ICONS` in
+`icons/server/List.Icons.js`), and the highest step somebody has is the one that shows:
+
+| Icon | What it counts | Steps |
+|---|---|---|
+| Veteran: a pair of wings | All hours online, as the journal's Time Played | Silver at 1,000, gold at 2,500 |
+| Prestige: a dot | Times prestiged | Bronze, silver, gold |
+
+Before somebody chooses, their prestige shows. The wings are sent as outlines (`Pictures.Icons.js`), which the game page
+draws as sharp as each screen allows; `icons/edits.mjs` teaches it that. Icons show in public chat, as the game's own do, and
+not in channel or clan chat.
 
 ## Raids
 

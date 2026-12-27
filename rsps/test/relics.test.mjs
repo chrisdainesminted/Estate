@@ -192,7 +192,7 @@ test("the journal's tab has the points, the relics picked and what is almost don
   const me = person({ getPacketSender: () => new Proxy(packets, { get: (all, name) => all[name] ?? (() => {}) }) });
   const state = Progress.fresh(), see = { points: 2195, chosen: { 0: "double-haul", 1: "light-feet", 2: "clue-master" }, state }, asked = [];
   Progress.count(state, "kill", { npc: "Chicken" }, 40);
-  const side = makeSide({ relics: () => asked.push("relics"), achievements: (_, group) => asked.push(group) }, () => see);
+  const side = makeSide({ icons: () => asked.push("icons"), relics: () => asked.push("relics"), achievements: (_, group) => asked.push(group) }, () => see);
   assert.equal(side.panel.isOpen(me), true);
   side.draw(me);
   const words = [...said.values()].map((line) => line.replace(/<[^>]+>/g, ""));
@@ -203,7 +203,8 @@ test("the journal's tab has the points, the relics picked and what is almost don
   for (const { rawX: x = 0, rawY: y = 0, rawWidth: width, rawHeight: height } of side.panel.widgets) assert.ok(y >= 0 && x + width <= 184 && y + height <= 233, `${x},${y} ${width}x${height}`);
   const row = side.panel.widgets.find(({ actions }) => actions?.[0] === "Show in the list");
   side.panel.presses.get(row.uid)(me);
-  assert.deepEqual(asked, ["Monsters"]);
+  side.panel.presses.get(side.panel.widgets.find(({ actions }) => actions?.[0] === "Icons").uid)(me);
+  assert.deepEqual(asked, ["Monsters", "icons"]);
   see.points = 3000;
   side.draw(me);
   assert.ok([...said.values()].some((line) => line.includes("You can pick a relic!")));

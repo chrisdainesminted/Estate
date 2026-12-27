@@ -169,17 +169,27 @@ function makeList(press, see) {
   return { panel, open, draw };
 }
 
+/** The buttons along the top of the journal's own tab, for its pages. `open`: what the others do, by name. */
+function pages(p, here, open) {
+  ["Relics", "Icons"].forEach((name, i) => {
+    const at = [2 + i * 91, 2, 89, 20];
+    if (name !== here) return void p.button(at, name, open[name]);
+    cell(p, at, { ground: 0x7a531c, rim: 0xffc850 });
+    p.text(at, name, { textColor: WHITE, xTextAlignment: 1 });
+  });
+}
+
 /** The journal's own tab: the points, the relics, and what somebody is closest to. `see(player)`: { points, chosen, state }. */
 const NEAR = 4;
 function makeSide(press, see) {
   const { Panel, thousands } = kit(), near = new WeakMap(), width = 184;
   const panel = new Panel(SIDE, "Relics", (p) => {
-    p.text([0, 4, width, 18], "Relics", { textColor: ORANGE, fontId: BOLD, xTextAlignment: 1 });
-    cell(p, [5, 24, width - 10, 15], { ground: 0x4a100a });
-    const bar = meter(p, [5, 24, width - 10, 15], 0xce461e, 0xe86832);
-    const earned = p.text([5, 24, width - 10, 15], "", { textColor: WHITE, xTextAlignment: 1 }), news = p.text([0, 40, width, 16], "", { textColor: YELLOW, xTextAlignment: 1 });
+    pages(p, "Relics", { Icons: press.icons });
+    cell(p, [5, 27, width - 10, 15], { ground: 0x4a100a });
+    const bar = meter(p, [5, 27, width - 10, 15], 0xce461e, 0xe86832);
+    const earned = p.text([5, 27, width - 10, 15], "", { textColor: WHITE, xTextAlignment: 1 }), news = p.text([0, 43, width, 16], "", { textColor: YELLOW, xTextAlignment: 1 });
     const slots = COLUMNS.map(({ relics }, i) => {
-      const at = [5 + Math.round(i * 22), 58, 20, 20], last = relics.length === 1;
+      const at = [5 + Math.round(i * 22), 60, 20, 20], last = relics.length === 1;
       const states = Object.fromEntries([...relics.map(({ key, badge }) => [key, SMALL[`${badge}-got`]]), ...(last ? [] : [["open", SMALL["none-open"]]]), ["shut", SMALL[last ? "soul-shut" : "none-shut"]]].map(([state, sprite]) => [state, p.picture(at, sprite, undefined, state === "shut" ? {} : { isHidden: true, hidden: true })]));
       p.presses.set(p.box(at, { opacity: 255, actions: ["Relics"], flags: 2 }), press.relics);
       return { states, last };
@@ -217,4 +227,4 @@ function makeSide(press, see) {
   return { panel, draw };
 }
 
-module.exports = { makeTree, makeList, makeSide, TREE, LIST, SIDE };
+module.exports = { makeTree, makeList, makeSide, cell, meter, fill, pages, TREE, LIST, SIDE };

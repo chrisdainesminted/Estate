@@ -95,7 +95,7 @@ module.exports = {
     api.persistAttribute(CHOSEN);
     tree = makeTree({ pick, achievements: (player) => list.open(player) }, seeTree);
     list = makeList({ relics: (player) => tree.open(player) }, stateOf);
-    side = makeSide({ relics: (player) => open(tree, { player }), achievements: (player, group) => open(list, { player }, group) }, (player) => ({ ...seeTree(player), state: stateOf(player) }));
+    side = makeSide({ icons: (player) => api.emitCustomEvent("icons2010:open", { player }), relics: (player) => open(tree, { player }), achievements: (player, group) => open(list, { player }, group) }, (player) => ({ ...seeTree(player), state: stateOf(player) }));
     side.panel.register(api);
     api.onInterfaceActionButton(TAB_BUTTON, ({ player }) => { openTab(player); return true; });
     api.onCustomEvent("side-journal:restore-tab", ({ player, tabIndex }) => { if (tabIndex === TAB) openTab(player); });
@@ -108,6 +108,7 @@ module.exports = {
     lookAt = Watch.register(api, did);
     Perks.register(api, has, options);
     api.onCustomEvent("relics2010:has", (query) => { if (has(query.player, query.relic)) query.has = true; });
+    api.onCustomEvent("relics2010:tab", ({ player }) => openTab(player));
     api.onCustomEvent("relics2010:open", (event) => open(tree, event));
     api.onCustomEvent("achievements2010:open", (event) => open(list, event));
     api.registerCommand("relics", ({ player }) => open(tree, { player }), undefined, "Opens the relic tree.");

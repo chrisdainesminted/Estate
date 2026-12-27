@@ -4,7 +4,7 @@
  * an item somebody has lost, and swaps the second one for a Royal seal.
  */
 const { RANKS, PETS, SEAL, pickedOf, thingFrom, rewardOf, startOf, refusal, replacement } = require("./Ranks.Prestige");
-const Icons = require("./Icons.Prestige");
+const { BY_KEY, frameOf } = require("../icons/List.Icons");
 const Bank = require("./Bank.Prestige");
 const Boons = require("./Boons.Prestige");
 const Gem = require("./Gem.Prestige");
@@ -35,18 +35,6 @@ const familiarOf = (player) => require("../dungeoneering/Familiars.Dungeoneering
 const see = (player) => ({ rank: prestigeOf(player), levels: levelsOf(player), rate: player.getAttribute(RATE), picks: PICKED.map((key) => key && player.getAttribute(key)) });
 const why = (player) => refusal({ ...see(player), worn: isWearing(player), familiar: Boolean(familiarOf(player)), near: isNear(player) });
 
-/** The dot before somebody's name, after any the game itself put there. */
-function dress(player) {
-  const icons = [...player.getChatIcons().filter((icon) => !Icons.isOurs(icon)), ...(prestigeOf(player) ? [Icons.iconOf(prestigeOf(player))] : [])];
-  player.setChatIcons(icons);
-  player.getSession()?.sendClientPacket?.(core.encodePluginMessage("account:chat-icons", { chatIcons: icons }));
-}
-/** The game sends its staff's crowns, which are all the pictures a player then has: ours go along with them. */
-function sendPictures(player) {
-  const Assets = require("../../tools/cache-editor/Assets.CacheEditor.cjs"), root = require("path").resolve(__dirname, "../../..");
-  const rows = [...(core.PlayerRanks ? Assets.customModIcons(root, core.PlayerRanks.all()) : []), ...Icons.ROWS];
-  player.getPacketSender().sendContentData("server", [{ key: "customModIcons", rows }]);
-}
 /** Once the game has done its own part of the same event. */
 const after = (player, act) => queueMicrotask(() => { if (player.isRegistered()) act(player); });
 
@@ -130,9 +118,9 @@ function prestige(player) {
   const skills = player.getSkillManager(), rank = prestigeOf(player) + 1, { times } = RANKS[rank - 1];
   for (const skill of core.Skill.values()) skills.setLevel(skill, startOf(skill.getName()));
   player.setAttribute(PRESTIGE, rank);
-  dress(player);
+  api.emitCustomEvent("account:refresh-chat-icons", { player });
   player.performGraphic(new core.Graphic(FIREWORKS, core.GraphicHeight.HIGH));
-  core.World.sendMessage(`<img=${Icons.iconOf(rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
+  core.World.sendMessage(`<img=${frameOf(BY_KEY.get("prestige"), rank)}><col=a05a00>${player.getDisplayName()} has prestiged for the ${times.toLowerCase()} time!</col>`);
   const { item, name } = rewardOf(rank - 1, see(player));
   const earned = item ? `You earn ${/^[AEIOU]/.test(name) ? "an" : "a"} <col=a05a00>${name}</col>${give(player, item)}` : `You earn a pick of three: the ${RANKS[rank - 1].choice.map(({ id }) => id).join(", the ")}`;
   player.sendMessage(`${earned}. Your XP rate is now ${timesOf(player.getAttribute(RATE), rank)} x.`);
@@ -189,9 +177,8 @@ module.exports = {
     Weapons.registerWeapons(api);
     api.persistAttribute(PRESTIGE, null);
     for (const key of PICKED.slice(BOON)) api.persistAttribute(key, null);
-    api.onPlayerLogin(({ player }) => after(player, () => { sendPictures(player); dress(player); match(player); }));
+    api.onPlayerLogin(({ player }) => after(player, match));
     api.onCustomEvent("modes2010:chosen", ({ player }) => match(player));
-    api.onCustomEvent("account:refresh-chat-icons", ({ player }) => after(player, dress));
     api.onServerStartup(() => {
       const npc = api.spawnNpc({ id: KING, x: KING_AT[0], y: KING_AT[1], z: 0, wanderRadius: 0, face: core.Direction.SOUTH.getId() });
       if (npc) npc.homePrestige = true;

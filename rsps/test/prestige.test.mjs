@@ -4,7 +4,6 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { RANKS, PETS, petFor, BOONS, SEAL, WEAPONS, thingFrom, rewardOf, startOf, short, refusal, replacement } = require("../prestige/server/Ranks.Prestige.js");
-const { ROWS, iconOf, isOurs } = require("../prestige/server/Icons.Prestige.js");
 
 const ready = { rank: 0, levels: [["Attack", 99], ["Hitpoints", 99]], worn: false, familiar: false, near: true };
 
@@ -73,15 +72,6 @@ test("the staff's files are whole, in reach of the hand, and painted all over", 
     assert.equal(paint + 2 * faces + x + y + z + 1, end);
     const used = new Set(Array.from({ length: faces }, (_, i) => short(paint + 2 * i)));
     assert.deepEqual([...used].sort(), [...BARK, ...BLADE].sort());
-  }
-});
-
-test("each prestige has its own dot, smaller than a letter", () => {
-  assert.deepEqual(ROWS.map(({ frame }) => frame), [1, 2, 3].map(iconOf));
-  assert.equal(new Set(ROWS.map(({ rgba }) => rgba)).size, RANKS.length);
-  for (const { frame, width, height, rgba } of ROWS) {
-    assert.ok(frame <= 255 && isOurs(frame) && width <= 8 && height <= 8);
-    assert.equal(Buffer.from(rgba, "base64").length, width * height * 4);
   }
 });
 

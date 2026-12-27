@@ -21,7 +21,7 @@ const LOOKS = {
   rune: { window: 30170, corners: [30171, 30172, 30173, 30174], rim: 0xb9a6e8, colours: { [PALE]: 0xe8e4f4, [DIM]: 0xa49dbd, [GOLD]: 0xf0c860, [WELL]: 0x0c0b14, [DARK]: 0x201e30, [EDGE]: 0x4a4468, [BUTTON]: 0x4b3a7c, [LIT]: 0x8a4fd8, [EMBER]: 0x9a5cf0, [CHOSEN]: 0x4a2c80, [FAINT]: 0x6a6486 } },
   // The player stores, as the exchange looked in 2010: names that change, so they are words and no drawing, and round buttons in a few sizes.
   exchange: {
-    window: 30176, corners: [], rim: 0x776c5e, press: 0xe8a838, plates: { "36x23": 30183, "20x18": 30184, "60x18": 30185, "102x18": 30186, "89x20": 30187, "62x23": 30188, "160x32": 30189, "110x28": 30190 },
+    window: 30176, corners: [], rim: 0x776c5e, press: 0xe8a838, plates: { "36x23": 30183, "20x18": 30184, "60x18": 30185, "102x18": 30186, "89x20": 30187, "62x23": 30188, "160x32": 30189, "110x28": 30190, "180x20": 31191 },
     colours: { [PALE]: 0xe6e2da, [DIM]: 0xb4aba0, [GOLD]: 0xffb83f, [WELL]: 0x322b23, [DARK]: 0x3c332a, [EDGE]: 0x2a231b, [BUTTON]: 0x5f5145, [LIT]: 0x7d6a56, [EMBER]: 0x8c7c5e, [CHOSEN]: 0x5a4a34, [FAINT]: 0x8c8068 },
   },
   royal: { window: 30151, corners: [30156, 30157, 30158, 30159], rim: 0xe8b85a, colours: { [PALE]: 0xfbeedd, [DIM]: 0xd0aa96, [GOLD]: 0xffd36b, [WELL]: 0x140405, [DARK]: 0x2a090c, [EDGE]: 0x6b3a1a, [BUTTON]: 0x701c22, [LIT]: 0xb5821f, [EMBER]: 0xd9a441, [CHOSEN]: 0x6b3a1a } },
