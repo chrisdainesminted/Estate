@@ -1,6 +1,7 @@
 /**
  * The rune ring at home makes weapons and armour stronger, five times at most, for upgrade tokens, rune shards and
- * supplies. The Dark mage beside it gives the tokens for what players sacrifice, and bosses have the shards.
+ * supplies. The Dark mage beside it gives the tokens for what players sacrifice, and most of them back for making something
+ * plain again. Bosses have the shards.
  */
 const Rules = require("./Rules.Upgrade");
 const Levels = require("./Levels.Upgrade");
@@ -94,7 +95,7 @@ function go(player) {
 
 /** What the mage gives for an item, or 0. He takes what players may trade, so nobody gives him what they can't get again. */
 function payFor(item) {
-  if (!item || item.isPresetItem?.() || item.isUntradeable?.()) return 0;
+  if (!item || item.isPresetItem?.() || item.isUntradeable?.() || Levels.levelOf(item)) return 0;
   const thing = core.ItemDefinition.forId(Levels.plainId(item.getId()));
   return thing.isPlayerTradeable() ? Rules.paysFor(Levels.kindOf(item.getId()), thing.getGuidePrice()) : 0;
 }
@@ -107,6 +108,16 @@ function sacrifice(player, item, count) {
   pack.add(new core.Item(TOKEN, each * some), true);
   player.sendMessage(`The Dark mage takes your ${some > 1 ? `${some} x ` : ""}${name} and gives you <col=6a1fa0>${(each * some).toLocaleString("en-US")} upgrade tokens</col>.`);
 }
+/** What he gives for making an item plain again, or 0 when it is. */
+const backFor = (item) => { const level = Levels.levelOf(item), kind = level && Levels.kindOf(item.getId()); return kind ? Rules.givesBack(kind, level) : 0; };
+function downgrade(player, item) {
+  const pack = player.getInventory(), tokens = backFor(item), name = nameOf(item);
+  if (!tokens || !pack.getItems().includes(item) || !near(player)) return;
+  if (!pack.getFreeSlots() && !pack.contains(TOKEN)) return void player.sendMessage("You have no room for the tokens.");
+  Levels.clear(player, item);
+  pack.add(new core.Item(TOKEN, tokens), true);
+  player.sendMessage(`The Dark mage draws the runes out of your ${name} and gives you <col=6a1fa0>${tokens.toLocaleString("en-US")} upgrade tokens</col>.`);
+}
 /** What the mage says, one window after the other. */
 function speak(player, ...lines) {
   const { DialogueChainBuilder, NpcDialogue, EndDialogue } = core, chain = new DialogueChainBuilder();
@@ -115,6 +126,8 @@ function speak(player, ...lines) {
 }
 const WANTS = "Bring me weapons and armour, as good as an abyssal whip or better, that players can trade.";
 function offer(player, item) {
+  const back = backFor(item);
+  if (back) return void api.sendMultiChatboxPrompt(player, `Downgrade your ${nameOf(item)}? Shards and supplies stay gone.`, `Yes, make it plain for ${back.toLocaleString("en-US")} tokens.`, () => downgrade(player, item), "No.", () => {});
   const each = payFor(item), count = item.getAmount(), name = nameOf(item);
   if (!each) return void speak(player, `I have no use for that. ${WANTS}`);
   const rest = count > 1 ? [`Yes, all ${count}, for ${(each * count).toLocaleString("en-US")} tokens.`, () => sacrifice(player, item, count)] : [];
@@ -125,10 +138,10 @@ const ANSWERS = 4;
 function talk(event) {
   if (!event.npc?.homeUpgrade || event.clickType !== 1) return;
   event.handled = true;
-  const { player } = event, seen = new Set(), items = Levels.held(player.getInventory()).filter((item) => payFor(item) && !seen.has(nameOf(item)) && seen.add(nameOf(item)));
-  if (!items.length) return void speak(player, WANTS, "I pay in upgrade tokens, and the rune ring takes those.");
-  api.sendMultiChatboxPrompt(player, items.length > ANSWERS ? "What will you sacrifice? Use anything else on me." : "What will you sacrifice?",
-    ...items.slice(0, ANSWERS).flatMap((item) => [`${nameOf(item)} (${payFor(item)} tokens)`, () => offer(player, item)]), "Nothing.", () => {});
+  const { player } = event, seen = new Set(), items = Levels.held(player.getInventory()).filter((item) => (backFor(item) || payFor(item)) && !seen.has(nameOf(item)) && seen.add(nameOf(item)));
+  if (!items.length) return void speak(player, WANTS, "I pay in upgrade tokens, and the rune ring takes those.", "I can also make an upgraded item plain again, for most of its tokens.");
+  api.sendMultiChatboxPrompt(player, items.length > ANSWERS ? "What do you bring me? Use anything else on me." : "What do you bring me?",
+    ...items.slice(0, ANSWERS).flatMap((item) => [backFor(item) ? `Downgrade ${nameOf(item)} (${backFor(item).toLocaleString("en-US")} tokens)` : `Sacrifice ${nameOf(item)} (${payFor(item)} tokens)`, () => offer(player, item)]), "Nothing.", () => {});
 }
 function hold(event) {
   if (!event.target?.homeUpgrade) return;
@@ -145,10 +158,8 @@ function tell(player) {
   const levels = Object.fromEntries(Object.entries(places).map(([place, items]) => [place, Levels.listOf(items)]));
   // In our own window an item's place is the picture's own number.
   if (window.panel.isOpen(player)) levels.ring = Levels.listOf(thingsOf(player)).map(([at, ...rest]) => [window.panel.parts.slots[at], ...rest]);
-  const more = { player, places, shown: [], more: {} };
+  const more = { player, places, more: {} };
   api.emitCustomEvent("upgrade2010:shown", more);
-  // Pictures in other windows of ours, with the items behind them: [picture, { id, meta }…].
-  for (const [picture, { id, meta }] of more.shown) if (meta?.[Levels.LEVEL]) (levels.ring ??= []).push([picture, id, meta[Levels.LEVEL]]);
   Object.assign(levels, more.more);
   const words = JSON.stringify(levels);
   if (sent.get(player) === words) return;

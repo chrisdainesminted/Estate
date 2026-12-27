@@ -111,7 +111,11 @@ const LEAST = 50_000;
 /** How many tokens an item brings, or 0. `price` is what the exchange asks for it. */
 const paysFor = (kind, price) => (kind && price >= LEAST ? GROUPS[kind.group].pays : 0);
 
+/** How many tokens the tries that worked have taken so far. */
 const spent = (group, level) => TIMES.slice(0, level).reduce((sum, times) => sum + times * GROUPS[group].tokens, 0);
+/** What the mage gives back of them when he makes something plain again. */
+const BACK = 0.75;
+const givesBack = ({ group }, level) => Math.floor(spent(group, level) * BACK);
 /** The level something keeps when it turns into something of another group: never worth more tokens than went into it. */
 function carried(level, from, to) {
   if (from === to) return level;
@@ -135,4 +139,4 @@ const SOMETIMES = 1 / 3, BELOW_DAEMONHEIM = 1 / 25;
 /** How many shards one kill of a boss brings, or of one below Daemonheim, which has no name here. `roll` answers a number from 0 up to 1. */
 const shardsFrom = (boss, roll) => (!boss ? (roll() < BELOW_DAEMONHEIM ? 1 : 0) : HARDEST.has(boss) ? 3 : HARDER.has(boss) ? 1 : roll() < SOMETIMES ? 1 : 0);
 
-module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, tryFor, extra, rounded, paysFor, carried, related, shardsFrom };
+module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, tryFor, extra, rounded, paysFor, givesBack, carried, related, shardsFrom };

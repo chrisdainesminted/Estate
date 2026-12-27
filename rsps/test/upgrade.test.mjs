@@ -189,7 +189,27 @@ test("the Dark mage takes what is good enough, once the player says yes", () => 
   hold(1); asked.at(-1)[4]();
   assert.deepEqual([tokens(), player.inventory.getAmount(WHIP_NOTE)], [40, 0]);
   on.onBeforeNpcInteraction({ player, npc: mage, clickType: 1 });
-  assert.match(player.said.at(-2), /Bring me/);
+  assert.match(player.said.at(-3), /Bring me/);
+});
+
+test("the Dark mage makes an upgraded item plain again for three quarters of its tokens", () => {
+  // Every level from +1 to +5, for the first group and the last.
+  assert.deepEqual([1, 2, 3, 4, 5].map((level) => [Rules.givesBack({ group: 0 }, level), Rules.givesBack({ group: 4 }, level)]), [[15, 300], [45, 900], [90, 1_800], [150, 3_000], [240, 4_800]]);
+  const best = new Item(WHIP), { player, on, asked, spawned, tick } = start({ pack: [best, new Item(WHIP)] }, { now: 0 }), tokens = () => player.inventory.getAmount(TOKEN);
+  const [mage] = spawned, hold = () => on.onItemOnNpc({ player, target: mage, slot: 0, itemId: WHIP });
+  Levels.setLevel(best, 5); tick();
+  on.onBeforeNpcInteraction({ player, npc: mage, clickType: 1 });
+  assert.deepEqual([asked.at(-1)[1], asked.at(-1)[3]], ["Downgrade Abyssal whip +5 (240 tokens)", "Sacrifice Abyssal whip (10 tokens)"]);
+  hold();
+  const [, , yes] = asked.at(-1);
+  // Not from the other end of the world, and only once.
+  const { at } = player; player.at = [3200, 3200]; yes();
+  assert.deepEqual([tokens(), Levels.levelOf(best)], [0, 5]);
+  player.at = at; yes(); yes();
+  assert.deepEqual([tokens(), Levels.levelOf(best), player.inventory.getAmount(WHIP)], [240, 0, 2]);
+  // Its level is gone for good, also when it turns into something else at once.
+  player.inventory.slots[0] = new Item(MIX); tick();
+  assert.equal(Levels.levelOf(player.inventory.slots[0]), 0);
 });
 
 test("shards from bosses reach the pack, and those from below Daemonheim the bank", () => {

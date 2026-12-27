@@ -14,9 +14,9 @@ test("a store holds 32 things, and the same thing at the same price is one of th
   const first = market.add("ann", { id: 4, amount: 10, price: 500 });
   assert.equal(market.add("ann", { id: 4, amount: 5, price: 500 }), first);
   assert.notEqual(market.add("ann", { id: 4, amount: 5, price: 600 }), first);
-  // One with a level of its own never joins a pile.
-  const level = { "upgrade2010:level": 3 };
-  market.add("ann", { id: 1, amount: 1, price: 9, meta: level }); market.add("ann", { id: 1, amount: 1, price: 9, meta: level });
+  // One with charges of its own never joins a pile.
+  const charged = { charges: 3 };
+  market.add("ann", { id: 1, amount: 1, price: 9, meta: charged }); market.add("ann", { id: 1, amount: 1, price: 9, meta: charged });
   assert.equal(market.storeOf("ann").items.length, 4);
   for (let i = 4; i < MOST; i++) assert.ok(market.add("ann", { id: 100 + i, amount: 1, price: 1 }));
   assert.equal(market.add("ann", { id: 1, amount: 1, price: 1 }), null);
@@ -52,11 +52,11 @@ test("prices in short are never more than they are", () => {
 
 test("stores come back as they were, and a file that can't be read is left alone", () => {
   const Keep = require("../stores/server/Keep.Stores.js"), file = join(mkdtempSync(join(tmpdir(), "stores-")), "a/stores.json"), market = Keep.load(file);
-  market.storeOf("ann", "Ann"); market.add("ann", { id: 1, amount: 1, price: 70, meta: { "upgrade2010:level": 2 } }); market.storeOf("bob");
+  market.storeOf("ann", "Ann"); market.add("ann", { id: 1, amount: 1, price: 70, meta: { charges: 2 } }); market.storeOf("bob");
   Keep.save(market, file);
   const back = Keep.load(file);
   assert.deepEqual(back.toJSON(), market.toJSON());
-  assert.deepEqual([[...back.stores.keys()], back.next, back.storeOf("ann").items[0].meta], [["ann"], 2, { "upgrade2010:level": 2 }]);
+  assert.deepEqual([[...back.stores.keys()], back.next, back.storeOf("ann").items[0].meta], [["ann"], 2, { charges: 2 }]);
   writeFileSync(file, "{oops");
   assert.throws(() => Keep.load(file));
   assert.equal(readFileSync(file, "utf8"), "{oops");
@@ -68,7 +68,7 @@ const NOTE = 1000, BIG = 2_147_483_647;
 const stacks = (id) => id === 995 || id === 51024 || id >= NOTE;
 class Item {
   constructor(id, amount = 1, meta = null) { Object.assign(this, { id, amount, meta: meta ? { ...meta } : null }); }
-  getId() { return this.id; } getAmount() { return this.amount; } getMeta() { return this.meta; }
+  getId() { return this.id; } getAmount() { return this.amount; } getMeta() { return this.meta; } getMetaValue(key) { return this.meta?.[key]; }
   getDefinition() { return definition(this.id); }
   clone() { return new Item(this.id, this.amount, this.meta); } toPlainForm() { return this; }
   isUntradeable() { return false; } isPresetItem() { return false; } isUnbankable() { return false; }
@@ -134,12 +134,15 @@ function game() {
 
 test("one player sells and another buys, down to the last coin", () => {
   const world = game(), { press, shown, offer, mine, on } = world;
-  const ann = world.join("Ann", new Item(4, 3), new Item(4 + NOTE, 20), new Item(1, 1, { "upgrade2010:level": 3 })), bob = world.join("Bob", new Item(995, 1_000));
+  const ann = world.join("Ann", new Item(4, 3), new Item(4 + NOTE, 20), new Item(1, 1, { charges: 3 }), new Item(1, 1, { "upgrade2010:level": 5 })), bob = world.join("Bob", new Item(995, 1_000));
   bob.bank.add(new Item(995, 10_000));
   mine(ann);
   offer(ann, 0, 21, 100); offer(ann, 4, 9, 5_000);
-  // Bank notes are the same thing, and one with a level goes alone, however many they ask for.
-  assert.deepEqual([ann.inventory.getAmount(4), ann.inventory.getAmount(4 + NOTE), ann.inventory.getAmount(1)], [0, 2, 0]);
+  // The upgraded one stays with its owner.
+  offer(ann, 5, 1, 5_000);
+  assert.match(ann.said.at(-1), /only take plain items/);
+  // Bank notes are the same thing, and one with charges goes alone, however many they ask for.
+  assert.deepEqual([ann.inventory.getAmount(4), ann.inventory.getAmount(4 + NOTE), ann.inventory.getAmount(1)], [0, 2, 1]);
   assert.deepEqual(shown.Ann.items.map(({ id, amount, price }) => [id, amount, price]), [[4, 21, 100], [1, 1, 5_000]]);
   on["stores2010:open"]({ player: bob });
   assert.deepEqual(shown.Bob.list.map(({ name, count }) => [name, count]), [["Ann", 2]]);
@@ -150,11 +153,11 @@ test("one player sells and another buys, down to the last coin", () => {
   assert.equal(shown.Bob.price, 100);
   press.go(bob);
   assert.deepEqual([bob.inventory.getAmount(4 + NOTE), bob.inventory.getAmount(995), bob.bank.getAmount(995)], [20, 0, 9_000]);
-  // The upgraded one keeps its level.
+  // The charged one keeps its charges.
   press.choose(bob, 1);
-  assert.equal(shown.Bob.name, "Abyssal whip +3");
+  assert.equal(shown.Bob.name, "Abyssal whip");
   press.go(bob);
-  assert.deepEqual(bob.inventory.slots.find(({ id }) => id === 1).meta, { "upgrade2010:level": 3 });
+  assert.deepEqual(bob.inventory.slots.find(({ id }) => id === 1).meta, { charges: 3 });
   assert.deepEqual([shown.Ann.coins, bob.bank.getAmount(995)], [7_000, 4_000]);
   press.collect(ann); press.collect(ann);
   assert.deepEqual([ann.inventory.getAmount(995), shown.Ann.coins], [7_000, 0]);

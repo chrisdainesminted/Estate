@@ -26,6 +26,12 @@ function setLevel(item, level) {
   item.setMetaValue(MARK, level ? item.getMetaValue(MARK) ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}` : undefined);
 }
 
+/** Makes an item plain, for good: nothing it turns into has its level any more. */
+function clear(player, item) {
+  last.get(player)?.marked.delete(item.getMetaValue(MARK));
+  setLevel(item, 0);
+}
+
 const held = (container) => (container?.getItems() ?? []).filter((item) => item && item.getId() > 0 && item.getAmount() > 0);
 const carriedBy = (player) => [player.getInventory(), player.getEquipment()];
 /** Whether an item with this mark is anywhere at all: with any player, in a bank, in a trade or on the ground. */
@@ -82,4 +88,4 @@ function strengthen({ player, bonuses }) {
 /** Every upgraded item in a container, as [slot, item, level]. */
 const listOf = (items) => items.flatMap((item, slot) => { const level = levelOf(item); return level && item.getAmount() > 0 ? [[slot, item.getId(), level]] : []; });
 
-module.exports = { LEVEL, MARK, levelOf, setLevel, kindOf, plainId, look, strengthen, listOf, held, init: (given) => { core = given; kinds.clear(); } };
+module.exports = { LEVEL, MARK, levelOf, setLevel, clear, kindOf, plainId, look, strengthen, listOf, held, init: (given) => { core = given; kinds.clear(); } };

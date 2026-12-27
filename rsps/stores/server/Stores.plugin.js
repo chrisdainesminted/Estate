@@ -76,7 +76,6 @@ function pageOf(view, list, size) {
   return { list: view.list, more: pages > 1 };
 }
 const guideOf = (id) => Math.max(1, core.ItemDefinition.forId(id).getGuidePrice());
-const levelOf = (item) => { const level = (item.getMeta?.() ?? item.meta)?.["upgrade2010:level"]; return level ? ` +${level}` : ""; };
 /** At most two lines of words. */
 function wrap(words = "") {
   const lines = [""];
@@ -108,7 +107,7 @@ function deal(player, view) {
   view.count = kind === "own" ? one.amount : Math.max(1, Math.min(view.count, one.amount));
   const { name } = market.storeOf(view.key), thing = core.ItemDefinition.forId(one.id), have = one.amount.toLocaleString("en-US");
   const about = [...wrap(thing.getExamine()), kind === "buy" ? `${name} has ${have} for sale.` : kind === "sell" ? `You have ${have}.` : `${have} for sale.`, `Guide price: ${guideOf(one.id).toLocaleString("en-US")}`];
-  window.deal(player, { kind, id: one.id, name: `${thing.getName()}${levelOf(view.item ?? one)}`, about, amount: one.amount, count: view.count, price: view.price, seller: name, look: kind === "buy" && isAlone(player) });
+  window.deal(player, { kind, id: one.id, name: thing.getName(), about, amount: one.amount, count: view.count, price: view.price, seller: name, look: kind === "buy" && isAlone(player) });
 }
 function go(player, change) {
   views.set(player, { ...views.get(player), page: 0, ...change });
@@ -116,16 +115,6 @@ function go(player, change) {
 }
 /** Everybody who has the window open sees what changed. */
 function redraw() { for (const player of online()) if (looking(player)) draw(player); }
-
-/** The pictures of a window's items and the items behind them, so that upgrades show there too. */
-function pictures({ player, shown }) {
-  if (!looking(player)) return;
-  const view = views.get(player), { shelf, icon, rows } = window.panel.parts;
-  if (view.screen === "results") view.list.forEach((item, i) => shown.push([rows[i].icon, item]));
-  if (view.screen === "store") market.storeOf(view.key).items.forEach((item, i) => shown.push([shelf[i].icon, item]));
-  const one = view.screen === "deal" && (view.item ? { id: view.id, meta: view.item.getMeta() } : market.find(view.key, view.no));
-  if (one) shown.push([icon, one]);
-}
 
 function open(query) {
   const { player, mine = false } = query;
@@ -155,16 +144,18 @@ function askWords(player, words, act) {
 
 const plainOf = (id) => core.ItemDefinition.unnotedId(id);
 const metaOf = (item) => { const meta = item.clone().toPlainForm().getMeta(); return meta && Object.keys(meta).length ? meta : null; };
+/** Stores have plain items only: the Dark mage at home makes an upgraded one plain again. */
+const isUpgraded = (item) => item.getMetaValue("upgrade2010:level") > 0;
 /** The same as in a trade between two players: what one may hand over, one may sell. Coins are what one pays with. */
 function sellable(item) {
   const id = plainOf(item.getId());
-  if (id === COINS || id === PLATINUM || item.isUntradeable() || item.isPresetItem() || item.isUnbankable()) return false;
+  if (id === COINS || id === PLATINUM || isUpgraded(item) || item.isUntradeable() || item.isPresetItem() || item.isUnbankable()) return false;
   if (item.clone().toPlainForm().isPlayerTradeable()) return true;
   const request = { item, allowed: false };
   api.emitCustomEvent("trade:item-eligibility", request);
   return request.allowed;
 }
-/** Every pile and piece of the same thing in the pack, bank notes too. One with a level or charges of its own only goes alone. */
+/** Every pile and piece of the same thing in the pack, bank notes too. One with charges of its own only goes alone. */
 function piecesOf(player, item) {
   const pack = player.getInventory().getItems();
   if (metaOf(item)) return pack.includes(item) ? [item] : [];
@@ -199,7 +190,8 @@ function pick(event) {
   event.handled = true;
   const item = player.getInventory().getItems()[event.slot], id = item?.getId();
   if (!(id > 0) || id !== event.itemId) return true;
-  if (!sellable(item)) player.sendMessage("You can't sell that.");
+  if (isUpgraded(item)) player.sendMessage("Stores only take plain items. The Dark mage at home can downgrade this one.");
+  else if (!sellable(item)) player.sendMessage("You can't sell that.");
   else go(player, { screen: "deal", item, id, no: undefined, price: guideOf(plainOf(id)), count: 1 });
   return true;
 }
@@ -300,7 +292,6 @@ module.exports = {
     window = make(Object.fromEntries(Object.entries(press).map(([name, act]) => [name, (player, which) => { if (market && looking(player)) act(player, which); }])));
     window.panel.register(api);
     api.onCustomEvent("stores2010:open", open);
-    api.onCustomEvent("upgrade2010:shown", pictures);
     api.onItemFirstAction(pick);
     api.onInterfaceActionButton(SIDE << 16, (event) => event.action === 1 && pick(event));
     api.onPlayerLogin(({ player }) => {

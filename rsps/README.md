@@ -337,7 +337,8 @@ rings and amulets. Everything keeps its special attack or set effect.
 `upgrade/server/Rules.Upgrade.js` has all the numbers and says which item is in which group. The level is kept on the item
 itself, so it goes along to the bank or to another player. `Levels.Upgrade.js` moves it when the game makes something
 anew, as charging or repairing can; what grows into something dearer keeps as much as its tokens would have paid for. Shops refuse
-upgraded items, as they would pay for plain ones; player stores sell them with their level. `upgrade/levels.ts` writes the level on the item's picture.
+upgraded items, as they would pay for plain ones, and so do
+player stores. The Dark mage makes an item plain again and gives back 75% of the tokens its level took, but no shards or supplies. `upgrade/levels.ts` writes the level on the item's picture.
 
 ## Raids
 
