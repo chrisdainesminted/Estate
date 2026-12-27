@@ -235,6 +235,51 @@ test("picking takes points, swapping takes a Royal seal, and other files can ask
   assert.equal(JSON.stringify(me.attributes["relics2010:chosen"]), before);
 });
 
+test("the trimmed cape holds one more relic, which works while it is worn", () => {
+  const w = world(), worn = Array(14).fill(null), me = person({ getEquipment: () => ({ getItems: () => worn }) }), TRIMMED = 51_032, PLAIN = 51_027;
+  let trimmed = false;
+  plugin.register(w.api);
+  w.api.onCustomEvent("completionist2010:has", (query) => { query.trimmed = trimmed; });
+  const has = (relic) => { const query = { player: me, relic, has: false }; w.api.emitCustomEvent("relics2010:has", query); return query.has; }, wear = (id) => { worn[1] = id && { getId: () => id }; };
+  me.attributes["relics2010:progress"] = { counts: {}, done: Progress.ACHIEVEMENTS.map(({ key }) => key) };
+  me.attributes["relics2010:chosen"] = { 0: "double-haul", 1: "light-feet" };
+  wear(TRIMMED);
+  plugin.pickExtra(me, "fast-maker");
+  assert.equal(has("fast-maker"), false, "before the quest is done");
+  trimmed = true;
+  plugin.pickExtra(me, "double-haul"); plugin.pickExtra(me, "soul-steal"); plugin.pickExtra(me, "nonsense");
+  assert.equal(me.attributes["relics2010:extra"], undefined);
+  plugin.pickExtra(me, "fast-maker");
+  assert.deepEqual([has("fast-maker"), has("double-haul")], [true, true]);
+  for (const id of [PLAIN, null]) { wear(id); assert.deepEqual([has("fast-maker"), has("double-haul")], [false, true]); }
+  wear(TRIMMED);
+  // The first is free, another takes a seal, and the same one can't be in the tree as well.
+  plugin.pickExtra(me, "rune-well");
+  assert.equal(has("rune-well"), false);
+  me.pack.set(SEAL.item, 1);
+  plugin.pick(me, "fast-maker");
+  assert.deepEqual([me.attributes["relics2010:chosen"][0], me.pack.get(SEAL.item)], ["double-haul", 1]);
+  plugin.pickExtra(me, "rune-well");
+  assert.deepEqual([has("fast-maker"), has("rune-well"), me.pack.get(SEAL.item)], [false, true, 0]);
+});
+
+test("Ironmen have five achievements of their own hands in place of the five of a store", () => {
+  const { FOR_IRON, ACHIEVEMENTS, as, left, fresh, count, pointsOf } = Progress, iron = ACHIEVEMENTS.map((one) => as(one, true)), others = ACHIEVEMENTS.map((one) => as(one, false));
+  assert.equal(FOR_IRON.size, 5);
+  for (const list of [iron, others]) for (const field of ["key", "name"]) assert.equal(new Set(list.map((one) => one[field])).size, 379, field);
+  assert.equal(iron.reduce((sum, { points }) => sum + points, 0), others.reduce((sum, { points }) => sum + points, 0));
+  for (const one of FOR_IRON.values()) assert.doesNotMatch(one.words, /store|sell|buy/i);
+  // Each kind of player can do all of theirs, and none of the other's.
+  for (const alone of [true, false]) {
+    const state = fresh(), mine = alone ? iron : others, theirs = new Set((alone ? others : iron).map(({ key }) => key).filter((key) => !mine.some((one) => one.key === key)));
+    for (const one of [...iron, ...others]) for (const deed of deeds(one)) count(state, ...deed, alone);
+    assert.deepEqual(left(state, alone), []);
+    assert.equal(state.done.length, 379);
+    assert.ok(!state.done.some((key) => theirs.has(key)));
+    assert.equal(pointsOf(state), 13_495);
+  }
+});
+
 test("a clue scroll finishes every step for a Clue Master, and only for them", () => {
   const [[, edits], [, beginner]] = RELIC_EDITS, body = (all) => all[0][1].slice(0, all[0][1].indexOf("function read")).replace(/require\("[^"]*"\)/, "asked");
   const run = (all, args, make) => { const steps = []; const state = make(); const done = new Function("asked", "core", "stateOf", "advance", `${body(all)}; return finishAll;`)(() => run.has, {}, () => state.now, (...given) => { steps.push(given); return state.next(); })(...args); return [done, steps.length]; };

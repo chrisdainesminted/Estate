@@ -211,8 +211,8 @@ strong the weapons are; `prestige/server/Tools.Prestige.js` lists the tools a pe
 
 Dominion weapons can't be upgraded. They steal souls instead (`prestige/server/Souls.Prestige.js`): one for every kill of a monster of level
 300 or more and of any boss, at most 500 of one kind and 10,000 in all. They stay on the weapon, whose name shows them, and
-at 1,000, 2,500, 5,000, 7,500 and 10,000 it gets stronger. All of it waits for the last relic of the relic tree, which is still
-to come and answers `relics2010:has`.
+at 1,000, 2,500, 5,000, 7,500 and 10,000 it gets stronger. All of it waits for the last relic of the relic tree, which
+answers `relics2010:has`.
 
 ## The skills
 
@@ -357,6 +357,21 @@ Its second page has the icons (below).
 (`relics/edits.mjs`), which ask with `Has.Relics.js`; our other folders tell what somebody did with the event
 `relics2010:did`. `node relics/art.mjs` draws the badges. Pictures of our own go on numbers above 31,005, or from 30,000 to 30,199:
 between those is the 2010 frame.
+
+## The Completionist cape
+
+King Roald gives the cape (`::cape` shows what is still missing) to a player with all three prestiges, all 379 achievements and a
+relic in each column. It is free, comes in five colours that can be changed at any time from the cape itself, and a lost one is
+replaced. It has the best numbers of every style's best cape and saves shots like Ava's assembler. Ironmen can't use a store, so
+five achievements "with your own hands" stand in for the five of the store.
+
+The Golden Spring is the quest that trims it: a rune from each raid, brought down the stone lid in the temple, wakes a spring in a
+hidden cave. The player's own shadow climbs out, with their looks and their style of fighting; dying to it is safe. Then the
+spring takes 10,000 souls of one Dominion weapon and the cape is dipped. While the trimmed cape is worn, one more relic works.
+
+`completionist/server/Rules.Completionist.js` has the numbers and the steps, `Shadow` the fight, `Cave` the player's own copy of
+the cave and `Window` the king's window. `completionist/cave.mjs` and `runes.mjs` draw the cave and the runes, our own work. The
+shape of the cape is RuneScape's: `completionist/cape.mjs` fetches it from the archive while installing, and it isn't in here.
 
 ## Chat icons
 

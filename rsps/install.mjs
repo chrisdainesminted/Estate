@@ -14,7 +14,9 @@ import { UPGRADE_EDITS } from "./upgrade/edits.mjs";
 import { STORE_EDITS } from "./stores/edits.mjs";
 import { RELIC_EDITS } from "./relics/edits.mjs";
 import { ICON_EDITS } from "./icons/edits.mjs";
+import { COMPLETIONIST_EDITS } from "./completionist/edits.mjs";
 import { SHARD, TOKEN } from "./upgrade/shapes.mjs";
+import { RUNE_MODELS } from "./completionist/runes.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -248,6 +250,7 @@ export function install(tsps) {
     ...Object.values(STAFF_MODELS).map((file) => [`models/${file}`, MODELS[basename(file, ".dat")]]),
     ...Object.values(SEAL_MODELS).map((file) => [`models/${file}`, SEAL]),
     ...Object.values(UPGRADE_MODELS).map((file, i) => [`models/${file}`, [TOKEN, SHARD][i]]),
+    ...RUNE_MODELS.map(({ file, bytes }) => [`models/${file}`, bytes]),
     ...SHOTS.map(({ row, bytes }) => [`assets/${row.file}/spotanim.dat`, bytes]),
   ]) {
     mkdirSync(dirname(join(data, file)), { recursive: true });
@@ -264,6 +267,7 @@ export function install(tsps) {
   for (const [file, edits] of STORE_EDITS) edit(tsps, file, "the player stores", edits);
   for (const [file, edits] of RELIC_EDITS) edit(tsps, file, "relics and achievements", edits);
   for (const [file, edits] of ICON_EDITS) edit(tsps, file, "the icons before names", edits);
+  for (const [file, edits] of COMPLETIONIST_EDITS) edit(tsps, file, "a player's shadow", edits);
   done.push("home, its teleports, Summoning, the game modes, prestige, upgrading, the player stores, achievements, relics and chat icons");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices

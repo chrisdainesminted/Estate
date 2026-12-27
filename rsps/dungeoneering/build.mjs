@@ -9,12 +9,14 @@ import { Store } from "../cache/store.mjs";
 import { bzip2From } from "../frame/art.mjs";
 import { newBars } from "../frame/bars.mjs";
 import { addHome } from "../home/store.mjs";
+import { addCape } from "../completionist/cape.mjs";
+import { addCave } from "../completionist/cave.mjs";
 import { content } from "./content.mjs";
 import { changeShop } from "../skills/shop.mjs";
 import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 23;
+export const VERSION = 24;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 /** Where the store keeps its items. */
@@ -72,6 +74,8 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   store.put(SETTINGS, ITEMS, items);
   await newBars(store, old);
   addHome(store);
+  await addCape(store, old);
+  addCave(store);
   changeShop(store);
   store.save();
   store.close();

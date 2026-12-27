@@ -6,17 +6,17 @@ const slate = (r) => hsl(40, 1, 48 + r * 14), iron = (r) => hsl(42, 1, 30 + r * 
 const FULL = Math.PI * 2;
 
 /** A round, flat step with a lid on it. */
-function step(shape, y, radius, thick, sides, top, side, [x, z] = [0, 0]) {
+export function step(shape, y, radius, thick, sides, top, side, [x, z] = [0, 0]) {
   const middle = shape.point(x, y - thick, z);
   const ring = Array.from({ length: sides }, (_, i) => shape.point(x + Math.cos((i / sides) * FULL) * radius, y - thick, z + Math.sin((i / sides) * FULL) * radius));
   ring.forEach((point, i) => shape.away(middle, point, ring[(i + 1) % sides], top(i), [x, y + 500, z]));
   shape.lathe(x, z, [[y - thick, radius], [y, radius * 1.04]], sides, (_, i) => side(i));
 }
 /** Changes the places of what was added since `from`. */
-const move = (shape, from, act) => { for (const point of shape.points.slice(from)) point.at = act(point.at).map((v) => Math.round(v) || 0); };
-const spin = (shape, from, angle) => move(shape, from, ([x, y, z]) => [x * Math.cos(angle) - z * Math.sin(angle), y, x * Math.sin(angle) + z * Math.cos(angle)]);
+export const move = (shape, from, act) => { for (const point of shape.points.slice(from)) point.at = act(point.at).map((v) => Math.round(v) || 0); };
+export const spin = (shape, from, angle) => move(shape, from, ([x, y, z]) => [x * Math.cos(angle) - z * Math.sin(angle), y, x * Math.sin(angle) + z * Math.cos(angle)]);
 
-function crystal(shape, x, y, z, radius, height, hue, next, sides = 5) {
+export function crystal(shape, x, y, z, radius, height, hue, next, sides = 5) {
   shape.lathe(x, z, [[y - height, 0], [y - height * 0.68, radius], [y - height * 0.3, radius * 0.92], [y, 0]], sides, (ring, side) => hsl(hue, 7, [92, 76, 56][ring] + ((side * 5) % 3) * 8 + next() * 6));
 }
 function flames(shape, x, y, z, radius, height, next) {
@@ -240,5 +240,21 @@ export function portal() {
     const angle = i * 2.4, out = 30 + ((i * 37) % 80), size = 8 - i * 0.28, y = -64 - i * 24;
     shape.lathe(Math.cos(angle) * out, Math.sin(angle) * out, [[y - size * 1.7, 0], [y, size], [y + size * 1.7, 0]], 4, () => hsl(9, 5, 112 + next() * 12));
   }
+  return shape.model();
+}
+
+/** The lid over the way down from the temple, with light from the Golden spring under its edge. */
+export function hatch() {
+  const next = random(77), shape = new Shape(), marble = () => hsl(8, 1, 84 + next() * 14), glow = hsl(8, 7, 104), hinge = Math.PI / 8;
+  step(shape, 0, 184, 14, 8, () => hsl(8, 1, 76 + next() * 8), marble);
+  step(shape, -14, 150, 5, 8, () => glow, () => glow);
+  const lid = shape.points.length;
+  step(shape, -19, 142, 15, 8, () => hsl(8, 1, 92 + next() * 10), () => GOLD);
+  // The sign of the spring: a drop in a ring.
+  shape.lathe(0, 0, [[-35, 96], [-41, 92], [-41, 80], [-35, 76]], 16, GOLD);
+  shape.lathe(0, 8, [[-46, 0], [-35, 34]], 8, (_, side) => hsl(8, 7, 78 + (side % 2) * 14));
+  shape.away(shape.point(-22, -37, 16), shape.point(22, -37, 16), shape.point(0, -39, 62), hsl(8, 7, 84), [0, 500, 0]);
+  for (const side of [-1, 1]) shape.box([side * 112 - 9, -48, -26], [side * 112 + 9, -34, 26], GOLD);
+  spin(shape, lid, hinge);
   return shape.model();
 }

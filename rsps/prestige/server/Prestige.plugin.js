@@ -138,8 +138,10 @@ function talk(event) {
   if (!event.npc?.homePrestige || event.clickType !== TALK) return;
   event.handled = true;
   const { player } = event;
-  if (toPick(player) || !canSwap(player)) return void open(player);
-  api.sendMultiChatboxPrompt(player, `King Roald sees your ${SEAL.name}.`, `Swap my ${boonOf(player).id} for another.`, () => pickers[BOON].open(player), "Show me my prestige.", () => window.open(player));
+  if (toPick(player)) return void open(player);
+  api.sendMultiChatboxPrompt(player, canSwap(player) ? `King Roald sees your ${SEAL.name}.` : "What do you want to ask King Roald?",
+    "Show me my prestige.", () => window.open(player), "Tell me about the Completionist cape.", () => api.emitCustomEvent("completionist2010:open", { player }),
+    ...(canSwap(player) ? [`Swap my ${boonOf(player).id} for another.`, () => pickers[BOON].open(player)] : []));
 }
 /** The seal, held out to the king. */
 function hold(event) {

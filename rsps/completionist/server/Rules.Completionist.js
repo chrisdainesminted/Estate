@@ -22,4 +22,34 @@ const PRESTIGES = 3;
 const needs = ({ prestige, done, all, picked, columns }) => [["Prestiges", Math.min(prestige, PRESTIGES), PRESTIGES], ["Achievements", done, all], ["Relics", picked, columns]];
 const isComplete = (standing) => needs(standing).every(([, has, takes]) => has >= takes);
 
-module.exports = { NAME, TRIMMED, COLOURS, capeFrom, isTrimmed, itemOf, BONUSES, SAVED, STAFF_LOOK, PRESTIGES, needs, isComplete };
+/** The quest for the trimmed cape. Each raid has a rune, and the three wake the spring. */
+const QUEST = "The Golden Spring", SOULS = 10_000;
+const RUNES = [
+  { key: "xeric", raid: "Chambers of Xeric", name: "Xeric's rune", item: 51036, examine: "From the depths of the Chambers of Xeric. It hums." },
+  { key: "verzik", raid: "Theatre of Blood", name: "Verzik's rune", item: 51037, examine: "From the Theatre of Blood. It is warm to the touch." },
+  { key: "amascut", raid: "Tombs of Amascut", name: "Amascut's rune", item: 51038, examine: "From the Tombs of Amascut. Sand runs from it without end." },
+];
+const STAGES = { RUNES: "runes", SHADOW: "shadow", SOULS: "souls", DONE: "done" };
+const start = () => ({ stage: STAGES.RUNES, found: [], placed: [] });
+/** The rune that finishing something brings to somebody on the quest, or undefined. Any mode of a raid will do. */
+const runeFrom = (quest, boss) => (quest?.stage === STAGES.RUNES ? RUNES.find(({ key, raid }) => boss?.startsWith(raid) && !quest.found.includes(key)) : undefined);
+/** The runes that somebody found and still has to bring to the spring. */
+const toBring = (quest) => (quest?.stage === STAGES.RUNES ? RUNES.filter(({ key }) => quest.found.includes(key) && !quest.placed.includes(key)) : []);
+/** Puts runes into the spring. Answers how the quest stands after it. */
+function place(quest, keys) {
+  const placed = [...new Set([...quest.placed, ...keys])];
+  return { ...quest, placed, stage: placed.length === RUNES.length ? STAGES.SHADOW : quest.stage };
+}
+/** The four steps as the window tells them: [what, how far, "done" | "now" | "later"]. */
+function steps(quest) {
+  const at = quest ? Object.values(STAGES).indexOf(quest.stage) : -1, found = quest?.found.length ?? 0, placed = quest?.placed.length ?? 0;
+  const state = (done, now) => (done ? "done" : now ? "now" : "later"), all = RUNES.length;
+  return [
+    ["Find a rune in each raid", at > 0 || found === all ? "All three found" : `${found} of ${all}: ${RUNES.filter(({ key }) => !quest?.found.includes(key)).map(({ raid }) => raid.split(" ")[0]).join(", ")}`, state(at > 0 || found === all, at === 0)],
+    ["Wake the spring", at > 0 ? "It is awake" : `${placed} of ${all} runes brought`, state(at > 0, at === 0 && found > placed)],
+    ["Beat your own shadow", at > 1 ? "It is gone" : "It climbs out of the spring", state(at > 1, at === 1)],
+    ["Give souls and dip the cape", at > 2 ? "The cape is trimmed" : `${SOULS.toLocaleString("en-US")} on one weapon`, state(at > 2, at === 2)],
+  ];
+}
+
+module.exports = { NAME, TRIMMED, COLOURS, capeFrom, isTrimmed, itemOf, BONUSES, SAVED, STAFF_LOOK, PRESTIGES, needs, isComplete, QUEST, SOULS, RUNES, STAGES, start, runeFrom, toBring, place, steps };

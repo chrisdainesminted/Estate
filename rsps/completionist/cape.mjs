@@ -58,6 +58,7 @@ const cape = (id, name, trimmed) => {
   };
 };
 export const CAPES = [false, true].flatMap((trimmed) => COLOURS.map(({ name, plain, trimmed: gold }) => cape(trimmed ? gold : plain, name, trimmed)));
+
 /** Puts the shape in the game's files, from the archive, and beside it the Dominion staff as it is worn: the shadow under the temple has both. */
 export async function addCape(store, archive) {
   const put = (id, model) => store.put(MODELS, id, new Map([[0, model]]));

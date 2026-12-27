@@ -89,12 +89,14 @@ const ETERNAL = [
   usable("eternalAnvil", 7, on(EAST, 18, 0), 3, "W", "Eternal anvil", "Smith", "Craft"),
   usable("eternalRift", 8, on(EAST, 0, -18), 3, "N", "Eternal rift", "Craft-runes"),
 ];
-const USABLE = [GATE, STATION, ...ETERNAL];
+/** The lid over the cave under the temple, beside the hall. King Roald opens it: the Completionist cape's quest goes on below. */
+const HATCH = usable("hatch", 9, inHall(HALL_AT, [9, 0]), 3, "S", "Stone lid", "Climb-down");
+const USABLE = [GATE, STATION, ...ETERNAL, HATCH];
 const world = ([x, y]) => [ORIGIN[0] + x, ORIGIN[1] + y];
 /** The whole of home, sky included. */
 const ZONE = { minX: ORIGIN[0], maxX: ORIGIN[0] + TILES - 1, minY: ORIGIN[1], maxY: ORIGIN[1] + TILES - 1 };
 
 module.exports = {
   SQUARES, TILES, SKY, PORTAL, MAIN, TEMPLE, WEST, EAST, SOUTH, ISLANDS, FACING, turned, STANDS, CLERK, BANKER, COUNTER, BOOTHS, SHOPS, STALLS,
-  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, KING, ZONE, world, ETERNAL, STATION, MAGE, USABLE,
+  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, KING, ZONE, world, ETERNAL, STATION, HATCH, MAGE, USABLE,
 };
