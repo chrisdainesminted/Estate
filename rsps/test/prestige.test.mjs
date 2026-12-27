@@ -97,6 +97,8 @@ test("each rate has a pet of its own, that carries more and rests less", async (
   for (const [rate, { item, npc }] of Object.entries(PETS)) {
     assert.equal(ITEMS.find(({ id }) => id === item).objType.name, rewardOf(0, { rate }).name);
     assert.deepEqual(CREATURES.find(({ id }) => id === npc).fields.actions, ["Bag", "Bank", "Pick-up", "Tools", "Name"]);
+    // Of all on one square the game draws one: never the pet in place of a monster (2 is last).
+    assert.equal(CREATURES.find(({ id }) => id === npc).fields.drawPriority, 2);
   }
   assert.equal(petFor(undefined), PETS.normal);
 });

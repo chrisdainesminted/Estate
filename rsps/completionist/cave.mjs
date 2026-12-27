@@ -213,7 +213,7 @@ export function addCave(store) {
   }
   store.put(SETTINGS, OBJECT, objects);
   const same = (id) => id;
-  monsters.set(Place.SHADOW, writeMonster({ models: [CAPE_MODELS[1].id], name: "Shadow", size: 1, options: [null, "Attack"], level: 126 }, { stand: 808, walk: 819 }, { model: same, animation: same }));
+  monsters.set(Place.SHADOW, writeMonster({ models: [CAPE_MODELS[1].id], name: "Shadow", size: 1, options: [null, "Attack"], level: 126, drawnFirst: true }, { stand: 808, walk: 819 }, { model: same, animation: same }));
   store.put(SETTINGS, MONSTER, monsters);
   const { tiles, places } = makeCave((name) => numbers.get(name));
   store.put(MAPS, (SQUARE.x << 8) | SQUARE.y, new Map([[0, writeGround(tiles, { underlay: same, overlay: same })], [1, writePlacements(places)]]));

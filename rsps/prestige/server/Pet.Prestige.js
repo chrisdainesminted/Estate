@@ -11,8 +11,10 @@ const TOOLS_WINDOW = 30120, BAG_WINDOW = 30123, PACK = 28, CALLED = "prestige201
 const ALL = Object.values(PETS);
 /** What makes one of the game's monsters small enough to follow somebody. Most need nothing. */
 const SMALLER = { 412: { size: 1, widthScale: 60, heightScale: 60 } };
+/** The game draws one creature a square: a pet is the last to be picked, so it never hides a monster. */
+const DRAWN_LAST = 2;
 /** They as creatures: the game's own, with a pet's options. */
-const CREATURES = ALL.map(({ npc, base, name }) => ({ kind: "npc", id: npc, baseId: base, fields: { name, actions: ["Bag", "Bank", "Pick-up", "Tools", "Name"], combatLevel: 0, drawMapDot: false, ...SMALLER[base] } }));
+const CREATURES = ALL.map(({ npc, base, name }) => ({ kind: "npc", id: npc, baseId: base, fields: { name, actions: ["Bag", "Bank", "Pick-up", "Tools", "Name"], combatLevel: 0, drawMapDot: false, drawPriority: DRAWN_LAST, ...SMALLER[base] } }));
 
 let api, core, bag, box, rateOf, pets = null, later;
 /** player -> the last time they opened the bag, so only that one keeps its clock going. */
