@@ -17,6 +17,12 @@ test("the poster comes first, and nobody is called by name", () => {
   assert.deepEqual(allowed_mentions, { parse: [] });
   assert.equal(flags, 32768);
 });
+test("a second picture goes between the poster and the notes", () => {
+  const { components, attachments } = message({ title: "A", second: "Before and after", new: ["one"] }, true);
+  assert.deepEqual(components.map(({ type }) => type), [12, 12, 10]);
+  assert.equal(components[1].items[0].description, "Before and after");
+  assert.deepEqual(attachments.map(({ id, filename }) => [id, components[id].items[0].media.url === `attachment://${filename}`]), [[0, true], [1, true]]);
+});
 
 /** A Discord that only remembers. */
 function pretend(t, server) {
