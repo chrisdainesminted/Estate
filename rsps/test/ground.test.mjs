@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { makeCave } from "../completionist/cave.mjs";
 import { makeCourt } from "../completionist/court.mjs";
-import { FILED, forClient, GROUNDS, groundsOf } from "../ground/grounds.mjs";
+import { FILED, forClient, GRASS, GROUNDS, groundsOf } from "../ground/grounds.mjs";
 import { average, cut } from "../ground/pictures.mjs";
 import { smooth } from "../ground/smooth.mjs";
 import { makeLand } from "../home/land.mjs";
@@ -74,4 +74,19 @@ test("all of our land is painted by name, and every tile of it ends up with that
     if (tile.overlay && tile.underlay) soft++;
   }
   assert.ok(soft > 800, `${soft} soft edges`);
+});
+
+test("ground with mixed colours is mostly the first one, changes slowly, and has the others in patches", async () => {
+  const { readFileSync } = await import("node:fs"), { stripTypeScriptTypes } = await import("node:module");
+  const code = stripTypeScriptTypes(readFileSync(new URL("../ground/ground.ts", import.meta.url), "utf8")).replace(/^import .*$/gm, "");
+  const { mixedAt } = await import("data:text/javascript," + encodeURIComponent(code));
+  const mixed = GRASS, parts = (rgb) => [16, 8, 0].map((by) => (rgb >> by) & 255), far = (a, b) => Math.max(...parts(a).map((part, i) => Math.abs(part - parts(b)[i])));
+  const seen = mixed.map(() => 0);
+  for (let x = 4480; x < 4800; x++) for (let y = 3840; y < 3900; y++) {
+    const here = mixedAt(mixed, x, y);
+    assert.ok(far(here, mixedAt(mixed, x + 1, y)) <= 20);
+    const near = mixed.map((colour) => far(here, colour));
+    seen[near.indexOf(Math.min(...near))]++;
+  }
+  assert.ok(seen[0] > seen[1] && seen[0] > seen[2] && seen[1] > 1500 && seen[2] > 0, seen.join());
 });

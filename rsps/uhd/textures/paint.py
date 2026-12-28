@@ -35,7 +35,6 @@ DRAWN = {
     "planks-red": ("planks", WOOD, "#6b4229", 0, dict(seed=12, count=6)),
     "planks-floor": ("planks", WOOD, "#96642f", 1, dict(seed=13, count=5, wide=2, vary=.10)),
     "wood": ("planks", WOOD, "#573710", 0, dict(seed=14, count=4, joint=.0015, vary=.05, nails=False)),
-    "grass-home": ("grass", None, "#3a5822", 0, dict(seed=30, soft=.62)),
 }
 for name, seed, colour, tip in [("green", 40, "#33400f", "#6f8f2a"), ("autumn", 40, "#4a2203", "#b0600e"), ("olive", 40, "#3e3705", "#857a1a"), ("moss", 40, "#363816", "#74762f"),
                                 ("bright", 40, "#263f11", "#4f9027"), ("teal", 40, "#3a6450", "#76b39a"), ("dead", 40, "#25291f", "#4a5140"), ("yellow", 40, "#5a5114", "#aa9a2c"), ("brown", 40, "#40290d", "#805520")]:
@@ -47,7 +46,6 @@ GAME = {
     6: "roof-red", 45: "roof-slate", 50: "roof-moss", 55: "roof-dark", 27: "roof-scales", 22: "planks-red", 51: "planks-floor", 16: "wood",
     60: "leaves-green", 8: "leaves-green-edge", 33: "leaves-autumn-edge", 41: "leaves-olive-edge", 123: "leaves-moss-edge", 124: "leaves-bright-edge", 128: "leaves-teal", 127: "leaves-teal-edge",
     89: "leaves-dead", 90: "leaves-dead-edge", 212: "leaves-yellow", 211: "leaves-yellow-edge", 214: "leaves-brown", 213: "leaves-brown-edge",
-    **{id: ("grass-home", 2) for id in range(300, 316)},
 }
 # HD's picture (by the name its bundle gives it today) -> how it is made. The game knows it by its print.
 GROUND = {"v3": ("grass", dict(seed=31), .62, 2), "b0": ("pebbles", dict(seed=50, count=160), .65, 2), "f1": ("pebbles", dict(seed=51, count=700), .8, 2), "b1": (STONE, None, 1.1, 2), "U4": ("sand_01", None, 1.1, 2), "o0": ("pebbles", dict(seed=52, count=300), .8, 2)}
