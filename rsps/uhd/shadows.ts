@@ -1,7 +1,7 @@
 /**
  * HD draws the shadows of the whole area again 15 times a second, all of it within one frame. That
  * one frame takes far longer than the rest, which is felt as a stutter. Here the same drawing is done
- * a few squares of the map at a time, over several frames, on a second picture that takes the first
+ * a few things at a time, over several frames, on a second picture that takes the first
  * one's place once it is whole. The shadows of players and monsters are drawn every frame, as before.
  */
 
@@ -14,8 +14,22 @@ const SWAYING = 100;
 /** Where HD keeps the shadows' view among its numbers for the graphics card. */
 const PLACE = 16;
 
-/** Which squares of the map to draw this frame. `done` keeps those drawn in earlier frames. */
-export interface Slice { done: Set<number>; left: number; more: boolean }
+/** What to draw this frame: `left` corners of triangles more, of whatever is not yet `done`. */
+export interface Slice { done: Map<object, number>; left: number; total: number; more: boolean }
+/** How many things the game keeps together in a block. A batch is a list of blocks: all trees of a square of the map, say. */
+const BLOCK = 32;
+
+/** Whether this block of a batch is due this frame. Each is asked for in turn, and drawn once. */
+export function due(slice: Slice, batch: { ranges: ArrayLike<ArrayLike<number> | undefined> }, block: number): boolean {
+    if (block < (slice.done.get(batch) ?? 0)) return false;
+    if (slice.left <= 0) { slice.more = true; return false; }
+    let size = 0;
+    for (let i = block * BLOCK; i < Math.min(batch.ranges.length, (block + 1) * BLOCK); i++) { const range = batch.ranges[i]; if (range) size += range[1] * range[2]; }
+    slice.done.set(batch, block + 1);
+    slice.left -= size;
+    slice.total += size;
+    return true;
+}
 
 type Matrix = Float32Array;
 interface Maps { size: number; world: GPUTexture; worldView: GPUTextureView }
@@ -34,7 +48,7 @@ export interface Hd<R> {
     update(renderer: R): boolean;
     beforeScene(renderer: R, encoder: GPUCommandEncoder): void;
 }
-interface Renderer<F> { mapManager: { visibleMaps: ArrayLike<unknown> }; drawWorldDepth(pass: GPURenderPassEncoder, shadow: F, slice?: Slice): void }
+interface Renderer<F> { drawWorldDepth(pass: GPURenderPassEncoder, shadow: F, slice?: Slice): void }
 
 const same = (a: ArrayLike<number>, b: ArrayLike<number>) => { for (let i = 0; i < 16; i++) if (a[i] !== b[i]) return false; return true; };
 
@@ -58,8 +72,8 @@ function spread<F extends object, R extends Renderer<F>>(hd: Hd<R>, now: () => n
     const update = hd.update.bind(hd), beforeScene = hd.beforeScene.bind(hd);
     const shown = new Float32Array(16);
     // What the shadows on screen were drawn for, and the picture the next ones are drawn on.
-    let drawn: (Last & { size: number }) | undefined, back: Maps | undefined, finished = 0;
-    let job: { matrix: Matrix; slice: Slice; last: Last } | undefined;
+    let usual = 300_000, drawn: (Last & { size: number }) | undefined, back: Maps | undefined, finished = 0;
+    let job: { matrix: Matrix; slice: Slice; last: Last; begun?: boolean } | undefined;
 
     const send = (matrix: Matrix) => hd.device.queue.writeBuffer(hd.uniformBuffer, PLACE * 4, matrix as BufferSource);
     const show = () => { hd.shadowMatrix.set(shown); hd.uniforms.set(shown, PLACE); hd.shadowFrustum.setPlanes(shown); send(shown); };
@@ -83,7 +97,7 @@ function spread<F extends object, R extends Renderer<F>>(hd: Hd<R>, now: () => n
         }
         const moved = !same(hd.shadowMatrix, shown);
         if (!job && (moved || now() - finished >= (last.windMode ? SWAYING : STILL))) {
-            job = { matrix: Float32Array.from(hd.shadowMatrix), last: { ...last }, slice: { done: new Set(), left: 0, more: true } };
+            job = { matrix: Float32Array.from(hd.shadowMatrix), last: { ...last }, slice: { done: new Map(), left: 0, total: 0, more: true } };
         }
         show();
         return false;
@@ -96,8 +110,9 @@ function spread<F extends object, R extends Renderer<F>>(hd: Hd<R>, now: () => n
                 const world = hd.device.createTexture({ label: "uhd next shadows", size: [maps.size, maps.size], format: hd.depthFormat, usage: maps.world.usage });
                 return { size: maps.size, world, worldView: world.createView() };
             })();
-            const { slice, matrix } = job, first = slice.done.size === 0;
-            slice.left = Math.max(1, Math.ceil(renderer.mapManager.visibleMaps.length / FRAMES));
+            const { slice, matrix } = job, first = !job.begun;
+            job.begun = true;
+            slice.left = usual / FRAMES;
             slice.more = false;
             // Sent on its own and ahead of the frame, so that it is drawn with its own view and the frame with the one on screen.
             send(matrix);
@@ -116,6 +131,7 @@ function spread<F extends object, R extends Renderer<F>>(hd: Hd<R>, now: () => n
                 drawn = { ...job.last, size: maps.size };
                 job = undefined;
                 finished = now();
+                usual = Math.max(1, slice.total);
             }
             show();
         }

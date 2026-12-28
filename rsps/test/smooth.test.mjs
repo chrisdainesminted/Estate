@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Sharpness, speedOf } from "../uhd/sharpness.ts";
-import { spreadShadows } from "../uhd/shadows.ts";
+import { due, spreadShadows } from "../uhd/shadows.ts";
 
 /** Plays for a while on a computer that takes `cost(size)` for a frame. Answers the size at the end. */
 const play = (sharp, clock, seconds, wanted, cost) => {
@@ -55,12 +55,9 @@ const world = (squares) => {
     beforeScene(_, frame) { if (this.whole) frame.beginRenderPass({ depthStencilAttachment: { view: this.shadowMaps.worldView, depthLoadOp: "clear" } }) && renderer.drawWorldDepth(); log.shown = this.uniforms[16]; },
   };
   const renderer = {
-    mapManager: { visibleMaps: Array.from({ length: squares }, (_, id) => ({ id })) },
+    batches: Array.from({ length: squares }, () => ({ ranges: [[0, 25_000, 1]] })),
     drawWorldDepth(_, __, slice) {
-      for (const { id } of this.mapManager.visibleMaps) {
-        if (slice) { if (slice.done.has(id)) continue; if (slice.left-- <= 0) { slice.more = true; break; } slice.done.add(id); }
-        log.passes.at(-1).squares++;
-      }
+      for (const batch of this.batches) if (!slice || due(slice, batch, 0)) log.passes.at(-1).squares++;
     },
   };
   spreadShadows(hd, () => log.now);
@@ -71,6 +68,7 @@ const world = (squares) => {
 test("the shadows of the area are never drawn in one frame again, but for the first time and after a teleport", () => {
   const { log } = world(12);
   assert.equal(log.frame(), 12);
+  Array.from({ length: 10 }, log.frame); // the first round, before it knows how much there is
   const work = Array.from({ length: 60 }, log.frame);
   assert.equal(Math.max(...work), 2);
   assert.ok(work.reduce((sum, some) => sum + some, 0) >= 45, "they still follow the wind");
@@ -88,6 +86,12 @@ test("while the next shadows are drawn, the ones on the screen stay with the vie
   assert.deepEqual(seen[0], [100, 100, "first"]);
   assert.deepEqual(seen.find(([shown]) => shown === 103), [103, 103, "next1"]);
   for (const [shown, , on] of seen.slice(0, 6)) assert.equal(on === "first", shown === 100);
+});
+
+test("one big batch is shared out over the frames too", () => {
+  const batch = { ranges: Array.from({ length: 320 }, () => [0, 10, 1]) }, slice = { done: new Map(), left: 0, total: 0, more: false };
+  const frame = () => { slice.left = 700; slice.more = false; return Array.from({ length: 10 }, (_, block) => block).filter((block) => due(slice, batch, block)); };
+  assert.deepEqual([frame(), slice.more, frame(), frame(), frame(), slice.more, slice.total], [[0, 1, 2], true, [3, 4, 5], [6, 7, 8], [9], false, 3200]);
 });
 
 test("without wind there is hardly anything to draw", () => {

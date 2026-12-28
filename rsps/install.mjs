@@ -166,7 +166,9 @@ const HOME_LAND = [SQUARES.x * 64, SQUARES.y * 64, (SQUARES.x + SQUARES.size) * 
 export const SUN_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
   "        const url = URL.createObjectURL(new Blob([bytes], { type: \"text/javascript\" }));",
   `        const outside = 'name:"OVERWORLD",hasSky:!0,isOverworld:!0,bounds:[';
-        const code: BlobPart = p.id !== "hd" ? bytes : new TextDecoder().decode(bytes).replace(outside, outside + "${JSON.stringify(HOME_LAND)},");
+        const code: BlobPart = p.id !== "hd" ? bytes : new TextDecoder().decode(bytes).replace(outside, outside + "${JSON.stringify(HOME_LAND)},")
+            // UHD's pictures of bumps have numbers below zero (uhd/textures.ts).
+            .replaceAll("metadata.z > 0.0", "metadata.z != 0.0");
         const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));`,
 ]]], ["client/game/plugins/hd/HdSkyAreas.ts", [[
   "const areas = rawAreas as unknown as readonly SkyZone[];",
@@ -188,23 +190,26 @@ export const GROUND_EDITS = [["client/rs/scene/SceneBuilder.ts", [
   ["    if (overlay) return overlays.get(id)", "    if (ours.has(id)) return ours.get(id)!;\n    if (overlay) return overlays.get(id)"],
 ]]];
 
-/** HD's shadows a few squares of the map at a time (uhd/shadows.ts), and a drawing size that follows the frame rate (uhd/sharpness.ts). */
+/** HD's shadows a few things at a time (uhd/shadows.ts), and a drawing size that follows the frame rate (uhd/sharpness.ts). */
 export const SMOOTH_EDITS = [["client/render/webgpu/WebGPURenderer.ts", [
-  ['import { getPerformancePolicy, webgpuSampleCount,', 'import { spreadShadows, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { sharpness } from "../../game/plugins/uhd2010/sharpness";\nimport { getPerformancePolicy, webgpuSampleCount,'],
-  ["        const extension = world.extension;\n        const gpu", "        const extension = world.extension;\n        spreadShadows(extension);\n        const gpu"],
+  ['import { getPerformancePolicy, webgpuSampleCount,', 'import { spreadShadows, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { sharpness } from "../../game/plugins/uhd2010/sharpness";\nimport { betterTextures } from "../../game/plugins/uhd2010/textures";\nimport * as uhdPictures from "../../game/plugins/uhd2010/textures/list";\nimport { getPerformancePolicy, webgpuSampleCount,'],
+  ["        const extension = world.extension;\n        const gpu", "        const extension = world.extension;\n        spreadShadows(extension);\n        betterTextures(extension, world.pictureNumbers, uhdPictures);\n        const gpu"],
   ["drawWorldDepth(pass: GPURenderPassEncoder, shadow: Frustum): void {", "drawWorldDepth(pass: GPURenderPassEncoder, shadow: Frustum, slice?: Slice): void {"],
-  ["map.canRender(this.stats.frameCount)) {\n                map.updateAnimatedLocs(", `map.canRender(this.stats.frameCount)) {
-                if (slice) {
-                    if (slice.done.has(map.id)) continue;
-                    if (slice.left-- <= 0) { slice.more = true; break; }
-                    slice.done.add(map.id);
-                }
-                map.updateAnimatedLocs(`],
+  ["map.drawDepth(pass, roof, visibility);", "map.drawDepth(pass, roof, visibility, slice);"],
   ["            ? resolveSceneScale(this.osrsClient.clientPlugins.sceneResolutionScale(), useHdrTarget ? hd?.sceneResolutionScale : undefined)",
     "            ? sharpness.frame(performance.now(), resolveSceneScale(this.osrsClient.clientPlugins.sceneResolutionScale(), useHdrTarget ? hd?.sceneResolutionScale : undefined))"],
 ]], ["client/rs/cs2/handlers/ChatOps.ts", [
   ['import { LISTENED_CLAN_TYPE, OWN_CLAN_TYPE } from "../../../common/social/Clans";', 'import { speedTest } from "../../../game/plugins/uhd2010/sharpness";\nimport { LISTENED_CLAN_TYPE, OWN_CLAN_TYPE } from "../../../common/social/Clans";'],
   ["        osrsClient.toggleDisplayFps?.();\n    }", "        osrsClient.toggleDisplayFps?.();\n    } else if (name === \"speedtest\") {\n        speedTest((line) => chatHistory.addMessage(CONSOLE_CHAT_TYPE, line));\n    }"],
+]], ["client/render/webgpu/WebGPUMapSquare.ts", [
+  ['import { recorder } from "../../common/debug/FrameRecorder";', 'import { due, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { recorder } from "../../common/debug/FrameRecorder";'],
+  ["drawDepth(pass: GPURenderPassEncoder, roofPlaneLimit: number, visibility: SceneryDrawContext): void {", "drawDepth(pass: GPURenderPassEncoder, roofPlaneLimit: number, visibility: SceneryDrawContext, slice?: Slice): void {"],
+  ["this.drawBatches(pass, this.opaqueBatches, roofPlaneLimit, false, visibility, true);", "this.drawBatches(pass, this.opaqueBatches, roofPlaneLimit, false, visibility, true, slice);"],
+  ["this.drawBatches(pass, this.alphaBatches, roofPlaneLimit, true, visibility, true);", "this.drawBatches(pass, this.alphaBatches, roofPlaneLimit, true, visibility, true, slice);"],
+  ["        depth: boolean = false,\n    ): void {", "        depth: boolean = false,\n        slice?: Slice,\n    ): void {"],
+  ["                    if (blockVisibility < 0) {", "                    if (slice && blockVisibility >= 0 && !due(slice, batch, block)) blockVisibility = -1;\n                    if (blockVisibility < 0) {"],
+]], ["client/render/webgpu/WorldResources.ts", [
+  ["    private readonly textureIdIndexMap: Map<number, number>;", "    private readonly textureIdIndexMap: Map<number, number>;\n    /** The place of each of the game's pictures. */\n    get pictureNumbers(): ReadonlyMap<number, number> { return this.textureIdIndexMap; }"],
 ]]];
 
 /** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
@@ -301,7 +306,9 @@ export function install(tsps) {
   done.push("effects on monsters");
 
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
-  for (const part of ["settings", "shadows", "sharpness"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
+  for (const part of ["settings", "shadows", "sharpness", "textures"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
+  copy("uhd/textures/list.ts", join(tsps, "client/game/plugins/uhd2010/textures/list.ts"));
+  cpSync(join(here, "uhd/textures"), join(tsps, "client/public/uhd"), { recursive: true, filter: (file) => !/\.(py|ts)$/.test(file) });
   for (const [file, edits] of SMOOTH_EDITS) edit(tsps, file, "smooth shadows", edits);
   addClientPlugin(tsps, "Uhd16x2010Plugin", "uhd", "the UHD x16 switch");
   addClientPlugin(tsps, "Uhd2010Plugin", "uhd", "the UHD switch");

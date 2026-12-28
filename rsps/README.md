@@ -117,6 +117,16 @@ the world to snow every winter.
 - **UHD** is a switch in the list of add-ons, off until a player wants it (`uhd/`). It adds detailed ground, walls
   and roofs, softer shadows and richer light to HD, and leaves out loose grass, mist and blur. Switched off, every
   setting goes back to what the player had. It needs a good graphics card.
+- UHD has pictures of its own, not switched on yet (`textures.on`), for ground, walls, roofs, wood and leaves (`uhd/textures/`). `draw.py` and `paint.py` make
+  them; `uhd/textures.ts` puts them in the place of the game's and HD's. The grain in them comes from photographs by
+  [Poly Haven](https://polyhaven.com) (CC0: free for any use). Those named `fine-…` are pictures of
+  [117 HD](https://github.com/117HD/RLHD) (BSD 2-Clause), made sharper.
+- **UHD x16** is a second switch, also off: edges as smooth as 16 dots for each one on the screen. Browsers give 4 at
+  most, so the world is drawn at twice the size. That is about three times the work.
+- To run smoothly, HD's shadows are drawn a few things at a time, not all in one frame
+  (`uhd/shadows.ts`), and the frame rate follows the screen instead of stopping at 60. With UHD on, the world is drawn
+  a little smaller while frames take too long (`uhd/sharpness.ts`); the interface always stays sharp.
+- `::speedtest` in the chat measures 20 seconds of play: frames a second, the slowest moments and the stutters.
 - How far you can see depends on the PC. TSPS rates the graphics card at start-up
   and limits a slow one to 12 or 20 tiles.
 - The strip of add-on buttons on the right starts hidden. Point at the right edge of
