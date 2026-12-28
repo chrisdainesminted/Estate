@@ -4,14 +4,17 @@ const Record = require("./Record.Dungeoneering");
 const Rooms = require("./Rooms.Dungeoneering");
 
 const SIZE = {
-  small: { rooms: 16, worth: 1, bonus: 0, simpler: 0.32 }, medium: { rooms: 32, worth: 2, bonus: 0.0792, simpler: 0.35 }, large: { rooms: 64, worth: 3.5, bonus: 0.1583, simpler: 0.37 },
+  small: { rooms: 16, worth: 1, bonus: 0 }, medium: { rooms: 32, worth: 2, bonus: 0.0792 }, large: { rooms: 64, worth: 3.5, bonus: 0.1583 },
 };
 /** For every room off the way to the boss that was opened, up to this much more. */
 const BONUS_ROOMS = 0.1267;
-const EVERY_COMPLEXITY_LESS = 0.06;
+/** What each complexity takes off. */
+const COMPLEXITY = [0.5, 0.45, 0.4, 0.35, 0.3, 0];
 const EVERY_DEATH = 0.1, MOST_DEATHS = 6;
 /** Two or more together do harder floors: a little on top for each. */
 const TEAM = [0, 0.0507, 0.095, 0.1457, 0.19];
+/** A floor made for fewer than there are costs this much for each. */
+const EVERY_PLAYER_LESS = 0.1;
 
 function floorWorth(floor, size, opened) {
   const { rooms, worth } = SIZE[size];
@@ -19,14 +22,14 @@ function floorWorth(floor, size, opened) {
 }
 
 /** The share a run keeps or gains on top of what the floor is worth. */
-function shares({ size, complexity, team, opened, critical, all, killed, guardians, deaths }) {
+function shares({ size, complexity, team, builtFor = team, opened, critical, all, killed, guardians, deaths }) {
   const spare = all - critical;
   return {
     size: SIZE[size].bonus,
-    team: TEAM[team - 1],
+    team: TEAM[builtFor - 1] - EVERY_PLAYER_LESS * (team - builtFor),
     rooms: spare > 0 ? (BONUS_ROOMS * Math.max(0, opened - critical)) / spare : 0,
     monsters: guardians > 0 ? (killed / guardians) * 0.2 - 0.1 : 0.1,
-    complexity: complexity === 6 ? 0 : -(SIZE[size].simpler + (5 - complexity) * EVERY_COMPLEXITY_LESS),
+    complexity: 0 - COMPLEXITY[complexity - 1],
     deaths: -Math.min(deaths, MOST_DEATHS) * EVERY_DEATH,
   };
 }
@@ -67,7 +70,7 @@ function finish(floor) {
     if (!again) record.done.push(done);
     const prestige = again ? 0 : floorWorth(Math.max(record.previous, record.done.length), plan.size, floor.opened.size);
     const part = shares({
-      size: plan.size, complexity: plan.complexity, team: party.members.length, opened: floor.opened.size, critical, all: plan.rooms.length,
+      size: plan.size, complexity: plan.complexity, team: floor.combat.length, builtFor: floor.builtFor, opened: floor.opened.size, critical, all: plan.rooms.length,
       killed: floor.guardians.killed, guardians: floor.guardians.all, deaths: floor.deaths.get(player) ?? 0,
     });
     const gained = Math.round(total(worth, prestige, part)), tokens = Math.floor((gained / 10) * (Common.relic(player, "deep-delver") ? 1.5 : 1));

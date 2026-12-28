@@ -14,7 +14,9 @@ let windows = null;
 function change(what, by) {
   return (player) => {
     const now = party().partyOf(player);
-    if (now) party().choose(player, { [what]: Math.min(what === "floor" ? Record.FLOORS : 6, Math.max(1, now[what] + by)) });
+    if (!now) return;
+    const at = what === "difficulty" ? party().difficultyOf(now) : now[what];
+    party().choose(player, { [what]: Math.min({ floor: Record.FLOORS, complexity: 6, difficulty: 5 }[what], Math.max(1, at + by)) });
   };
 }
 const buildParty = (panel) => {
@@ -24,28 +26,27 @@ const buildParty = (panel) => {
     return [panel.text([26, 56 + i * 30, 120, 26]), panel.text([146, 56 + i * 30, 86, 26], "", { textColor: DIM, xTextAlignment: 2, fontId: 494 })];
   });
   const hint = panel.text([18, 208, 220, 44], "", { textColor: DIM, fontId: 494, yTextAlignment: 0, lineHeight: 14 });
-  const line = (y, title) => { panel.plate([254, y, 222, 38]); panel.text([264, y, 90, 38], title); };
-  line(56, "Floor");
-  panel.button([344, 64, 24, 22], "-", change("floor", -1), "Shallower");
-  const floor = panel.text([368, 56, 76, 38], "", { xTextAlignment: 1 });
-  panel.button([444, 64, 24, 22], "+", change("floor", 1), "Deeper");
-  line(98, "Complexity");
-  panel.button([344, 106, 24, 22], "-", change("complexity", -1), "Simpler");
-  const complexity = panel.text([368, 98, 76, 38], "", { xTextAlignment: 1 });
-  panel.button([444, 106, 24, 22], "+", change("complexity", 1), "Harder");
-  panel.plate([254, 140, 222, 38]);
-  const sizes = Object.fromEntries(Object.keys(SIZE_NAMES).map((size, i) => [size, panel.button([260 + i * 71, 148, 68, 22], SIZE_NAMES[size], (player) => party().choose(player, { size }))]));
-  const theme = panel.text([254, 184, 222, 16], "", { textColor: GOLD, xTextAlignment: 1 });
-  const about = panel.text([254, 202, 222, 50], "", { textColor: DIM, fontId: 494, xTextAlignment: 1, yTextAlignment: 0 });
+  const line = (y, title, what, less, more) => {
+    panel.plate([254, y, 222, 31]);
+    panel.text([264, y, 90, 31], title);
+    panel.button([344, y + 5, 24, 21], "-", change(what, -1), less);
+    panel.button([444, y + 5, 24, 21], "+", change(what, 1), more);
+    return panel.text([368, y, 76, 31], "", { xTextAlignment: 1 });
+  };
+  const floor = line(48, "Floor", "floor", "Shallower", "Deeper"), complexity = line(83, "Complexity", "complexity", "Simpler", "Harder"), difficulty = line(118, "Difficulty", "difficulty", "Easier", "Harder");
+  panel.plate([254, 153, 222, 31]);
+  const sizes = Object.fromEntries(Object.keys(SIZE_NAMES).map((size, i) => [size, panel.button([260 + i * 71, 158, 68, 21], SIZE_NAMES[size], (player) => party().choose(player, { size }))]));
+  const theme = panel.text([254, 188, 222, 16], "", { textColor: GOLD, xTextAlignment: 1 });
+  const about = panel.text([254, 205, 222, 50], "", { textColor: DIM, fontId: 494, xTextAlignment: 1, yTextAlignment: 0 });
   const start = panel.button([254, 262, 222, 34], "Enter the dungeon", (player) => party().start(player));
   panel.button([18, 262, 106, 34], "Leave party", (player) => { party().leave(player); }, "Leave");
   panel.button([132, 262, 106, 34], "Reset progress", askToReset, "Reset");
-  return { members, hint, floor, complexity, sizes, theme, about, start };
+  return { members, hint, floor, complexity, difficulty, sizes, theme, about, start };
 };
 const COMPLEXITY = ["", "Only fighting; armour is handed out", "Adds fishing, cooking, woodcutting and more", "Adds mining, smithing and runecrafting", "Adds crafting, hunting and tougher doors", "Adds farming, herblore and summoning", "Every skill, skill doors and challenge rooms"];
 
 function drawParty(player) {
-  const { Party: panel } = windows, now = party().partyOf(player), { members, hint, floor, complexity, sizes, theme, about } = panel.parts;
+  const { Party: panel } = windows, now = party().partyOf(player), { members, hint, floor, complexity, difficulty, sizes, theme, about } = panel.parts;
   if (!now) return panel.close(player);
   members.forEach(([name, level], i) => {
     const one = now.members[i];
@@ -53,7 +54,7 @@ function drawParty(player) {
   });
   const record = Record.recordOf(player);
   panel.say(player, hint, `Right-click a player here to invite them.<br>Floors done: ${record.done.length}   Last run: ${record.previous}<br>Tokens: ${thousands(record.tokens)}`);
-  panel.say(player, floor, `${now.floor} / ${party().deepest(now)}`).say(player, complexity, now.complexity);
+  panel.say(player, floor, `${now.floor} / ${party().deepest(now)}`).say(player, complexity, now.complexity).say(player, difficulty, `${party().difficultyOf(now)} / ${now.members.length}`);
   for (const [size, id] of Object.entries(sizes)) panel.say(player, id, size === now.size ? `<col=${INK.gold}>${SIZE_NAMES[size]}` : SIZE_NAMES[size]);
   panel.say(player, theme, `${party().themeName(now.floor)} floor${record.done.includes(now.floor) ? ` <col=${INK.green}>(done)` : ""}`).say(player, about, COMPLEXITY[now.complexity]);
 }
@@ -133,7 +134,7 @@ function openMap(player) { windows.Map.open(player); drawMap(player); }
 
 const LINES = [
   ["Floor experience", (r) => thousands(r.worth)], ["Prestige experience", (r) => (r.again ? "0 (floor done before)" : thousands(r.prestige))], ["Average", (r) => thousands((r.worth + r.prestige) / 2)],
-  ["Dungeon size", (r) => share(r.part.size)], ["Party", (r) => share(r.part.team)], ["Bonus rooms", (r) => share(r.part.rooms)], ["Guardians", (r) => share(r.part.monsters)],
+  ["Dungeon size", (r) => share(r.part.size)], ["Difficulty", (r) => share(r.part.team)], ["Bonus rooms", (r) => share(r.part.rooms)], ["Guardians", (r) => share(r.part.monsters)],
   ["Complexity", (r) => share(r.part.complexity)], ["Deaths", (r) => share(r.part.deaths)],
 ];
 const share = (n) => `${n > 0 ? "+" : ""}${Math.round(n * 100)}%`;

@@ -87,7 +87,7 @@ function go(player) {
   if (!item) return void player.sendMessage("Wear or carry something as good as an abyssal whip, or better.");
   if (!near(player)) return void player.sendMessage("You're too far from the rune ring.");
   const level = Levels.levelOf(item), next = Rules.tryFor(Levels.kindOf(item.getId()), level);
-  if (!next) return void player.sendMessage(`Your ${nameOf(item)} is as good as it gets.`);
+  if (!next) return void player.sendMessage(`Your ${nameOf(item)} is at max level.`);
   const missing = next.costs.filter(({ id, need }) => has(player, id) < need);
   if (missing.length) return void player.sendMessage(`You still need ${missing.map(({ id, name, need }) => `${(need - has(player, id)).toLocaleString("en-US")} x ${name}`).join(", ")}.`);
   chosen.set(player, item);

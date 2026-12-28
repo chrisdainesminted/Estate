@@ -63,3 +63,21 @@ test("familiars that fight have a blow for their scroll, and the others somethin
   const { KINDS, BLOWS, POWERS } = require("../dungeoneering/server/Familiars.Dungeoneering.js");
   for (const [name, { fights }] of Object.entries(KINDS)) assert.ok(fights ? BLOWS[name] && !POWERS[name] : POWERS[name] && !BLOWS[name], name);
 });
+
+test("deeper floors are harder, up to the party's own level", () => {
+  const { Floor, depth } = require("../dungeoneering/server/Floor.Dungeoneering.js");
+  assert.equal(depth(1), 0.7);
+  assert.equal(depth(60), 1);
+  const floor = Object.assign(Object.create(Floor.prototype), { combat: [100, 120], plan: { floor: 1 }, builtFor: 1 });
+  assert.equal(Math.round(floor.averageCombat), 77);
+  assert.equal(floor.totalCombat, floor.averageCombat);
+});
+
+test("what complexity and difficulty take off", () => {
+  const { shares } = require("../dungeoneering/server/Rewards.Dungeoneering.js");
+  const run = (given) => shares({ size: "small", complexity: 6, team: 5, opened: 9, critical: 6, all: 14, killed: 1, guardians: 1, deaths: 0, ...given });
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((complexity) => run({ complexity }).complexity), [-0.5, -0.45, -0.4, -0.35, -0.3, 0]);
+  assert.equal(run({}).team, 0.19);
+  assert.equal(Math.round(run({ builtFor: 3 }).team * 1000), Math.round((0.095 - 0.2) * 1000));
+  assert.equal(run({ team: 1 }).team, 0);
+});

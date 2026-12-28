@@ -238,6 +238,9 @@ are used from the pack.
 - The first click on a door shows the room behind it, the next one goes in. The game page builds the
   picture of the whole floor again for each new room, which takes a moment, so it says when it's done
   (`dungeoneering/edits.mjs`) and the room's monsters stay out of sight until then.
+- Monsters are picked room by room for the party's combat level: 70% of it on floor 1, growing to all of it
+  on floor 60. Medium and large floors are 5% and 10% harder, and complexity 1 to 6 is 60 to 100%. The leader can
+  make a floor for fewer players than there are; each one fewer costs 10% of the XP. Complexity takes off 50, 45, 40, 35, 30 and 0%.
 - `dungeoneering/build.mjs` runs that and puts the plugin in place. `content.mjs` lists
   what goes in; raise `VERSION` after changing it, and installing again rebuilds the copy.
 - All of these files belong to Jagex. They stay in the TSPS folder on the PC and are
@@ -330,7 +333,7 @@ The rune ring at home makes a weapon or a piece of armour stronger: 4% more on a
 to V, which goes behind its name: Abyssal whip (II). It takes what is as good as an abyssal whip or better: worn things that ask for level 70, raid drops and the best
 rings and amulets. Everything keeps its special attack or set effect.
 
-- A try works 90, 75, 60, 45 and then 30% of the time. One that fails takes what it cost; the item stays as it was.
+- The success rate is 90, 75, 60, 45 and then 30%. One that fails takes what it cost; the item stays as it was.
 - It costs upgrade tokens, rune shards and supplies: runite bars for melee, magic logs for ranged, blood runes for magic,
   dragonstones for rings and amulets. The better the item and the higher the level, the more.
 - The Dark mage gives 10 to 200 tokens for such an item, if players can trade it and it is worth at least 50,000 coins.

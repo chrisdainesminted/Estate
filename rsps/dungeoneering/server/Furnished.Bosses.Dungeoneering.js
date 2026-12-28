@@ -363,7 +363,7 @@ const nightGazer = {
     if (state.lit.has(key)) return true;
     state.lit.add(key);
     floor.placeAt(LIT, tile, face);
-    Common.later(50 - 5 * floor.party.members.length, () => {
+    Common.later(50 - 5 * floor.builtFor, () => {
       if (floor.ended) return;
       state.lit.delete(key);
       floor.placeAt(PILLAR, tile, face);

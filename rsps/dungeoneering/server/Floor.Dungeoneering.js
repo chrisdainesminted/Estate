@@ -15,8 +15,11 @@ const ROOM = 16;
 const SCENERY = 10;
 /** A door waits this many ticks at most for everyone's screen to have the room behind it. */
 const LONGEST_WAIT = 10;
-/** How hard the monsters are at each complexity. */
-const TOUGHNESS = [0.7, 0.75, 0.8, 0.85, 0.95, 1];
+/** How hard the monsters are at each complexity, and on each size of floor. */
+const TOUGHNESS = [0.6, 0.68, 0.76, 0.84, 0.92, 1], SIZE_TOUGHNESS = { small: 1, medium: 1.05, large: 1.1 };
+/** Everything on floor 1 is this much of what it is on the deepest floor, and grows evenly from there. */
+const FIRST_FLOOR = 0.7, DEEPEST = 60;
+const depth = (floor) => FIRST_FLOOR + ((1 - FIRST_FLOOR) * (floor - 1)) / (DEEPEST - 1);
 const FISHING_SPOT = 2859, FISHING_SPOT_TILE = 49922;
 
 let AreaClass = null;
@@ -70,7 +73,7 @@ function areaClass() {
 }
 
 class Floor {
-  /** `party`: { members, floor, complexity, size }. */
+  /** `party`: { members, floor, complexity, size, difficulty }. */
   constructor(party, { seed = Common.below(2 ** 31), lastBoss = null } = {}) {
     this.party = party;
     const { floor, complexity, size } = party;
@@ -82,6 +85,8 @@ class Floor {
     this.area = new (areaClass())(this, this.plan.width, this.plan.height);
     this.combat = party.members.map((player) => player.getSkillManager().getCombatLevel());
     this.most = most;
+    /** How many players the floor is made for. */
+    this.builtFor = Math.min(party.difficulty ?? party.members.length, party.members.length);
     this.opened = new Set();
     /** While a new room is on its way to the screens: { since, waitsFor, rooms, hidden, then }. */
     this.drawing = null;
@@ -98,8 +103,9 @@ class Floor {
 
   get complexity() { return this.plan.complexity; }
   get players() { return this.area.getPlayers(); }
-  get averageCombat() { return this.combat.reduce((sum, one) => sum + one, 0) / this.combat.length; }
-  get totalCombat() { return this.combat.reduce((sum, one) => sum + one, 0); }
+  /** The level that everything here goes by: the party's own, and less the higher up the floor is. */
+  get averageCombat() { return (this.combat.reduce((sum, one) => sum + one, 0) / this.combat.length) * depth(this.plan.floor); }
+  get totalCombat() { return this.averageCombat * this.builtFor; }
 
   // ---- places ----
 
@@ -397,8 +403,8 @@ class Floor {
   // ---- monsters ----
 
   populate(room) {
-    const tough = TOUGHNESS[this.complexity - 1];
-    const count = Common.between(1, 2 + this.party.members.length);
+    const tough = TOUGHNESS[this.complexity - 1] * SIZE_TOUGHNESS[this.plan.size];
+    const count = Common.between(1, 2 + this.builtFor);
     const guarded = room.doors.some((door) => door.kind === "guardian");
     const ids = Fighting.band(this.theme, this.totalCombat * 1.2 * tough, this.averageCombat * 1.4 * tough, count);
     if (Common.oneIn(8)) { const id = Fighting.slayerCreature(this.theme, this.most("SLAYER")); if (id) ids.push(id); }
@@ -477,4 +483,4 @@ class Floor {
 
 const floorOf = (player) => (player?.getPrivateArea?.() instanceof (AreaClass ?? Object) ? player.getPrivateArea().floor ?? null : null);
 
-module.exports = { Floor, floorOf, FISHING_SPOT, FISHING_SPOT_TILE, TOUGHNESS };
+module.exports = { Floor, floorOf, FISHING_SPOT, FISHING_SPOT_TILE, depth };

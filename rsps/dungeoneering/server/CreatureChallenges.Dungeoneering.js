@@ -58,7 +58,7 @@ class RestlessGhosts extends Challenge {
   get solvedText() { return "The ghost that bound the others is gone, and they fade with it. The doors unlock."; }
   arrive() {
     this.ghosts = [];
-    const id = Fighting.nearest("restlessGhost", fitting(this, 0.6), GUESTS), many = 4 + this.floor.party.members.length;
+    const id = Fighting.nearest("restlessGhost", fitting(this, 0.6), GUESTS), many = 4 + this.floor.builtFor;
     const binder = Common.below(many);
     for (let i = 0; i < many; i++) this.raise(id, ...this.anywhere(1, { from: 3, to: 12 }), i === binder);
   }
@@ -81,7 +81,7 @@ class MercenaryLeader extends Challenge {
     this.left = new Set();
     const add = (id, x, y) => { const npc = this.fighter(id, x, y, { fell: () => { this.left.delete(npc); if (!this.left.size) this.solve(); } }); if (npc) this.left.add(npc); return npc; };
     this.leader = add(Fighting.nearest("mercenaryLeader", fitting(this, 0.8), GUESTS), 7, 10);
-    for (let i = 0; i < 2 + this.floor.party.members.length; i++) add(Fighting.nearest(Common.pick(["forgottenWarrior", "forgottenRanger", "forgottenMage"]), fitting(this, 0.5)), ...this.anywhere(1, { from: 4, to: 11 }));
+    for (let i = 0; i < 2 + this.floor.builtFor; i++) add(Fighting.nearest(Common.pick(["forgottenWarrior", "forgottenRanger", "forgottenMage"]), fitting(this, 0.5)), ...this.anywhere(1, { from: 4, to: 11 }));
     if (this.leader) this.leader.dungeonGuards = (hit) => {
       if (this.left.size <= 1) return;
       hit.setTotalDamage(0);

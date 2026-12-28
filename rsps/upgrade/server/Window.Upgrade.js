@@ -44,7 +44,7 @@ function make(press, { group = GROUP, look = "rune" } = {}) {
     view.things.forEach((_, i) => { const [box] = panel.frames.get(slots[i]); player.getPacketSender().sendInterfaceDisplayState(box, false); });
     panel.show(player, empty, !view.things.length).show(player, icon, Boolean(one));
     if (one) player.getPacketSender().sendItemOnInterface(icon, one.id, 0, 1);
-    panel.say(player, name, view.name ?? "").say(player, step, !one ? "" : view.full ? `<col=${INK.green}>As good as it gets</col>` : `${view.level ? `(${NUMERALS[view.level]})` : "Not upgraded"}  <col=${INK.dim}>to</col>  <col=${INK.green}>(${NUMERALS[view.level + 1]})</col>`);
+    panel.say(player, name, view.name ?? "").say(player, step, !one ? "" : view.full ? `<col=${INK.green}>Max level</col>` : `${view.level ? `(${NUMERALS[view.level]})` : "Not upgraded"}  <col=${INK.dim}>to</col>  <col=${INK.green}>(${NUMERALS[view.level + 1]})</col>`);
     panel.say(player, note, view.note ?? "");
     lines.forEach(([what, words], i) => { const line = view.lines?.[i]; panel.say(player, what, line?.[0] ?? "").say(player, words, line ? (line[2] === undefined ? `${line[1]}` : `${line[1]}  <col=${INK.dim}>to</col>  <col=${INK.green}>${line[2]}</col>`) : ""); });
     costs.forEach((part, i) => {
@@ -53,7 +53,7 @@ function make(press, { group = GROUP, look = "rune" } = {}) {
       if (cost) player.getPacketSender().sendItemOnInterface(part.icon, cost.id, 0, 1);
       panel.say(player, part.count, cost ? `<col=${cost.have >= cost.need ? INK.green : INK.red}>${thousands(cost.need)}</col>` : "").say(player, part.have, cost ? `you have ${thousands(cost.have)}` : "");
     });
-    panel.say(player, chance, view.chance ? `It works <col=${view.chance >= 60 ? INK.green : view.chance >= 40 ? INK.gold : INK.red}>${view.chance}%</col> of the time` : "");
+    panel.say(player, chance, view.chance ? `Success rate <col=${view.chance >= 60 ? INK.green : view.chance >= 40 ? INK.gold : INK.red}>${view.chance}%</col>` : "");
   }
   return { panel, show };
 }

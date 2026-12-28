@@ -54,8 +54,8 @@ const behemoth = {
   attacks: [{ style: "melee", anim: 13718 }, { style: "magic", anim: 13719, flies: 2612, lands: 2613 }, { style: "ranged", anim: 13721, flies: 2610, lands: 2611 }],
   begin(fight) {
     fight.floor.place(fight.room, CARCASS, 0, 11, 3, sizeOf(CARCASS));
-    if (fight.floor.party.members.length > 1) fight.floor.place(fight.room, CARCASS, 11, 11, 0, sizeOf(CARCASS));
-    fight.state = { home: fight.npc.getLocation().clone(), food: [[0, 11], [11, 11]].slice(0, Math.min(2, fight.floor.party.members.length)), ate: false };
+    if (fight.floor.builtFor > 1) fight.floor.place(fight.room, CARCASS, 11, 11, 0, sizeOf(CARCASS));
+    fight.state = { home: fight.npc.getLocation().clone(), food: [[0, 11], [11, 11]].slice(0, Math.min(2, fight.floor.builtFor)), ate: false };
   },
   turn(fight) {
     const { state, npc } = fight;

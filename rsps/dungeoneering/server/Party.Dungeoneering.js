@@ -23,7 +23,7 @@ const changed = (party) => require("./Windows.Dungeoneering").partyChanged(party
 
 function create(player) {
   if (partyOf(player)) return partyOf(player);
-  const party = { members: [player], floor: 1, complexity: Record.recordOf(player).complexity, size: "small", inside: null, lastBoss: null };
+  const party = { members: [player], floor: 1, complexity: Record.recordOf(player).complexity, size: "small", difficulty: null, inside: null, lastBoss: null };
   partyBy.set(player, party);
   party.floor = nextFloor(party);
   Common.message(player, "You form a party.");
@@ -31,6 +31,8 @@ function create(player) {
   return party;
 }
 
+/** How many players the floor will be made for: all of them, unless the leader picks fewer. */
+const difficultyOf = (party) => Math.min(party.difficulty ?? party.members.length, party.members.length);
 const deepest = (party) => Math.min(...party.members.map(Record.deepest));
 /** The first floor nobody in the party has done yet, or the deepest one. */
 function nextFloor(party) {
@@ -72,7 +74,7 @@ function leave(player) {
   require("./Windows.Dungeoneering").closeFor(player);
 }
 
-function choose(player, { floor, complexity, size }) {
+function choose(player, { floor, complexity, size, difficulty }) {
   const party = partyOf(player);
   if (!party) return;
   if (!leads(player)) return Common.message(player, "Only the party's leader can change that.");
@@ -87,6 +89,7 @@ function choose(player, { floor, complexity, size }) {
     party.complexity = Math.max(1, complexity);
   }
   if (size !== undefined) party.size = size;
+  if (difficulty !== undefined) party.difficulty = difficulty >= party.members.length ? null : Math.max(1, difficulty);
   changed(party);
 }
 
@@ -176,4 +179,4 @@ function attach(api) {
   api.onPlayerLogout(({ player }) => { invites.delete(player); if (!floorOf(player)) leave(player); });
 }
 
-module.exports = { MOST, SIZES, OUTSIDE, partyOf, leads, create, invite, accept, leave, choose, start, leftFloor, walkOut, outside, deepest, nextFloor, themeName, attach, kept };
+module.exports = { MOST, SIZES, OUTSIDE, partyOf, leads, create, invite, accept, leave, choose, difficultyOf, start, leftFloor, walkOut, outside, deepest, nextFloor, themeName, attach, kept };

@@ -81,7 +81,7 @@ function arrive(floor, room) {
 /** Puts one of a boss room's fighters down, as strong as the party calls for. */
 function spawnBoss(fight, id, at, { share = 1, attacks = null, ...options } = {}) {
   const { floor, room } = fight;
-  const health = Math.round(Fighting.levelOf(id) * HEALTH * (fight.boss.health ?? 1) * share * (1 + MORE_HEALTH * (floor.party.members.length - 1)));
+  const health = Math.round(Fighting.levelOf(id) * HEALTH * (fight.boss.health ?? 1) * share * (1 + MORE_HEALTH * (floor.builtFor - 1)));
   const npc = floor.spawn(room, id, at, { health, still: fight.boss.still, ...options });
   npc.dungeonFight = fight;
   npc.dungeonAttacks = attacks;

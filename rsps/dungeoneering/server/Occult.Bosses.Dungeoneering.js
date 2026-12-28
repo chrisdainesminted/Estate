@@ -123,7 +123,7 @@ function burrow(fight) {
       fight.safe = true;
       fight.animate(14507);
       // Graves open, more of them for a bigger party.
-      for (const grave of state.graves) if (!grave.open && Common.below(15) < Math.max(3, floor.party.members.length * 3)) {
+      for (const grave of state.graves) if (!grave.open && Common.below(15) < Math.max(3, floor.builtFor * 3)) {
         grave.open = true;
         floor.placeAt(grave.plinth + 1, grave.at, grave.face, ON_FLOOR);
         floor.placeAt(grave.tomb + 1, grave.tombAt, grave.tombFace);
