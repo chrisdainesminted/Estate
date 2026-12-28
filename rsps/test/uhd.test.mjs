@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import look from "../look/look.js";
 import { turnOff, turnOn, UHD, X16 } from "../uhd/settings.ts";
 
@@ -9,11 +10,11 @@ const settings = (start) => {
 };
 const normal = () => Object.fromEntries(Object.entries(look.settings).map(([key, value]) => [key, String(value)]));
 
-test("UHD adds detail, and never loose grass, mist or blur", () => {
+test("UHD adds detail and grass, and never mist or blur", () => {
   const mine = settings(normal());
   turnOn(mine);
   for (const [key, value] of Object.entries(UHD)) assert.equal(mine.saved.get(`hd.${key}`), value);
-  for (const key of ["grass", "groundFog", "depthOfField"]) assert.equal(mine.saved.get(`hd.${key}`), "false");
+  for (const key of ["groundFog", "depthOfField"]) assert.equal(mine.saved.get(`hd.${key}`), "false");
 });
 
 test("x16 is a switch of its own: it comes and goes without touching UHD", () => {
@@ -44,4 +45,12 @@ test("what a player changed while it was on stays theirs, and HD goes off again 
   assert.equal(turnOff(mine), false);
   assert.equal(mine.saved.get("hd.drawDistance"), "120");
   assert.equal(mine.saved.get("hd.groundTextures"), "false");
+});
+
+test("the golden sun, the mirroring water, the sharper pictures and the thick grass come and go with UHD", () => {
+  const plugin = readFileSync(new URL("../uhd/Uhd2010Plugin.ts", import.meta.url), "utf8"), all = readFileSync(new URL("../uhd/evening.ts", import.meta.url), "utf8");
+  assert.match(plugin, /startUp[^}]*evening\(true\)/);
+  assert.match(plugin, /shutDown[^}]*evening\(false\)/);
+  assert.match(all, /golden\.on = mirror\.on = textures\.on = on;\s*lush\(on\);/);
+  for (const part of ["golden", "mirror", "textures"]) assert.match(readFileSync(new URL(`../uhd/${part}.ts`, import.meta.url), "utf8"), /\bon: false/, "HD without UHD has none of them");
 });

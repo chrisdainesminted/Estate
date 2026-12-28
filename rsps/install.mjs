@@ -330,7 +330,7 @@ export function install(tsps) {
   done.push("effects on monsters");
 
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
-  for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror", "grass"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
+  for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror", "grass", "evening"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
   copy("uhd/textures/list.ts", join(tsps, "client/game/plugins/uhd2010/textures/list.ts"));
   cpSync(join(here, "uhd/textures"), join(tsps, "client/public/uhd"), { recursive: true, filter: (file) => !/\.(py|ts)$/.test(file) });
   for (const [file, edits] of SMOOTH_EDITS) edit(tsps, file, "smooth shadows", edits);

@@ -115,13 +115,13 @@ the world to snow every winter.
   applies at login and HD has to be on before the game starts drawing. That is why
   the settings load with the page.
 - **UHD** is a switch in the list of add-ons, off until a player wants it (`uhd/`). It adds detailed ground, walls
-  and roofs, softer shadows and richer light to HD, and leaves out loose grass, mist and blur. Switched off, every
+  and roofs, softer shadows and richer light to HD, with blades of grass, and leaves out mist and blur. Switched off, every
   setting goes back to what the player had. It needs a good graphics card.
-- UHD has pictures of its own, not switched on yet (`textures.on`), for ground, walls, roofs, wood and leaves (`uhd/textures/`). `draw.py` and `paint.py` make
+- UHD has pictures of its own for ground, walls, roofs, wood and leaves (`uhd/textures/`). `draw.py` and `paint.py` make
   them; `uhd/textures.ts` puts them in the place of the game's and HD's. The grain in them comes from photographs by
   [Poly Haven](https://polyhaven.com) (CC0: free for any use). Those named `fine-…` are pictures of
   [117 HD](https://github.com/117HD/RLHD) (BSD 2-Clause), made sharper.
-- A golden evening sun (`uhd/golden.ts`) and water that mirrors the world (`uhd/mirror.ts`) are in there too, not switched on (`golden.on`, `mirror.on`). At home the light comes from the sun painted in its sky, and the sky keeps its painted colours, but smooth and with soft clouds (`SMOOTH_SKY` in `home/sky.mjs`). Fuller grass (`uhd/grass.ts`, `lush`) waits there too.
+- A golden evening sun (`uhd/golden.ts`) and water that mirrors the world (`uhd/mirror.ts`) come with UHD (`uhd/evening.ts`), not with HD alone. At home the light comes from the sun painted in its sky, and the sky keeps its painted colours, but smooth and with soft clouds (`SMOOTH_SKY` in `home/sky.mjs`). The grass is fuller as well (`uhd/grass.ts`).
 - In HD home's stone, wood and leaves have a real surface each, picked by their colour (`home/surfaces.mjs`). Without HD they are as they were.
 - **UHD x16** is a second switch, also off: edges as smooth as 16 dots for each one on the screen. Browsers give 4 at
   most, so the world is drawn at twice the size. That is about three times the work.

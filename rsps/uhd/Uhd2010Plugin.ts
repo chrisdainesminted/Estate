@@ -2,6 +2,7 @@ import { ConfigManager } from "@runelite/client/config/ConfigManager";
 import { Plugin, type PluginDescriptor } from "@runelite/client/plugins/Plugin";
 import { CLIENT_TOKEN, inject } from "@runelite/client/plugins/PluginInjector";
 import type { OsrsClient } from "../../OsrsClient";
+import { evening } from "./evening";
 import { turnOff, turnOn } from "./settings";
 import { sharpness } from "./sharpness";
 
@@ -9,7 +10,7 @@ import { sharpness } from "./sharpness";
 export class Uhd2010Plugin extends Plugin {
     static descriptor: PluginDescriptor = {
         name: "UHD",
-        description: "Detailed ground, walls and roofs, softer shadows and richer light. Needs a good graphics card.",
+        description: "A golden sun, water like a mirror, thick grass, and detailed ground, walls and roofs. Needs a good graphics card.",
         configKey: "uhd2010plugin",
         tags: ["ultra", "super", "hd", "graphics", "quality"],
         enabledByDefault: false,
@@ -20,12 +21,14 @@ export class Uhd2010Plugin extends Plugin {
 
     protected async startUp(): Promise<void> {
         sharpness.users.add("uhd");
+        evening(true);
         turnOn(this.settings, this.settings.getHubState("hdplugin") === "true");
         await this.hd(true);
     }
 
     protected async shutDown(): Promise<void> {
         sharpness.users.delete("uhd");
+        evening(false);
         if (!turnOff(this.settings)) await this.hd(false);
     }
 

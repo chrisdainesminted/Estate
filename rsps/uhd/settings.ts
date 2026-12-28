@@ -2,6 +2,7 @@
 export const UHD: Readonly<Record<string, string>> = {
     objectTextures: "true",
     groundTextures: "true",
+    grass: "true",
     textureResolution: "RES_256",
     normalMapping: "true",
     parallaxOcclusionMappingToggle: "true",
