@@ -181,6 +181,8 @@ export const GROUND_EDITS = [["client/rs/scene/SceneBuilder.ts", [
 ]], ["client/render/buffer/SceneBuffer.ts", [
   ['import type { HdGroundMaterial } from', 'import { groundColour } from "../../rs/ground";\nimport type { HdGroundMaterial } from'],
   ["    if (!tileModel || tile.skipRender) return 0;\n    let r = 0,", "    if (!tileModel || tile.skipRender) return 0;\n    if (groundColour.has(tileModel)) return groundColour.get(tileModel)!;\n    let r = 0,"],
+  // No blades of grass on the part of a tile that is path or water.
+  ["    let underlayMaterial = 0;", "    if (groundColour.has(tileModel) && tileModel.overlayId && tileModel.underlayId) return 0;\n    let underlayMaterial = 0;"],
 ]], ["client/game/plugins/hd/HdGroundMaterials.ts", [
   ["const grass = new Set([", `const ours = new Map<number, HdGroundMaterial>([${HD_GROUND.join(", ")}]);\nconst grass = new Set([`],
   ["    if (overlay) return overlays.get(id)", "    if (ours.has(id)) return ours.get(id)!;\n    if (overlay) return overlays.get(id)"],
