@@ -69,13 +69,29 @@ export const worn = (model) => ({
   faces: model.faces.filter(({ clear }) => !(clear >= UNSEEN)),
 });
 
+/** How far down the collar goes on a man and on a woman, whose shoulders are lower, by the shape's number. */
+const DOWN = { 65401: 3, 65402: 8 };
+
+/**
+ * The people of 2011 were taller and thicker at the shoulders, so there the collar hangs in the air behind the neck.
+ * This rests it on the shoulders: more and more from the middle of the back up, so the hem stays where it was.
+ */
+export const rested = (model, down) => ({
+  ...model,
+  points: model.points.map((point) => {
+    const [x, y, z] = point.at, part = Math.max(0, Math.min(1, (-110 - y) / 45)), high = part * part * (3 - 2 * part);
+    const front = high * Math.max(0, Math.min(1, (14 - z) / 14));
+    return { ...point, at: [x * (1 - 0.2 * front), y + down * high + front, z - 8 * high].map(Math.round) };
+  }),
+});
+
 /** Puts the shape in the game's files, from the archive, and beside it the Dominion staff as it is worn: the shadow under the temple has both. */
 export async function addCape(store, archive) {
   const put = (id, model) => store.put(MODELS, id, new Map([[0, model]]));
   for (const { id, from } of CAPE_MODELS) {
     // Its first byte says which kind of model follows.
     const model = readModel((await archive.later(MODELS, from)).subarray(1));
-    put(id, writeModel(worn(model)));
+    put(id, writeModel(DOWN[id] ? rested(worn(model), DOWN[id]) : worn(model)));
   }
   Object.values(STAFF_LOOK).forEach((id, i) => put(id, STAFF[["equip", "equip-female"][i]]));
 }
