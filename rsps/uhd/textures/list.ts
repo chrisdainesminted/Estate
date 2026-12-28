@@ -128,6 +128,18 @@ export const game: Record<string, Entry> = {
   "213": {
     "picture": "leaves-brown-edge",
     "tiles": 1
+  },
+  "210": {
+    "picture": "leaves-dark",
+    "tiles": 1
+  },
+  "209": {
+    "picture": "leaves-dark-edge",
+    "tiles": 1
+  },
+  "30": {
+    "picture": "leaves-willow-edge",
+    "tiles": 1
   }
 };
 

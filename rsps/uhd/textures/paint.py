@@ -37,15 +37,18 @@ DRAWN = {
     "wood": ("planks", WOOD, "#573710", 0, dict(seed=14, count=4, joint=.0015, vary=.05, nails=False)),
 }
 for name, seed, colour, tip in [("green", 40, "#33400f", "#6f8f2a"), ("autumn", 40, "#4a2203", "#b0600e"), ("olive", 40, "#3e3705", "#857a1a"), ("moss", 40, "#363816", "#74762f"),
-                                ("bright", 40, "#263f11", "#4f9027"), ("teal", 40, "#3a6450", "#76b39a"), ("dead", 40, "#25291f", "#4a5140"), ("yellow", 40, "#5a5114", "#aa9a2c"), ("brown", 40, "#40290d", "#805520")]:
+                                ("bright", 40, "#263f11", "#4f9027"), ("teal", 40, "#3a6450", "#76b39a"), ("dead", 40, "#25291f", "#4a5140"), ("yellow", 40, "#5a5114", "#aa9a2c"), ("brown", 40, "#40290d", "#805520"),
+                                ("dark", 40, "#351812", "#6b3526")]:
     DRAWN[f"leaves-{name}"] = ("leaves", None, (colour, tip), 0, dict(seed=seed, cut=False))
     DRAWN[f"leaves-{name}-edge"] = ("leaves", None, (colour, tip), 0, dict(seed=seed + 1, cut=True))
+DRAWN["leaves-willow-edge"] = ("fronds", None, ("#364312", "#75912f"), 0, dict(seed=60))
 # The game's own numbers for its pictures -> ours. "world": laid over the ground as one piece, this many tiles wide.
 GAME = {
     2: "wall-grey", 23: "wall-brown", 120: "wall-brown-flat", 35: "wall-sand", 44: "roof-brown", 3: "bricks", 125: "cave-blocks", 126: "cave-blocks", 46: "cobbles",
     6: "roof-red", 45: "roof-slate", 50: "roof-moss", 55: "roof-dark", 27: "roof-scales", 22: "planks-red", 51: "planks-floor", 16: "wood",
     60: "leaves-green", 8: "leaves-green-edge", 33: "leaves-autumn-edge", 41: "leaves-olive-edge", 123: "leaves-moss-edge", 124: "leaves-bright-edge", 128: "leaves-teal", 127: "leaves-teal-edge",
     89: "leaves-dead", 90: "leaves-dead-edge", 212: "leaves-yellow", 211: "leaves-yellow-edge", 214: "leaves-brown", 213: "leaves-brown-edge",
+    210: "leaves-dark", 209: "leaves-dark-edge", 30: "leaves-willow-edge",
 }
 # HD's picture (by the name its bundle gives it today) -> how it is made. The game knows it by its print.
 GROUND = {"v3": ("grass", dict(seed=31), .62, 2), "b0": ("pebbles", dict(seed=50, count=160), .65, 2), "f1": ("pebbles", dict(seed=51, count=700), .8, 2), "b1": (STONE, None, 1.1, 2), "U4": ("sand_01", None, 1.1, 2), "o0": ("pebbles", dict(seed=52, count=300), .8, 2)}
@@ -81,14 +84,14 @@ def drawn(folder, how, name, colour, turns, settings):
     else: shade, height, *more = getattr(draw, how)(seed, **settings); cover = more[0] if more else None
     # Edges stay as crisp as in the drawing, and every side is turned before the light is worked out.
     shade, height = np.rot90(half(shade), turns), np.rot90(half(height), turns)
-    if how == "leaves":
+    if how in ("leaves", "fronds"):
         a, b = map(rgb, colour); t = np.clip((shade - .3) / 1.15, 0, 1)[..., None]
         c = a * .38 * (1 - t) + (a * .72 + b * .38) * t
     else:
         c = rgb(colour) * (shade / shade.mean())[..., None]
         # A touch warmer or colder from stone to stone.
         c = c * (1 + .05 * np.clip(shade - 1, -1, 1)[..., None] * np.array([1, 0, -1]))
-    n = normal(slopes(height, {"leaves": 2, "grass": 1.2}.get(how, 2.6)))
+    n = normal(slopes(height, {"leaves": 2, "fronds": 2, "grass": 1.2}.get(how, 2.6)))
     if cover is not None: c = np.concatenate([c, half(cover)[..., None]], -1)
     return c, n
 

@@ -1,11 +1,11 @@
+import { home } from "./golden";
+
 /**
  * Water that mirrors the world. HD's own only glitters under the sun, over one flat colour. This looks at the picture HD has
  * just drawn: from each spot of water it follows the line of sight as it bounces up, and shows what it meets there. Where it
  * meets nothing it shows the sky. What is not on the screen can't be mirrored, so near its edges the sky takes over.
  */
 export const mirror = { on: false };
-
-import { home } from "./golden";
 
 /** Where the game's drawing says what is water (install.mjs): 1 more than usual, and up to 1 again towards the shore. */
 const SHADER = /* wgsl */`
@@ -31,6 +31,15 @@ fn seen(at: vec3<f32>) -> vec3<f32> {
 }
 fn depthAt(uv: vec2<f32>) -> f32 {
     return textureLoad(depths, clamp(vec2<i32>(uv * m.size.xy), vec2<i32>(0), vec2<i32>(m.size.xy) - 1), 0);
+}
+/**
+ * How far a spot on the line of sight lies behind what the screen shows there. The ray goes up from water, so it is never
+ * behind water: far away one dot covers so much of it that the ray would otherwise meet the very water it left.
+ */
+fn hidden(probe: vec3<f32>) -> f32 {
+    let dot_ = clamp(vec2<i32>(probe.xy * m.size.xy), vec2<i32>(0), vec2<i32>(m.size.xy) - 1);
+    if (textureLoad(scene, dot_, 0).a > 1.02) { return -1.0; }
+    return probe.z + place(probe.xy, textureLoad(depths, dot_, 0)).z;
 }
 /** The colours of HD's sky, without its stars. */
 fn sky(ray: vec3<f32>) -> vec3<f32> {
@@ -90,23 +99,20 @@ fn waves(at: vec2<f32>, t: f32) -> vec2<f32> {
     for (var i = 0; i < 44; i++) {
         let probe = seen(at + ray * to);
         if (probe.z <= 0.0 || any(probe.xy < vec2<f32>(0.0)) || any(probe.xy > vec2<f32>(1.0))) { break; }
-        let behind = probe.z + place(probe.xy, depthAt(probe.xy)).z;
+        let behind = hidden(probe);
         if (behind > 0.0 && before) {
             var near = from_;
             var far = to;
             for (var j = 0; j < 6; j++) {
                 let half = (near + far) * 0.5;
                 let mid = seen(at + ray * half);
-                if (mid.z + place(mid.xy, depthAt(mid.xy)).z > 0.0) { far = half; } else { near = half; }
+                if (hidden(mid) > 0.0) { far = half; } else { near = half; }
             }
             // Still well behind it there: the ray went past the back of something, and on.
             let end = seen(at + ray * far);
-            if (end.z + place(end.xy, depthAt(end.xy)).z < 0.15 + far * 0.04) {
-                let found = textureSampleLevel(scene, smooth_, end.xy, 0.0);
-                if (found.a < 1.5) {
-                    let edge = min(min(end.x, 1.0 - end.x), end.y);
-                    mirrored = mix(mirrored, found.rgb, smoothstep(0.0, 0.08, edge));
-                }
+            if (hidden(end) < 0.15 + far * 0.04 + end.z * 0.008) {
+                let edge = min(min(end.x, 1.0 - end.x), end.y);
+                mirrored = mix(mirrored, textureSampleLevel(scene, smooth_, end.xy, 0.0).rgb, smoothstep(0.0, 0.08, edge));
                 break;
             }
         }

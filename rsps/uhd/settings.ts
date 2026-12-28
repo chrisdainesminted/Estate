@@ -7,7 +7,8 @@ export const UHD: Readonly<Record<string, string>> = {
     normalMapping: "true",
     parallaxOcclusionMappingToggle: "true",
     groundBlendingv2: "ON",
-    recolorGroundObjects: "true",
+    // Fallen leaves and tufts keep their own colour: in that of the ground they went black on the game's dark slopes.
+    recolorGroundObjects: "false",
     windDisplacement: "true",
     characterDisplacement: "true",
     shadowResolution: "RES_4096",

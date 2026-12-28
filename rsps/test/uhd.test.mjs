@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import look from "../look/look.js";
 import { turnOff, turnOn, UHD, X16 } from "../uhd/settings.ts";
+import { game, prints } from "../uhd/textures/list.ts";
 
 const settings = (start) => {
   const saved = new Map(Object.entries(start));
@@ -53,4 +54,22 @@ test("the golden sun, the mirroring water, the sharper pictures and the thick gr
   assert.match(plugin, /shutDown[^}]*evening\(false\)/);
   assert.match(all, /golden\.on = mirror\.on = textures\.on = on;\s*lush\(on\);/);
   for (const part of ["golden", "mirror", "textures"]) assert.match(readFileSync(new URL(`../uhd/${part}.ts`, import.meta.url), "utf8"), /\bon: false/, "HD without UHD has none of them");
+});
+
+test("leaves and tufts on the ground keep their own colour", () => assert.equal(UHD.recolorGroundObjects, "false"));
+
+test("every picture in the list is there, and no tree is left with the game's dotted leaves", () => {
+  for (const { picture } of [...Object.values(game), ...Object.values(prints)]) {
+    for (const part of ["", "-bumps"]) assert.ok(existsSync(new URL(`../uhd/textures/${picture}${part}.webp`, import.meta.url)), picture + part);
+  }
+  // Trees, bushes, the willow (30) and the dark woods (209, 210).
+  for (const number of [8, 30, 33, 41, 60, 89, 90, 123, 124, 127, 128, 209, 210, 211, 212, 213, 214]) assert.match(game[number]?.picture ?? "", /^leaves-/, `the game's picture ${number}`);
+});
+
+test("the search for what water mirrors never stops at the water it began on", () => {
+  const code = readFileSync(new URL("../uhd/mirror.ts", import.meta.url), "utf8");
+  const search = code.slice(code.indexOf("for (var i = 0; i < 44"), code.indexOf("let shine"));
+  assert.match(code, /fn hidden[^}]*textureLoad\(scene, dot_, 0\)\.a > 1\.02\) \{ return -1\.0; \}/);
+  assert.equal(search.match(/hidden\(/g).length, 3);
+  assert.doesNotMatch(search, /depthAt/);
 });

@@ -150,6 +150,46 @@ def leaves(seed, cut, size=.078, count=620, slim=.8):
         cover[at] = np.maximum(cover[at], inside)
     return shade, height, cover if cut else None
 
+def fronds(seed, count=52, long=.135, slim=.19):
+    """Hanging twigs with thin leaves on either side, as a willow has, from the dark inside out. They end at the right."""
+    rng = np.random.default_rng(seed)
+    shade, height, cover = np.full((N, N), .26), np.zeros((N, N)), np.zeros((N, N))
+    rim = .70 + .08 * np.sin(2 * np.pi * (2 * np.linspace(0, 1, N) + .3)) + .05 * np.sin(2 * np.pi * (5 * np.linspace(0, 1, N) + .1))
+    cover = step(rim[:, None] - .30 - X + .05 * np.sin(2 * np.pi * 9 * Y), -.004, .004)
+
+    def lay(x, y, angle, size, thin, tone, high, spine):
+        r = int(size * N * 1.1) + 2
+        cy, cx = int(y * N), int(x * N)
+        yy, xx = np.arange(cy - r, cy + r) % N, np.arange(cx - r, cx + r)
+        keep = (xx >= 0) & (xx < N)
+        if not keep.any(): return
+        dy, dx = np.mgrid[-r:r, 0:keep.sum()].astype(float); dx += xx[keep][0] - cx; dy /= N * size; dx /= N * size
+        a, b = dx * np.cos(angle) + dy * np.sin(angle), -dx * np.sin(angle) + dy * np.cos(angle)
+        width = thin * np.sqrt(np.maximum(0, 1 - a * a)) * (1 - .35 * a)
+        inside = step(width - np.abs(b), 0, .035)
+        if not inside.any(): return
+        light = tone * (.78 + .22 * step(width - np.abs(b), 0, .09)) + spine * step(.03 - np.abs(b), 0, .025) * tone + .10 * tone * np.sign(b) * np.sin(angle + .6)
+        at = np.ix_(yy, xx[keep])
+        shade[at] = shade[at] * (1 - inside) + light * inside
+        height[at] = height[at] * (1 - inside) + (high + .8 * (width - np.abs(b))) * inside
+        cover[at] = np.maximum(cover[at], inside)
+
+    for i in range(count):
+        depth = i / count
+        x, y, angle = rng.uniform(-.25, .32), rng.random(), rng.normal(0, .30)
+        bend, reach = rng.normal(0, .5), rng.uniform(.40, .72)
+        reach = min(reach, rim[int(y * N) % N] + .22 - x)
+        steps = max(4, int(reach / .032)); tone = (.34 + 1.0 * depth ** 1.2) * rng.uniform(.88, 1.12)
+        for k in range(steps):
+            t = k / steps; way = angle + bend * t
+            x += np.cos(way) * reach / steps; y = (y + np.sin(way) * reach / steps) % 1
+            size = long * .5 * rng.uniform(.8, 1.15) * (1 - .55 * t)
+            for side in (-1, 1):
+                lean = way + side * (rng.normal(.85, .10) - .35 * t)
+                lay(x + np.cos(lean) * size * .95, y + np.sin(lean) * size * .95, lean, size, slim, tone * rng.uniform(.86, 1.14) * (.9 + .25 * t), depth * 1.2, .22)
+            lay(x, y, way, reach / steps * 1.1, .16, tone * .75, depth * 1.2 + .1, 0)
+    return shade, height, cover
+
 def grass(seed, count=9000, long=.055, soft=1):
     """Tufts of blades, light at their tips, with darker ground between them."""
     rng = np.random.default_rng(seed)
