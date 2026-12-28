@@ -1,0 +1,21 @@
+{
+ "title": "The Wheel",
+ "kind": "Upgrades, dungeons and icons",
+ "new": [
+  "The upgrading station has a new black and gold window. A wheel spins to success or fail, and you see your success rate first",
+  "Two new chat icons: Boss Slayer for 5,000 boss kills and Achiever for all 379 achievements",
+  "UHD, a switch in the add-on list for strong PCs: detailed ground and walls, softer shadows and more light"
+ ],
+ "changed": [
+  "Dungeon monsters start easier on floor 1 and get stronger the deeper you go",
+  "Bigger floors and higher complexity are harder too",
+  "The party leader picks how many players a floor is for",
+  "The Prestige icon has a new look: black and gold wings, one more on each side every time you prestige",
+  "The grass at home now matches the rest of the world"
+ ],
+ "fixed": [
+  "Dungeon monsters wait until you can see their room before they attack",
+  "The Dominion longsword sits properly in your hand",
+  "The Completionist cape rests on your shoulders and no longer pulls your arm out of place"
+ ]
+}
