@@ -1,19 +1,19 @@
 // Every kind of ground there is on land of ours. A new kind is one line here, and nothing else.
 import { grass, rock, sand, slabs } from "./pictures.mjs";
 
-/** The three grass colours of Lumbridge and Falador. Home's grass gets them with `mixed: GRASS`, once that is approved. */
-export const GRASS = [0x35720a, 0x58680b, 0x78680b];
+/** Grass as it comes out in Lumbridge, where the game blends several greens and browns: mostly the first, in places greener or browner. */
+export const GRASS = [0x5e6c0b, 0x506c0b, 0x6c6a0b];
 
 /**
  * In order: where two meet, the later one lies on the earlier one, with a soft edge.
  *   picture  what it looks like. It covers `across` by `across` tiles, and then repeats.
  *   hd       what HD takes it for, by the names of HD's own list: for blades of grass, steps and rain.
  *   colour   for ground without a picture.
- *   mixed    the colours that the rest of the game mixes for it, most of the first. HD draws it like that, with its own picture.
+ *   mixed    the colours that the rest of the game mixes for it, most of the first. It is drawn like that, without the picture.
  *   overlay  the game's own floor of that number, in place of one of ours.
  */
 export const GROUNDS = {
-  grass: { picture: grass, across: 4, hd: "GRASS" },
+  grass: { picture: grass, across: 4, hd: "GRASS", mixed: GRASS },
   sand: { picture: sand, across: 2, hd: "SAND" },
   rock: { picture: rock, across: 2, hd: "ROCK" },
   slabs: { picture: slabs, across: 2 },

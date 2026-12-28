@@ -341,7 +341,8 @@ Everything we lay ourselves (home, the hidden cave, the sun court) goes through 
    slanting lines, clears up stray tiles, and lays the later ground of the list over the earlier one.
 
 The game itself only has pictures for floors that lie on others, one tile each. `ground/ground.ts` gives them to ground
-of ours of every kind, as big as we like. After a change to the list or a map, raise `VERSION` in
+of ours of every kind, as big as we like. Ground with `mixed` colours, like home's grass, is coloured without a picture, the way
+the rest of the game's grass is. After a change to the list or a map, raise `VERSION` in
 `dungeoneering/build.mjs`.
 
 ## Player stores

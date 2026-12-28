@@ -76,10 +76,36 @@ test("all of our land is painted by name, and every tile of it ends up with that
   assert.ok(soft > 800, `${soft} soft edges`);
 });
 
-test("ground with mixed colours is mostly the first one, changes slowly, and has the others in patches", async () => {
+/** ground.ts, with the lists and colour sums it needs from the client. */
+async function client(before = "") {
   const { readFileSync } = await import("node:fs"), { stripTypeScriptTypes } = await import("node:module");
   const code = stripTypeScriptTypes(readFileSync(new URL("../ground/ground.ts", import.meta.url), "utf8")).replace(/^import .*$/gm, "");
-  const { mixedAt } = await import("data:text/javascript," + encodeURIComponent(code));
+  return import("data:text/javascript," + encodeURIComponent(before + code));
+}
+
+test("mixed ground has no picture and one colour a tile, or one a corner where the game blends them", async () => {
+  // Here a colour stays as it is, and light is put above it.
+  const { dressGround } = await client(`const UNDER = new Map([[900, { across: 1, textures: [300], mixed: ${JSON.stringify(GRASS)} }]]), OVER = new Map([[1903, { across: 1, textures: [303] }]]), HSL_RGB_MAP = { };
+    const rgbToHsl = (rgb) => rgb, adjustUnderlayLight = (colour, light) => colour + light * 2 ** 24, adjustOverlayLight = (_, light) => light;`);
+  const corners = () => [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => ({ u, v }));
+  const dressed = (x, soft) => {
+    const tile = { underlayId: 901, overlayId: 1904, lightSw: 1, lightSe: 2, lightNe: 3, lightNw: 4, faces: [{ isOverlay: false, vertices: corners() }, { isOverlay: true, vertices: corners() }] };
+    dressGround(tile, x, 5, [4600, 3900], soft);
+    return tile.faces.map(({ vertices }) => vertices);
+  };
+  let blended = 0;
+  for (let x = 0; x < 64; x++) {
+    const [grass, path] = dressed(x, false), colours = (all) => new Set(all.map(({ hsl }) => hsl % 2 ** 24)).size;
+    assert.ok(grass.every(({ textureId }) => textureId === -1) && path.every(({ textureId }) => textureId === 303));
+    assert.equal(colours(grass), 1);
+    assert.deepEqual(grass.map(({ hsl }) => Math.floor(hsl / 2 ** 24)), [1, 2, 3, 4], "its light still changes");
+    if (colours(dressed(x, true)[0]) > 1) blended++;
+  }
+  assert.ok(blended > 10, `${blended}`);
+});
+
+test("ground with mixed colours is mostly the first one, changes slowly, and has the others in patches", async () => {
+  const { mixedAt } = await client();
   const mixed = GRASS, parts = (rgb) => [16, 8, 0].map((by) => (rgb >> by) & 255), far = (a, b) => Math.max(...parts(a).map((part, i) => Math.abs(part - parts(b)[i])));
   const seen = mixed.map(() => 0);
   for (let x = 4480; x < 4800; x++) for (let y = 3840; y < 3900; y++) {

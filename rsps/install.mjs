@@ -181,14 +181,13 @@ export const SUN_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
 const HD_GROUND = Object.values(FILED).filter(({ name }) => GROUNDS[name].hd).map(({ name, under, over }) => `[${under + 1}, HdGroundMaterial.${GROUNDS[name].hd}], [${over + 1}, HdGroundMaterial.${GROUNDS[name].hd}]`);
 export const GROUND_EDITS = [["client/rs/scene/SceneBuilder.ts", [
   ['import { generateHeight } from "../util/HeightCalc";', 'import { dressGround } from "../ground";\nimport { generateHeight } from "../util/HeightCalc";'],
-  ["tileModel.overlayId = overlayIds[level][x][y] & 0x7fff;", "tileModel.overlayId = overlayIds[level][x][y] & 0x7fff;\n                        dressGround(tileModel, x, y, scene.southWest);"],
+  ["tileModel.overlayId = overlayIds[level][x][y] & 0x7fff;", "tileModel.overlayId = overlayIds[level][x][y] & 0x7fff;\n                        dressGround(tileModel, x, y, scene.southWest, smoothUnderlays);"],
   ["        this.applyTerrainOverrides(scene);\n        yield;\n        this.addTileModels", "        this.applyTerrainOverrides(scene);\n        yield;\n        scene.southWest = [baseX, baseY];\n        this.addTileModels"],
 ]], ["client/rs/scene/Scene.ts", [
   ["export class Scene {\n", "export class Scene {\n    /** Where in the world it begins. */\n    southWest?: readonly [number, number];\n"],
 ]], ["client/render/buffer/SceneBuffer.ts", [
-  ['import type { HdGroundMaterial } from', 'import { groundColour, mixGround } from "../../rs/ground";\nimport type { HdGroundMaterial } from'],
+  ['import type { HdGroundMaterial } from', 'import { groundColour } from "../../rs/ground";\nimport type { HdGroundMaterial } from'],
   ["    if (!tileModel || tile.skipRender) return 0;\n    let r = 0,", "    if (!tileModel || tile.skipRender) return 0;\n    if (groundColour.has(tileModel)) return groundColour.get(tileModel)!;\n    let r = 0,"],
-  ["        this.setHeightBounds(scene);\n        // Use the same", "        this.setHeightBounds(scene);\n        for (const level of scene.tiles) for (const column of level) for (const tile of column) for (let at: SceneTile | undefined = tile; at; at = at.linkedBelow) mixGround(at.tileModel, this.hdMaterials);\n        // Use the same"],
   // No blades of grass on the part of a tile that is path or water.
   ["    let underlayMaterial = 0;", "    if (groundColour.has(tileModel) && tileModel.overlayId && tileModel.underlayId) return 0;\n    let underlayMaterial = 0;"],
 ]], ["client/game/plugins/hd/HdGroundMaterials.ts", [
