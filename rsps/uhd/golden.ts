@@ -8,7 +8,7 @@ export const golden = {
     on: false,
     /** How high the sun stands, and where, in degrees: 270 is the west. */
     sun: [8.5, 281] as [number, number],
-    light: { ambient: 4.6, ambientColor: [0.62, 0.68, 0.95] as Colour, lightStrength: 8, directionalColor: [1, 0.86, 0.66] as Colour, fogDepth: 7 },
+    light: { ambient: 8, ambientColor: [0.74, 0.78, 0.95] as Colour, lightStrength: 8, directionalColor: [1, 0.86, 0.66] as Colour, fogDepth: 7 },
     haze: [0.93, 0.74, 0.55] as Colour,
     /** The sky: orange where it meets the land, blue above, with a warm glow around the sun. */
     sky: {

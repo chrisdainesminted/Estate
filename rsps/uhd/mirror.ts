@@ -70,6 +70,7 @@ fn waves(at: vec2<f32>, t: f32) -> vec2<f32> {
     var from_ = 0.0;
     var to = 0.0;
     var step = 0.12;
+    var before = true;
     // Where a pixel's search begins differs a little from the next one's, so that no bands show.
     let jitter = fract(52.9829189 * fract(dot(floor(pixel.xy), vec2<f32>(0.06711056, 0.00583715))));
     to = step * (0.3 + jitter);
@@ -77,20 +78,26 @@ fn waves(at: vec2<f32>, t: f32) -> vec2<f32> {
         let probe = seen(at + ray * to);
         if (probe.z <= 0.0 || any(probe.xy < vec2<f32>(0.0)) || any(probe.xy > vec2<f32>(1.0))) { break; }
         let behind = probe.z + place(probe.xy, depthAt(probe.xy)).z;
-        if (behind > 0.0 && behind < step * 1.6 + 0.35) {
-            for (var j = 0; j < 5; j++) {
-                let half = (from_ + to) * 0.5;
+        if (behind > 0.0 && before) {
+            var near = from_;
+            var far = to;
+            for (var j = 0; j < 6; j++) {
+                let half = (near + far) * 0.5;
                 let mid = seen(at + ray * half);
-                if (mid.z + place(mid.xy, depthAt(mid.xy)).z > 0.0) { to = half; } else { from_ = half; }
+                if (mid.z + place(mid.xy, depthAt(mid.xy)).z > 0.0) { far = half; } else { near = half; }
             }
-            let hit = seen(at + ray * to).xy;
-            let found = textureSampleLevel(scene, smooth_, hit, 0.0);
-            if (found.a < 1.5) {
-                let edge = min(min(hit.x, 1.0 - hit.x), hit.y);
-                mirrored = mix(mirrored, found.rgb, smoothstep(0.0, 0.08, edge));
+            // Still well behind it there: the ray went past the back of something, and on.
+            let end = seen(at + ray * far);
+            if (end.z + place(end.xy, depthAt(end.xy)).z < 0.15 + far * 0.04) {
+                let found = textureSampleLevel(scene, smooth_, end.xy, 0.0);
+                if (found.a < 1.5) {
+                    let edge = min(min(end.x, 1.0 - end.x), end.y);
+                    mirrored = mix(mirrored, found.rgb, smoothstep(0.0, 0.08, edge));
+                }
+                break;
             }
-            break;
         }
+        before = behind <= 0.0;
         from_ = to;
         step *= 1.09;
         to += step;
