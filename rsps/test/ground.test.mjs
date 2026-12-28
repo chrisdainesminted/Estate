@@ -116,3 +116,20 @@ test("ground with mixed colours is mostly the first one, changes slowly, and has
   }
   assert.ok(seen[0] > seen[1] && seen[0] > seen[2] && seen[1] > 1500 && seen[2] > 0, seen.join());
 });
+
+test("where grass meets water or a path, it grows on its own part of the tile and nowhere else", async () => {
+  const { dressGround, grassPart, within, tileKey } = await client(`const UNDER = new Map([[900, { across: 1, textures: [300], mixed: [1, 1, 1] }]]), OVER = new Map(), HSL_RGB_MAP = { };
+    const rgbToHsl = (rgb) => rgb, adjustUnderlayLight = (colour) => colour, adjustOverlayLight = () => 0;`);
+  const face = (isOverlay, ...spots) => ({ isOverlay, vertices: spots.map(([u, v]) => ({ u, v })) });
+  const make = (faces, hiddenFaces = []) => { const tile = { underlayId: 901, overlayId: 6, faces, hiddenFaces }; dressGround(tile, 0, 0); return tile; };
+  const land = face(false, [0, 0], [1, 0], [0, 1]), rest = [[1, 0], [1, 1], [0, 1]], isGrass = (overlay) => !overlay;
+  for (const tile of [make([land, face(true, ...rest)]), make([land], [face(true, ...rest)])]) {
+    const part = grassPart(tile, isGrass);
+    assert.ok(within(part, 0.2, 0.2) && within(part, 0.49, 0.49));
+    assert.ok(!within(part, 0.6, 0.6) && !within(part, -0.1, 0.2));
+  }
+  assert.equal(grassPart(make([land, face(false, ...rest)]), isGrass), undefined, "all grass");
+  assert.equal(grassPart(make([land, face(true, ...rest)]), () => false), undefined, "no grass");
+  assert.equal(grassPart({ faces: [land], hiddenFaces: [face(true, ...rest)] }, isGrass), undefined, "not ours");
+  assert.equal(new Set([[0, 1, 2], [0, 2, 1], [1, 1, 2], [3, 200, 200]].map((place) => tileKey(...place))).size, 4);
+});

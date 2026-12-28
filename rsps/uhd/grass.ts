@@ -18,9 +18,11 @@ export function lush(on: boolean): void { (globalThis as Record<string, unknown>
 const LINES: [string, string][] = [
     ["$6=6e4,z6=24", "$6=16e4,z6=24"],
     ["Math.ceil(z6*Lo(", `Math.ceil(z6*${now}.many*Lo(`],
+    // Where grass meets water or a path, blades grow on its own part of the tile, up to the very edge (rs/ground.ts).
+    ["if(d.getGroundMaterial(h,D,I)!==1||", "if(d.getGroundMaterial(h,D,I)!==1&&!d.partlyGrass?.(h,D,I)||"],
     ["_=(L+.5)/z6;", `_=(L+.5)/(z6*${now}.many);`],
     ["a5(f,u,r*31+L%U6)", `a5(f,u,r*31+L%(U6*${now}.tufts))`],
-    ["let C=.07+a0(F,24)*a0(A,8)*.17+a0(d,L%U6*8)*.04,R=.008+a0(A,16)*.007,", `let Q=${now},C=(.07+a0(F,24)*a0(A,8)*.17+a0(d,L%U6*8)*.04)*Q.tall,R=(.008+a0(A,16)*.007)*Q.wide,`],
+    ["let C=.07+a0(F,24)*a0(A,8)*.17+a0(d,L%U6*8)*.04,R=.008+a0(A,16)*.007,", `let Q=${now},here=t.grassAt?.(r,a,n,T-f,y-u)===false?0:1,C=(.07+a0(F,24)*a0(A,8)*.17+a0(d,L%U6*8)*.04)*Q.tall*here,R=(.008+a0(A,16)*.007)*Q.wide*here,`],
     ["let O=c*x2[0],", `let lift=Math.hypot(1,${now}.least/Math.max(c,g,m,.001));c*=lift;g*=lift;m*=lift;let O=c*x2[0],`],
     // HD keeps winter in this place; below zero it means the grass is ours.
     ['this.uniforms[B5+3]=n==="WINTER"?1:0,', 'this.uniforms[B5+3]=n==="WINTER"?1:globalThis.uhdGrass?-1:0,'],

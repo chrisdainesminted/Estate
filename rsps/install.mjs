@@ -190,10 +190,27 @@ export const GROUND_EDITS = [["client/rs/scene/SceneBuilder.ts", [
 ]], ["client/rs/scene/Scene.ts", [
   ["export class Scene {\n", "export class Scene {\n    /** Where in the world it begins. */\n    southWest?: readonly [number, number];\n"],
 ]], ["client/render/buffer/SceneBuffer.ts", [
-  ['import type { HdGroundMaterial } from', 'import { groundColour } from "../../rs/ground";\nimport type { HdGroundMaterial } from'],
+  ['import type { HdGroundMaterial } from', 'import { grassPart, groundColour, tileKey } from "../../rs/ground";\nimport type { HdGroundMaterial } from'],
   ["    if (!tileModel || tile.skipRender) return 0;\n    let r = 0,", "    if (!tileModel || tile.skipRender) return 0;\n    if (groundColour.has(tileModel)) return groundColour.get(tileModel)!;\n    let r = 0,"],
-  // No blades of grass on the part of a tile that is path or water.
+  // A tile that is path or water besides counts as neither, and says where on it the grass is.
   ["    let underlayMaterial = 0;", "    if (groundColour.has(tileModel) && tileModel.overlayId && tileModel.underlayId) return 0;\n    let underlayMaterial = 0;"],
+  ["    groundColors?: Uint32Array[][];", "    groundColors?: Uint32Array[][];\n    /** Where on a tile grass grows, for tiles that are partly something else (rs/ground.ts). */\n    grassParts?: Map<number, Float32Array>;"],
+  ["            this.groundColors = buildGroundColorGrid(scene);", "            this.groundColors = buildGroundColorGrid(scene);\n            this.grassParts = findGrassParts(scene);"],
+  ["export type ModelFace = {", `function findGrassParts(scene: Scene): Map<number, Float32Array> {
+    const parts = new Map<number, Float32Array>();
+    for (let level = 0; level < Scene.MAX_LEVELS; level++) for (let x = 0; x < scene.sizeX; x++) for (let y = 0; y < scene.sizeY; y++) {
+        const tile = scene.tiles[level]?.[x]?.[y], model = tile?.tileModel;
+        const part = model && !tile.skipRender ? grassPart(model, (overlay) => hdGroundFaceRecipe(model, overlay) === 1) : undefined;
+        if (part) parts.set(tileKey(level, x, y), part);
+    }
+    return parts;
+}
+
+export type ModelFace = {`],
+]], ["client/render/loader/SdMapData.ts", [
+  ["    groundColors?: Uint32Array[][];", "    groundColors?: Uint32Array[][];\n    grassParts?: Map<number, Float32Array>;"],
+]], ["client/render/loader/SdMapDataLoader.ts", [
+  ["                groundColors: sceneBuf.groundColors,", "                groundColors: sceneBuf.groundColors,\n                grassParts: sceneBuf.grassParts,"],
 ]], ["client/game/plugins/hd/HdGroundMaterials.ts", [
   ["const grass = new Set([", `const ours = new Map<number, HdGroundMaterial>([${HD_GROUND.join(", ")}]);\nconst grass = new Set([`],
   ["    if (overlay) return overlays.get(id)", "    if (ours.has(id)) return ours.get(id)!;\n    if (overlay) return overlays.get(id)"],
@@ -211,7 +228,20 @@ export const SMOOTH_EDITS = [["client/render/webgpu/WebGPURenderer.ts", [
   ['import { LISTENED_CLAN_TYPE, OWN_CLAN_TYPE } from "../../../common/social/Clans";', 'import { speedTest } from "../../../game/plugins/uhd2010/sharpness";\nimport { LISTENED_CLAN_TYPE, OWN_CLAN_TYPE } from "../../../common/social/Clans";'],
   ["        const osrsClient = (globalThis as any)?.osrsClient;\n        runClientCommand(", "        const osrsClient = (globalThis as any)?.osrsClient;\n        if (trimmed.toLowerCase() === \"speedtest\") return speedTest((line) => chatHistory.addMessage(\"game\", line));\n        runClientCommand("],
 ]], ["client/render/webgpu/WebGPUMapSquare.ts", [
-  ['import { recorder } from "../../common/debug/FrameRecorder";', 'import { due, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { recorder } from "../../common/debug/FrameRecorder";'],
+  ["    tileGroundColors?: Uint32Array[][];", "    tileGroundColors?: Uint32Array[][];\n    grassParts?: Map<number, Float32Array>;"],
+  ["        square.tileGroundColors = mapData.groundColors;", "        square.tileGroundColors = mapData.groundColors;\n        square.grassParts = mapData.grassParts;"],
+  ["    getGroundColor(level: number, tileX: number, tileY: number): number {", `    /** For HD: whether grass grows on a part of this tile, and whether it does at a spot on it. */
+    partlyGrass(level: number, tileX: number, tileY: number): boolean {
+        return this.grassParts?.has(tileKey(level, tileX + this.borderSize, tileY + this.borderSize)) ?? false;
+    }
+
+    grassAt(level: number, tileX: number, tileY: number, u: number, v: number): boolean {
+        const part = this.grassParts?.get(tileKey(level, tileX + this.borderSize, tileY + this.borderSize));
+        return !part || within(part, u, v);
+    }
+
+    getGroundColor(level: number, tileX: number, tileY: number): number {`],
+  ['import { recorder } from "../../common/debug/FrameRecorder";', 'import { tileKey, within } from "../../rs/ground";\nimport { due, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { recorder } from "../../common/debug/FrameRecorder";'],
   ["drawDepth(pass: GPURenderPassEncoder, roofPlaneLimit: number, visibility: SceneryDrawContext): void {", "drawDepth(pass: GPURenderPassEncoder, roofPlaneLimit: number, visibility: SceneryDrawContext, slice?: Slice): void {"],
   ["this.drawBatches(pass, this.opaqueBatches, roofPlaneLimit, false, visibility, true);", "this.drawBatches(pass, this.opaqueBatches, roofPlaneLimit, false, visibility, true, slice);"],
   ["this.drawBatches(pass, this.alphaBatches, roofPlaneLimit, true, visibility, true);", "this.drawBatches(pass, this.alphaBatches, roofPlaneLimit, true, visibility, true, slice);"],

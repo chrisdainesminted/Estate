@@ -56,3 +56,30 @@ export function dressGround(tile: SceneTileModel, x: number, y: number, [west, s
         }
     }
 }
+
+/**
+ * The part of a tile of ours where grass grows, as triangles inside the tile (0 to 1 from its south-west corner). Nothing
+ * when it is all grass or has none: only where grass meets water, a path or the open air does one have to look closer.
+ */
+export function grassPart(tile: SceneTileModel, isGrass: (overlay: boolean) => boolean): Float32Array | undefined {
+    if (!groundColour.has(tile)) return undefined;
+    const grows = tile.faces.filter((face) => isGrass(face.isOverlay));
+    if (!grows.length || grows.length === tile.faces.length + tile.hiddenFaces.length) return undefined;
+    return Float32Array.from(grows.flatMap((face) => face.vertices.flatMap(({ u, v }) => [u, v])));
+}
+
+/** Whether a spot lies in one of those triangles. */
+export function within(part: Float32Array, u: number, v: number): boolean {
+    for (let i = 0; i < part.length; i += 6) {
+        let left = false, right = false;
+        for (let a = 0; a < 6; a += 2) {
+            const b = (a + 2) % 6, side = (part[i + b] - part[i + a]) * (v - part[i + a + 1]) - (part[i + b + 1] - part[i + a + 1]) * (u - part[i + a]);
+            if (side < 0) left = true; else if (side > 0) right = true;
+        }
+        if (!left || !right) return true;
+    }
+    return false;
+}
+
+/** One number for a tile of a map square. */
+export const tileKey = (level: number, x: number, y: number): number => (level << 24) | (x << 12) | y;
