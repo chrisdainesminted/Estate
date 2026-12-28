@@ -121,7 +121,8 @@ the world to snow every winter.
   them; `uhd/textures.ts` puts them in the place of the game's and HD's. The grain in them comes from photographs by
   [Poly Haven](https://polyhaven.com) (CC0: free for any use). Those named `fine-…` are pictures of
   [117 HD](https://github.com/117HD/RLHD) (BSD 2-Clause), made sharper.
-- A golden evening sun (`uhd/golden.ts`) and water that mirrors the world (`uhd/mirror.ts`) are in there too, not switched on (`golden.on`, `mirror.on`). At home the light comes from the sun painted in its sky, and the sky keeps its painted colours.
+- A golden evening sun (`uhd/golden.ts`) and water that mirrors the world (`uhd/mirror.ts`) are in there too, not switched on (`golden.on`, `mirror.on`). At home the light comes from the sun painted in its sky, and the sky keeps its painted colours, but smooth and with soft clouds (`SMOOTH_SKY` in `home/sky.mjs`). Fuller grass (`uhd/grass.ts`, `lush`) waits there too.
+- In HD home's stone, wood and leaves have a real surface each, picked by their colour (`home/surfaces.mjs`). Without HD they are as they were.
 - **UHD x16** is a second switch, also off: edges as smooth as 16 dots for each one on the screen. Browsers give 4 at
   most, so the world is drawn at twice the size. That is about three times the work.
 - To run smoothly, HD's shadows are drawn a few things at a time, not all in one frame

@@ -41,6 +41,10 @@ export function pieces(moving) {
   return all;
 }
 
+/** The numbers of home's pieces: those that are only there to look at, and those that players use. */
+export const USABLE_IDS = USABLE.map(({ id }) => id);
+export const OBJECTS = Object.keys(pieces(0)).filter((name) => !USABLE.some(({ piece }) => piece === name)).map((_, i) => FIRST.object + i);
+
 export function addHome(store) {
   addGrounds(store);
   const textures = store.files(TEXTURES, 0), moving = addPicture(store, textures, FALLING, water(), (35 << 10) | (3 << 7) | 90, 2);

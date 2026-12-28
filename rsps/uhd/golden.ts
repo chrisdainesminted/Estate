@@ -22,8 +22,8 @@ export const home = {
     here: false,
     /** Its land, in tiles: west, south, east and north. */
     land: [4480, 3840, 4799, 4159],
-    sun: [8.5, 345] as [number, number],
-    light: { ambient: 2.6, ambientColor: [0.86, 0.8, 0.92] as Colour, lightStrength: 5.5, directionalColor: [1, 0.84, 0.62] as Colour, fogDepth: 7 },
+    sun: [12, 345] as [number, number],
+    light: { ambient: 4, ambientColor: [0.88, 0.84, 0.9] as Colour, lightStrength: 7, directionalColor: [1, 0.84, 0.6] as Colour, fogDepth: 7 },
     /** What its water mirrors where the screen shows nothing to mirror: the painted sky, low and high, and the glow around the sun. */
     mirrored: [0xeca478, 0x90688c, 0x805830].map(shown),
 };

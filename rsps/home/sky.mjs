@@ -61,3 +61,46 @@ export function sunset() {
   }
   return { points, faces, groups: { points: false, faces: false } };
 }
+
+const flat = (colour) => `vec3<f32>(${parts(colour).map((value) => (value / 255).toFixed(4)).join(", ")})`;
+const sunAt = [Math.sin(SUN.around) * Math.cos(SUN.up), -Math.sin(SUN.up), Math.cos(SUN.around) * Math.cos(SUN.up)].map((value) => value.toFixed(5)).join(", ");
+/** The same sky for UHD, worked out for every dot instead of painted on triangles: the same colours and the same sun, with soft clouds. */
+export const SMOOTH_SKY = `
+fn homeHash(p: vec2<f32>) -> f32 {
+    let q = fract(vec3<f32>(p.xyx) * 0.1031);
+    let r = q + dot(q, q.yzx + 33.33);
+    return fract((r.x + r.y) * r.z);
+}
+fn homeNoise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(homeHash(i), homeHash(i + vec2<f32>(1.0, 0.0)), u.x), mix(homeHash(i + vec2<f32>(0.0, 1.0)), homeHash(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
+}
+fn homeClouds(p: vec2<f32>) -> f32 {
+    var at = p;
+    var sum = 0.0;
+    var part = 0.5;
+    for (var i = 0; i < 5; i++) {
+        sum += homeNoise(at) * part;
+        at = vec2<f32>(at.x * 1.6 - at.y * 1.2, at.x * 1.2 + at.y * 1.6) + 7.3;
+        part *= 0.5;
+    }
+    return sum;
+}
+fn homeSky(way: vec3<f32>) -> vec3<f32> {
+    let up = asin(clamp(-way.y, -1.0, 1.0));
+    var colour = ${flat(STOPS[0][1])};
+${STOPS.slice(1).map(([to, colour], i) => `    colour = mix(colour, ${flat(colour)}, smoothstep(${STOPS[i][0].toFixed(3)}, ${to.toFixed(3)}, up));`).join("\n")}
+    let far = acos(clamp(dot(way, vec3<f32>(${sunAt})), -1.0, 1.0));
+    colour = mix(colour, ${flat(SUN.colour)}, 0.55 * exp(-far * 5.0));
+    // Long streaks low over the land, bigger ones higher up and below.
+    let around = atan2(way.x, way.z);
+    let high = homeClouds(vec2<f32>(around * 5.0, up * 26.0) + 11.0);
+    let wide = homeClouds(way.xz / (abs(way.y) + 0.22) * 2.2 + 3.0);
+    let cloud = smoothstep(0.5, 0.74, mix(high, wide, smoothstep(0.1, 0.5, abs(up)))) * smoothstep(0.0, 0.09, abs(up));
+    let lit = mix(mix(colour, ${flat(WISP)}, 0.42), ${flat(SUN.colour)}, 0.6 * exp(-far * 2.5));
+    colour = mix(colour, lit, cloud * 0.8);
+    return mix(colour, ${flat(SUN.colour)}, 1.0 - smoothstep(${(SUN.size * 0.94).toFixed(4)}, ${(SUN.size * 1.06).toFixed(4)}, far));
+}
+`;

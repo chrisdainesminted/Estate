@@ -1,5 +1,7 @@
 // Puts our world's settings and look into a TSPS folder. Safe to run again after an update.
 //   node rsps/install.mjs <path to the tsps folder>
+import { SMOOTH_SKY } from "./home/sky.mjs";
+import { SURFACE_EDITS } from "./home/surfaces.mjs";
 import { FILED, forClient, GROUNDS } from "./ground/grounds.mjs";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -166,9 +168,11 @@ const HOME_LAND = [SQUARES.x * 64, SQUARES.y * 64, (SQUARES.x + SQUARES.size) * 
 // no sun and no shadows. The game has that list, and the add-on has it too. That one comes as one checked file, so home
 // goes on its list after that check. A version of it without this list still works, only then home is dim again.
 export const SUN_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
+  'import { releaseApi } from "./releaseApi";', 'import { releaseApi } from "./releaseApi";\nimport { thicker } from "../../../game/plugins/uhd2010/grass";',
+], [
   "        const url = URL.createObjectURL(new Blob([bytes], { type: \"text/javascript\" }));",
   `        const outside = 'name:"OVERWORLD",hasSky:!0,isOverworld:!0,bounds:[';
-        const code: BlobPart = p.id !== "hd" ? bytes : new TextDecoder().decode(bytes).replace(outside, outside + "${JSON.stringify(HOME_LAND)},")
+        const code: BlobPart = p.id !== "hd" ? bytes : thicker(new TextDecoder().decode(bytes)).replace(outside, outside + "${JSON.stringify(HOME_LAND)},")
             // UHD's pictures of bumps have numbers below zero (uhd/textures.ts).
             .replaceAll("metadata.z > 0.0", "metadata.z != 0.0");
         const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));`,
@@ -231,8 +235,11 @@ export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
   ['import type { Camera } from "../../game/Camera";', 'import type { Camera } from "../../game/Camera";\nimport { golden } from "../../game/plugins/uhd2010/golden";'],
   ["entries: [{ binding: 0, visibility: GPU_SHADER_STAGE.VERTEX, buffer", "entries: [{ binding: 0, visibility: GPU_SHADER_STAGE.VERTEX | GPU_SHADER_STAGE.FRAGMENT, buffer"],
   ["        this.uniforms[18] = camera.getPosZ();", `        this.uniforms[18] = camera.getPosZ();\n        this.uniforms[19] = golden.on && this.modelId === ${SKY} ? 1 : 0;`],
+  ["    @location(0) color: vec4<f32>,\n};\n@vertex", "    @location(0) color: vec4<f32>,\n    @location(1) way: vec3<f32>,\n};\n@vertex"],
+  ["    out.color = color;\n", "    out.color = color;\n    out.way = position;\n"],
+  ["@fragment\nfn fs_hdrSkybox", `${SMOOTH_SKY}@fragment\nfn fs_hdrSkybox`],
   ["    return vec4<f32>(pow(max(input.color.rgb, vec3<f32>(0.0)), vec3<f32>(2.2)), input.color.a);",
-    "    let painted = pow(max(input.color.rgb, vec3<f32>(0.0)), vec3<f32>(2.2));\n    if (skybox.cameraPosition.w > 0.5) {\n        let y = min(painted, vec3<f32>(0.93));\n        let a = 2.51 - 2.43 * y;\n        let b = 0.03 - 0.59 * y;\n        return vec4<f32>((sqrt(b * b + 0.56 * a * y) - b) / (2.0 * a), input.color.a);\n    }\n    return vec4<f32>(painted, input.color.a);"],
+    "    if (skybox.cameraPosition.w > 0.5) {\n        let y = min(pow(homeSky(normalize(input.way)), vec3<f32>(2.2)), vec3<f32>(0.93));\n        let a = 2.51 - 2.43 * y;\n        let b = 0.03 - 0.59 * y;\n        return vec4<f32>((sqrt(b * b + 0.56 * a * y) - b) / (2.0 * a), input.color.a);\n    }\n    return vec4<f32>(pow(max(input.color.rgb, vec3<f32>(0.0)), vec3<f32>(2.2)), input.color.a);"],
 ]]];
 
 /** The server's side of the Slayer shop (skills/shop.mjs has the screen's): what it charges is what it shows, and blocking only takes points. */
@@ -323,7 +330,7 @@ export function install(tsps) {
   done.push("effects on monsters");
 
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
-  for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
+  for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror", "grass"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
   copy("uhd/textures/list.ts", join(tsps, "client/game/plugins/uhd2010/textures/list.ts"));
   cpSync(join(here, "uhd/textures"), join(tsps, "client/public/uhd"), { recursive: true, filter: (file) => !/\.(py|ts)$/.test(file) });
   for (const [file, edits] of SMOOTH_EDITS) edit(tsps, file, "smooth shadows", edits);
@@ -333,6 +340,7 @@ export function install(tsps) {
   writeFileSync(join(tsps, "client/rs/ground-list.ts"), forClient());
   for (const [file, edits] of GROUND_EDITS) edit(tsps, file, "ground with pictures", edits);
   for (const [file, edits] of SKY_EDITS) edit(tsps, file, "the sky at home", edits);
+  for (const [file, edits] of SURFACE_EDITS) edit(tsps, file, "home's stone and wood in HD", edits);
   addClientPlugin(tsps, "Home2010Plugin", "home", "the view at home");
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
