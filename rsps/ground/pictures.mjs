@@ -62,8 +62,8 @@ export function grass() {
   const blades = strokes(size, 34, 15000, (next) => ({ long: 5 + Math.floor(next() * 8), slope: (next() - 0.5) * 1.1, value: next() < 0.45 ? -1 : 0.4 + next() * 0.6 }));
   return paint(size, (x, y) => {
     const light = 0.5 + (wide(x, y) - 0.5) * 0.45 + (small(x, y) - 0.5) * 0.35 + (fine(x, y) - 0.5) * 0.22, blade = blades(x, y);
-    const base = mix([58, 92, 28], [112, 146, 52], light);
-    return blade < 0 ? mix(base, [38, 66, 20], -blade * 0.5) : mix(base, [150, 180, 78], blade * 0.45);
+    const base = mix([46, 80, 28], [88, 124, 50], light);
+    return blade < 0 ? mix(base, [30, 56, 20], -blade * 0.5) : mix(base, [124, 156, 74], blade * 0.45);
   });
 }
 
