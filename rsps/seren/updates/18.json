@@ -1,0 +1,15 @@
+{
+ "title": "UHD",
+ "kind": "A new look, one switch",
+ "new": [
+  "UHD: detailed ground, walls and roofs, soft shadows, richer light and a longer view",
+  "UHD x16: extra smooth edges on characters and buildings. This one is heavy, so it's for the strongest PCs",
+  "Turn either one on in the add-on list. Turn it off and your old settings come back",
+  "Type ::speedtest in the chat to see how smoothly your PC runs the game"
+ ],
+ "changed": [
+  "No more 60 FPS limit: the game now follows your screen",
+  "HD shadows are drawn bit by bit, for fewer stutters",
+  "When UHD gets too heavy, the world gets a little less sharp to stay smooth. Your windows and text stay sharp"
+ ]
+}
