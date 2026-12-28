@@ -226,7 +226,14 @@ export const SMOOTH_EDITS = [["client/render/webgpu/WebGPURenderer.ts", [
 export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
   "    return data && buildSkyboxGeometry(data.light(textureLoader, 64, 768, -50, -10, -50));",
   `    const own = modelId === ${SKY};\n    return data && buildSkyboxGeometry(data.light(textureLoader, own ? 128 : 64, own ? 1e6 : 768, -50, -10, -50));`,
-]]]];
+]]], ["client/render/webgpu/WebGPUSkybox.ts", [
+  // While UHD's evening is on, HD shows home's sky in the colours it was painted in.
+  ['import type { Camera } from "../../game/Camera";', 'import type { Camera } from "../../game/Camera";\nimport { golden } from "../../game/plugins/uhd2010/golden";'],
+  ["entries: [{ binding: 0, visibility: GPU_SHADER_STAGE.VERTEX, buffer", "entries: [{ binding: 0, visibility: GPU_SHADER_STAGE.VERTEX | GPU_SHADER_STAGE.FRAGMENT, buffer"],
+  ["        this.uniforms[18] = camera.getPosZ();", `        this.uniforms[18] = camera.getPosZ();\n        this.uniforms[19] = golden.on && this.modelId === ${SKY} ? 1 : 0;`],
+  ["    return vec4<f32>(pow(max(input.color.rgb, vec3<f32>(0.0)), vec3<f32>(2.2)), input.color.a);",
+    "    let painted = pow(max(input.color.rgb, vec3<f32>(0.0)), vec3<f32>(2.2));\n    if (skybox.cameraPosition.w > 0.5) {\n        let y = min(painted, vec3<f32>(0.93));\n        let a = 2.51 - 2.43 * y;\n        let b = 0.03 - 0.59 * y;\n        return vec4<f32>((sqrt(b * b + 0.56 * a * y) - b) / (2.0 * a), input.color.a);\n    }\n    return vec4<f32>(painted, input.color.a);"],
+]]];
 
 /** The server's side of the Slayer shop (skills/shop.mjs has the screen's): what it charges is what it shows, and blocking only takes points. */
 export const SHOP_EDITS = [["server/plugins/skills/slayer/Rewards.Slayer.js", [

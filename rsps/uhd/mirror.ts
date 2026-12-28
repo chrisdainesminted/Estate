@@ -5,6 +5,8 @@
  */
 export const mirror = { on: false };
 
+import { home } from "./golden";
+
 /** Where the game's drawing says what is water (install.mjs): 1 more than usual, and up to 1 again towards the shore. */
 const SHADER = /* wgsl */`
 struct Mirror {
@@ -37,6 +39,17 @@ fn sky(ray: vec3<f32>) -> vec3<f32> {
     return mix(m.horizon.rgb, m.zenith.rgb, smoothstep(-0.1, 0.7, -ray.y))
         + m.glow.rgb * (pow(near, 128.0) * 0.4 + pow(near, 32.0) * 0.25 + pow(near, 8.0) * 0.15);
 }
+/** The sky as it stands on the screen, the sun and clouds with it. Where the screen doesn't show it, HD's colours of it. */
+fn mirroredSky(ray: vec3<f32>) -> vec3<f32> {
+    let guess = sky(normalize((m.world * vec4<f32>(ray, 0.0)).xyz));
+    let clip = m.projection * vec4<f32>(ray, 0.0);
+    if (clip.w <= 0.001) { return guess; }
+    let uv = vec2<f32>(clip.x / clip.w * 0.5 + 0.5, 0.5 - clip.y / clip.w * 0.5);
+    let out = max(max(-uv.x, uv.x - 1.0), max(-uv.y, uv.y - 1.0));
+    let on = clamp(uv, vec2<f32>(0.002), vec2<f32>(0.998));
+    if (out > 0.3 || depthAt(on) < 1.0) { return guess; }
+    return mix(guess, textureSampleLevel(scene, smooth_, on, 0.0).rgb, 1.0 - smoothstep(0.0, 0.3, out));
+}
 /** Two sets of small waves crossing each other: how far the surface leans. */
 fn waves(at: vec2<f32>, t: f32) -> vec2<f32> {
     var lean = vec2<f32>(0.0);
@@ -66,7 +79,7 @@ fn waves(at: vec2<f32>, t: f32) -> vec2<f32> {
     let ray = reflect(eye, up);
     let steep = clamp(-dot(eye, up), 0.0, 1.0);
 
-    var mirrored = sky(normalize((m.world * vec4<f32>(ray, 0.0)).xyz));
+    var mirrored = mirroredSky(ray);
     var from_ = 0.0;
     var to = 0.0;
     var step = 0.12;
@@ -107,7 +120,7 @@ fn waves(at: vec2<f32>, t: f32) -> vec2<f32> {
     // The edge: a soft bright line that comes and goes with the waves.
     let wash = waves(ground.xz * 1.3, t * 1.4).x * 0.09;
     let edge = smoothstep(0.55, 0.92, shore + wash);
-    colour = mix(colour, (m.horizon.rgb + vec3<f32>(0.35)) * 0.9, edge * 0.5);
+    colour = mix(colour, (min(m.horizon.rgb, vec3<f32>(0.7)) + vec3<f32>(0.35)) * 0.9, edge * 0.5);
     return vec4<f32>(mix(here.rgb, colour, water), 1.0);
 }`;
 
@@ -160,6 +173,8 @@ class Pass {
         n.set(camera.projectionMatrix, 0); n.set(inverse(camera.projectionMatrix), 16);
         n.set(camera.viewMatrix, 32); n.set(inverse(camera.viewMatrix), 48);
         n.set(sky.subarray(0, 4), 64); n.set(sky.subarray(8, 12), 68); n.set(sky.subarray(12, 16), 72); n.set(sky.subarray(16, 20), 76);
+        // Home's sky is painted, and HD doesn't know its colours.
+        if (home.here) home.mirrored.forEach((colour, i) => n.set(colour, 68 + i * 4));
         n.set([width, height, 1 / width, 1 / height, water.steep, water.flat, water.own, performance.now() / 1000 % 3600], 80);
         this.device.queue.writeBuffer(this.buffer, 0, n);
         const pass = encoder.beginRenderPass({ label: "mirror", colorAttachments: [{ view: this.view!, loadOp: "clear", storeOp: "store" }] });
