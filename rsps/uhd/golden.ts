@@ -7,9 +7,14 @@ interface Sky { update(options: { daylightCycle: string }, light: Light, frame: 
 export const golden = {
     on: false,
     /** How high the sun stands, and where, in degrees: 270 is the west. */
-    sun: [17, 262] as [number, number],
-    light: { ambient: 1.05, ambientColor: [0.62, 0.68, 0.95] as Colour, lightStrength: 6.4, directionalColor: [1, 0.86, 0.66] as Colour, fogDepth: 7 },
+    sun: [8.5, 281] as [number, number],
+    light: { ambient: 4.6, ambientColor: [0.62, 0.68, 0.95] as Colour, lightStrength: 8, directionalColor: [1, 0.86, 0.66] as Colour, fogDepth: 7 },
     haze: [0.93, 0.74, 0.55] as Colour,
+    /** The sky: orange where it meets the land, blue above, with a warm glow around the sun. */
+    sky: {
+        customGradient: true, horizonWidth: 24, skyFogDensity: 0.35, starVisibility: 0, nebulaVisibility: 0, hideMoon: true,
+        profile: { horizon: [{ altitude: 0, color: "#FFB070" }], zenith: [{ altitude: 0, color: "#5B8FD6" }], sunGlow: [{ altitude: 0, color: "#FFD08A" }] },
+    },
 };
 
 const seen = new WeakSet<object>();
@@ -26,7 +31,7 @@ export function goldenHour(hd: any): void {
         if (!golden.on || !area?.hasSky || (typeof profile === "object" ? profile.sunAngles : profile && profile !== "GIELINOR")) return update(options, light, frame);
         if (sun !== golden.sun.join()) { sun = golden.sun.join(); copies = new WeakMap(); }
         let copy = copies.get(area);
-        if (!copy) copies.set(area, copy = { ...area, profile: { ...(typeof profile === "object" ? profile : { parent: "GIELINOR" }), sunAngles: golden.sun } });
+        if (!copy) copies.set(area, copy = { ...area, profile: { parent: "GIELINOR", ...(typeof profile === "object" ? profile : {}), ...golden.sky, sunAngles: golden.sun } });
         update(options, { ...light, ...golden.light }, { ...frame, area: copy, fogColor: golden.haze });
     };
 }

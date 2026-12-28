@@ -2,7 +2,9 @@
 python3 poster.py <picture> <title> <kind> <font.ttf> <out.png> [left,top,right,bottom] [picture of a window]   (needs Pillow; the font is Cinzel, SIL Open Font License)
 The four numbers cut a piece out of the picture. With another picture behind them they cut that one instead: it stands whole
 above the name, with the first one dimmed behind it.
+SHADE=90 before the command darkens the bottom less than usual (235), for a picture that should show there too.
 """
+import os
 import sys
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
@@ -23,7 +25,7 @@ if window:
     left, top = (W - window.width) // 2, 24 + (462 - window.height) // 2
     game.paste((0, 0, 0), (left - 3, top - 3, left + window.width + 3, top + window.height + 3))
 dark = Image.new("L", (1, H))
-dark.putdata([round(235 * max(0, (y / H - .42) / .58) ** 1.3) for y in range(H)])
+dark.putdata([round(int(os.environ.get("SHADE", 235)) * max(0, (y / H - .42) / .58) ** 1.3) for y in range(H)])
 game.paste(Image.new("RGB", (W, H), (3, 10, 16)), (0, 0), dark.resize((W, H)))
 if window: game.paste(window, (left, top))
 
