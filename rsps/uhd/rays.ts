@@ -1,12 +1,12 @@
 /**
  * Rays of light around a low sun. Where the open sky near the sun shows on the screen, it is smeared away from the sun over
- * whatever stands in front of it, so that towers, trees and pillars cut dark gaps into it. All of that happens in a picture a
+ * whatever stands in front of it, in beams, and towers, trees and pillars cut dark gaps into them. All of that happens in a picture a
  * quarter as wide and high as the screen, which is then laid over it softly.
  */
 export const rays = {
     on: false,
     /** How bright they are, and how much of the way to the sun they reach. */
-    strong: 0.55, long: 0.9,
+    strong: 0.7, long: 0.9,
     /** Home's painted sky is a thing in the world like any other, this many tiles away (home/sky.mjs). */
     painted: 57,
 };
@@ -57,10 +57,18 @@ fn smear(uv: vec2<f32>, reach: f32) -> vec4<f32> {
 @fragment fn long_(spot: Spot) -> @location(0) vec4<f32> { return smear(spot.uv, r.more.y); }
 @fragment fn short_(spot: Spot) -> @location(0) vec4<f32> { return smear(spot.uv, r.more.y / ${TAPS}.0); }
 
-/** Over the picture. There is more lit air in front of what is far away. */
+/** Beams, some wide and some thin, that drift slowly past each other as they do behind clouds. */
+fn beams(uv: vec2<f32>) -> f32 {
+    let way = (uv - r.sun.xy) * vec2<f32>(r.size.x / r.size.y, 1.0);
+    let turn = atan2(way.y, way.x);
+    let t = r.more.z;
+    let sum = sin(turn * 7.0 + 1.3 + t * 0.05) + sin(turn * 13.0 - 2.1 - t * 0.07) * 0.8 + sin(turn * 23.0 + 0.4 + t * 0.04) * 0.55 + sin(turn * 41.0 + t * 0.09) * 0.25;
+    return 0.16 + 1.44 * pow(clamp(sum / 5.2 + 0.5, 0.0, 1.0), 2.2);
+}
+/** Over the picture. There is more lit air in front of what is far away, and the sun itself stays as it is. */
 @fragment fn over(spot: Spot) -> @location(0) vec4<f32> {
     let air = 0.3 + 0.7 * (1.0 - exp(-away(spot.uv) * 0.035));
-    return vec4<f32>(r.colour.rgb * textureSampleLevel(picture, smooth_, spot.uv, 0.0).r * air, 0.0);
+    return vec4<f32>(r.colour.rgb * textureSampleLevel(picture, smooth_, spot.uv, 0.0).r * air * beams(spot.uv) * (0.12 + 0.88 * smoothstep(0.09, 0.34, fromSun(spot.uv))), 0.0);
 }`;
 
 /** East, down and north. */
@@ -119,7 +127,7 @@ export class RayPass {
         }
         const strong = rays.strong * left, n = this.numbers;
         n.set(unproject, 0);
-        n.set([width, height, 1 / width, 1 / height, x, y, 0, 0, 1.0 * strong, 0.72 * strong, 0.36 * strong, 0, painted ? rays.painted : 1e5, rays.long, 0, 0], 16);
+        n.set([width, height, 1 / width, 1 / height, x, y, 0, 0, 1.0 * strong, 0.72 * strong, 0.36 * strong, 0, painted ? rays.painted : 1e5, rays.long, performance.now() / 1000 % 3600, 0], 16);
         this.device.queue.writeBuffer(this.buffer, 0, n);
         const [one, two] = this.small;
         // The first step only looks at depths, but every step is given a picture.
