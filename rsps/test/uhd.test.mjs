@@ -69,7 +69,9 @@ test("every picture in the list is there, and no tree is left with the game's do
 test("the search for what water mirrors never stops at the water it began on", () => {
   const code = readFileSync(new URL("../uhd/mirror.ts", import.meta.url), "utf8");
   const search = code.slice(code.indexOf("for (var i = 0; i < 44"), code.indexOf("let shine"));
-  assert.match(code, /fn hidden[^}]*textureLoad\(scene, dot_, 0\)\.a > 1\.02\) \{ return -1\.0; \}/);
+  assert.match(code, /fn hidden[^}]*dotAt\(probe\.xy\)\.a > 1\.02\) \{ return -1\.0; \}/);
   assert.equal(search.match(/hidden\(/g).length, 3);
   assert.doesNotMatch(search, /depthAt/);
+  // Nor does it ever show the water's own flat blue as something mirrored.
+  assert.match(search, /own\.a <= 1\.02/);
 });

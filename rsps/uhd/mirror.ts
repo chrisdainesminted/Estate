@@ -32,14 +32,17 @@ fn seen(at: vec3<f32>) -> vec3<f32> {
 fn depthAt(uv: vec2<f32>) -> f32 {
     return textureLoad(depths, clamp(vec2<i32>(uv * m.size.xy), vec2<i32>(0), vec2<i32>(m.size.xy) - 1), 0);
 }
+/** The picture's own dot there: no blend of water and land. Water has more than 1 as its fourth number. */
+fn dotAt(uv: vec2<f32>) -> vec4<f32> {
+    return textureLoad(scene, clamp(vec2<i32>(uv * m.size.xy), vec2<i32>(0), vec2<i32>(m.size.xy) - 1), 0);
+}
 /**
  * How far a spot on the line of sight lies behind what the screen shows there. The ray goes up from water, so it is never
  * behind water: far away one dot covers so much of it that the ray would otherwise meet the very water it left.
  */
 fn hidden(probe: vec3<f32>) -> f32 {
-    let dot_ = clamp(vec2<i32>(probe.xy * m.size.xy), vec2<i32>(0), vec2<i32>(m.size.xy) - 1);
-    if (textureLoad(scene, dot_, 0).a > 1.02) { return -1.0; }
-    return probe.z + place(probe.xy, textureLoad(depths, dot_, 0)).z;
+    if (dotAt(probe.xy).a > 1.02) { return -1.0; }
+    return probe.z + place(probe.xy, depthAt(probe.xy)).z;
 }
 /** The colours of HD's sky, without its stars. */
 fn sky(ray: vec3<f32>) -> vec3<f32> {
@@ -111,9 +114,17 @@ fn waves(at: vec2<f32>, t: f32) -> vec2<f32> {
             // Still well behind it there: the ray went past the back of something, and on.
             let end = seen(at + ray * far);
             if (hidden(end) < 0.15 + far * 0.04 + end.z * 0.008) {
-                let edge = min(min(end.x, 1.0 - end.x), end.y);
-                mirrored = mix(mirrored, textureSampleLevel(scene, smooth_, end.xy, 0.0).rgb, smoothstep(0.0, 0.08, edge));
-                break;
+                // The game's water rises towards its shores, so close to one the ray runs into the very edge of the land, or
+                // of what swims there. As far above that edge as this spot lies below it is what the water shows.
+                var spot = end.xy;
+                if (dotAt(seen(at + ray * near).xy).a > 1.02) { spot = end.xy * 2.0 - uv; }
+                let own = dotAt(spot);
+                if (own.a <= 1.02) {
+                    let blend = textureSampleLevel(scene, smooth_, spot, 0.0);
+                    let edge = min(min(spot.x, 1.0 - spot.x), spot.y);
+                    mirrored = mix(mirrored, select(own.rgb, blend.rgb, blend.a <= 1.02), smoothstep(0.0, 0.08, edge));
+                    break;
+                }
             }
         }
         before = behind <= 0.0;
