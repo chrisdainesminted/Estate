@@ -121,6 +121,7 @@ the world to snow every winter.
   them; `uhd/textures.ts` puts them in the place of the game's and HD's. The grain in them comes from photographs by
   [Poly Haven](https://polyhaven.com) (CC0: free for any use). Those named `fine-…` are pictures of
   [117 HD](https://github.com/117HD/RLHD) (BSD 2-Clause), made sharper.
+- A golden evening sun (`uhd/golden.ts`) and water that mirrors the world (`uhd/mirror.ts`) are in there too, not switched on (`golden.on`, `mirror.on`).
 - **UHD x16** is a second switch, also off: edges as smooth as 16 dots for each one on the screen. Browsers give 4 at
   most, so the world is drawn at twice the size. That is about three times the work.
 - To run smoothly, HD's shadows are drawn a few things at a time, not all in one frame
@@ -214,7 +215,7 @@ unlocks. They must have taken off what they wear and sent their familiar away.
   | Normal | (T2) | Red | +105 | +80 | +12% |
   | Hard | (T3) | Gold | +115 | +90 | +20% |
 
-  A weapon changes with its owner's rate. The longsword and the bow have the 3rd age ones' shapes. The
+  A weapon changes with its owner's rate. The longsword and the bow have the 3rd age ones' shapes, with the longsword moved into the fist (`prestige/sword.mjs`). The
   staff's shape is our own: `prestige/staff.mjs` makes it, twisted wood with a crown of blades,
   and `prestige/shots.mjs` gives its spell the same colour.
 

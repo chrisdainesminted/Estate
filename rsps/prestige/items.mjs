@@ -28,10 +28,13 @@ export const TIERS = {
 };
 /** The numbers the game knows our own staff's three files by. It keeps the first million for its own. */
 export const STAFF_MODELS = { 1510001: "dominion-staff/drop.dat", 1510002: "dominion-staff/equip.dat", 1510003: "dominion-staff/equip-female.dat" };
+/** And the longsword's, which prestige/sword.mjs makes. */
+export const SWORD_MODELS = { 1510010: "dominion-sword/equip.dat" };
 /** The same for the Royal seal's one. */
 export const SEAL_MODELS = { 1510004: "dominion-seal/drop.dat" };
 /** And for the upgrade token and the rune shard. */
 export const UPGRADE_MODELS = { 1510005: "dominion-upgrade/token.dat", 1510006: "dominion-upgrade/shard.dat" };
+const SWORD = +Object.keys(SWORD_MODELS)[0];
 const [DROP, EQUIP, EQUIP_FEMALE] = Object.keys(STAFF_MODELS).map(Number);
 const black = (light) => [0, 0, light];
 /** Shades of any colour, as the nearest to black that still tells them apart. */
@@ -42,6 +45,7 @@ const SHAPES = {
   // The hilt has the colour.
   longsword: {
     baseItemId: 12426, itemDef: { weaponInterface: "LONGSWORD" },
+    objType: { maleModel: SWORD, femaleModel: SWORD },
     paint: (tint) => [...darkened(12, 16, 20, 57, 74, 86, 43146, 43150), ...shades(tint, [[21766, 1.1], [43910, 1.3], [42896, 1.3], [43920, 1.45], [43922, 1.45], [43928, 1.6]])],
     bonuses: ({ accuracy, strength }) => [accuracy - 10, accuracy, 0, 0, 0, 0, 0, 0, 0, 0, strength, 0, 0, 0],
   },
@@ -95,8 +99,8 @@ export const ITEMS = [
     return make(item, tierName(name, rate), tier.says, baseItemId, { inventoryActions: WIELD, ...objType, ...recolour(paint(tier.colour)) }, { ...itemDef, bonuses: bonuses(tier) });
   })),
 ];
-// One of them has to bring the files, for all three.
-ITEMS.at(-1).models = STAFF_MODELS;
+// One of them has to bring the files, for all of them.
+ITEMS.at(-1).models = { ...STAFF_MODELS, ...SWORD_MODELS };
 
 /** Puts them at the end of the game's list of extra items, in place of any of ours already there. `text` is that file. */
 export function addItems(text) {

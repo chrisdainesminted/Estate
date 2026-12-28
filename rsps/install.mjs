@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeArt, VERSION } from "./frame/art.mjs";
-import { addItems, SEAL_MODELS, STAFF_MODELS, UPGRADE_MODELS } from "./prestige/items.mjs";
+import { addItems, SEAL_MODELS, STAFF_MODELS, SWORD_MODELS, UPGRADE_MODELS } from "./prestige/items.mjs";
 import { addShots, SHOTS } from "./prestige/shots.mjs";
 import { SEAL } from "./prestige/seal.mjs";
 import { MODELS } from "./prestige/staff.mjs";
@@ -20,6 +20,8 @@ import { COMPLETIONIST_EDITS } from "./completionist/edits.mjs";
 import { SHARD, TOKEN } from "./upgrade/shapes.mjs";
 import { RUNE_MODELS } from "./completionist/runes.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
+import { holdSword, WORN } from "./prestige/sword.mjs";
+import { Store } from "./cache/store.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** Our own scripts on the game page. */
@@ -196,8 +198,8 @@ export const GROUND_EDITS = [["client/rs/scene/SceneBuilder.ts", [
 
 /** HD's shadows a few things at a time (uhd/shadows.ts), and a drawing size that follows the frame rate (uhd/sharpness.ts). */
 export const SMOOTH_EDITS = [["client/render/webgpu/WebGPURenderer.ts", [
-  ['import { getPerformancePolicy, webgpuSampleCount,', 'import { spreadShadows, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { sharpness } from "../../game/plugins/uhd2010/sharpness";\nimport { betterTextures } from "../../game/plugins/uhd2010/textures";\nimport * as uhdPictures from "../../game/plugins/uhd2010/textures/list";\nimport { getPerformancePolicy, webgpuSampleCount,'],
-  ["        const extension = world.extension;\n        const gpu", "        const extension = world.extension;\n        spreadShadows(extension);\n        betterTextures(extension, world.pictureNumbers, uhdPictures);\n        const gpu"],
+  ['import { getPerformancePolicy, webgpuSampleCount,', 'import { spreadShadows, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { sharpness } from "../../game/plugins/uhd2010/sharpness";\nimport { betterTextures } from "../../game/plugins/uhd2010/textures";\nimport { goldenHour } from "../../game/plugins/uhd2010/golden";\nimport { mirrorWater } from "../../game/plugins/uhd2010/mirror";\nimport * as uhdPictures from "../../game/plugins/uhd2010/textures/list";\nimport { getPerformancePolicy, webgpuSampleCount,'],
+  ["        const extension = world.extension;\n        const gpu", "        const extension = world.extension;\n        spreadShadows(extension);\n        goldenHour(extension);\n        mirrorWater(extension);\n        betterTextures(extension, world.pictureNumbers, uhdPictures);\n        const gpu"],
   ["drawWorldDepth(pass: GPURenderPassEncoder, shadow: Frustum): void {", "drawWorldDepth(pass: GPURenderPassEncoder, shadow: Frustum, slice?: Slice): void {"],
   ["map.drawDepth(pass, roof, visibility);", "map.drawDepth(pass, roof, visibility, slice);"],
   ["            ? resolveSceneScale(this.osrsClient.clientPlugins.sceneResolutionScale(), useHdrTarget ? hd?.sceneResolutionScale : undefined)",
@@ -214,6 +216,11 @@ export const SMOOTH_EDITS = [["client/render/webgpu/WebGPURenderer.ts", [
   ["                    if (blockVisibility < 0) {", "                    if (slice && blockVisibility >= 0 && !due(slice, batch, block)) blockVisibility = -1;\n                    if (blockVisibility < 0) {"],
 ]], ["client/render/webgpu/WorldResources.ts", [
   ["    private readonly textureIdIndexMap: Map<number, number>;", "    private readonly textureIdIndexMap: Map<number, number>;\n    /** The place of each of the game's pictures. */\n    get pictureNumbers(): ReadonlyMap<number, number> { return this.textureIdIndexMap; }"],
+]], ["client/render/webgpu/shaders/main.frag.wgsl.ts", [
+  // HD's own drawing keeps what is water, and how near the shore, for the mirroring (uhd/mirror.ts).
+  ["    var isFloorWater = false;", "    var isFloorWater = false;\n    var waterMark = 0.0;"],
+  ["        isFloorWater = waterMask.water > 0.5;", "        isFloorWater = waterMask.water > 0.5;\n        if (isFloorWater) { waterMark = 1.0 + clamp(waterMask.shore, 0.0, 1.0); }"],
+  ["alpha * mapU.u_worldEntityOpacity);", "alpha * mapU.u_worldEntityOpacity${ext ? \" + waterMark\" : \"\"});"],
 ]]];
 
 /** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
@@ -310,7 +317,7 @@ export function install(tsps) {
   done.push("effects on monsters");
 
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
-  for (const part of ["settings", "shadows", "sharpness", "textures"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
+  for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
   copy("uhd/textures/list.ts", join(tsps, "client/game/plugins/uhd2010/textures/list.ts"));
   cpSync(join(here, "uhd/textures"), join(tsps, "client/public/uhd"), { recursive: true, filter: (file) => !/\.(py|ts)$/.test(file) });
   for (const [file, edits] of SMOOTH_EDITS) edit(tsps, file, "smooth shadows", edits);
@@ -377,6 +384,15 @@ export async function installArt(tsps, options) {
   return true;
 }
 
+/** Makes the worn longsword from the game's files (prestige/sword.mjs). */
+export function installSword(tsps) {
+  const store = new Store(join(tsps, "server/caches", readFileSync(join(tsps, "server/target.txt"), "utf8").trim()));
+  const file = join(tsps, "server/data/models", Object.values(SWORD_MODELS)[0]);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, holdSword([...store.files(7, WORN).values()][0]));
+  store.close();
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (!process.argv[2]) {
     console.error("Usage: node install.mjs <path to the tsps folder>");
@@ -389,6 +405,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await installArt(tsps);
     console.log("Building the dungeons into a copy of the game's files. This takes a few minutes the first time.");
     await installStore(tsps);
+    installSword(tsps);
     console.log("Done.");
   } catch (error) {
     console.error(error.message);
