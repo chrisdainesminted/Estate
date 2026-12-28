@@ -48,12 +48,12 @@ test("what a player changed while it was on stays theirs, and HD goes off again 
   assert.equal(mine.saved.get("hd.groundTextures"), "false");
 });
 
-test("the golden sun, the mirroring water, the sharper pictures and the thick grass come and go with UHD", () => {
+test("the golden sun, the mirroring water, the sun's rays, the sharper pictures and the thick grass come and go with UHD", () => {
   const plugin = readFileSync(new URL("../uhd/Uhd2010Plugin.ts", import.meta.url), "utf8"), all = readFileSync(new URL("../uhd/evening.ts", import.meta.url), "utf8");
   assert.match(plugin, /startUp[^}]*evening\(true\)/);
   assert.match(plugin, /shutDown[^}]*evening\(false\)/);
-  assert.match(all, /golden\.on = mirror\.on = textures\.on = on;\s*lush\(on\);/);
-  for (const part of ["golden", "mirror", "textures"]) assert.match(readFileSync(new URL(`../uhd/${part}.ts`, import.meta.url), "utf8"), /\bon: false/, "HD without UHD has none of them");
+  assert.match(all, /golden\.on = mirror\.on = rays\.on = textures\.on = on;\s*lush\(on\);/);
+  for (const part of ["golden", "mirror", "rays", "textures"]) assert.match(readFileSync(new URL(`../uhd/${part}.ts`, import.meta.url), "utf8"), /\bon: false/, "HD without UHD has none of them");
 });
 
 test("leaves and tufts on the ground keep their own colour", () => assert.equal(UHD.recolorGroundObjects, "false"));

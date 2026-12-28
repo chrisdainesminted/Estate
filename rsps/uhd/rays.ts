@@ -6,7 +6,7 @@
 export const rays = {
     on: false,
     /** How bright they are, and how much of the way to the sun they reach. */
-    strong: 0.7, long: 0.9,
+    strong: 0.42, long: 0.9,
     /** Home's painted sky is a thing in the world like any other, this many tiles away (home/sky.mjs). */
     painted: 57,
 };
