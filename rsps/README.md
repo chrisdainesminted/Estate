@@ -114,6 +114,9 @@ the world to snow every winter.
 - A world can't switch HD on by itself. TSPS lets a world require add-ons, but that
   applies at login and HD has to be on before the game starts drawing. That is why
   the settings load with the page.
+- **UHD** is a switch in the list of add-ons, off until a player wants it (`uhd/`). It adds detailed ground, walls
+  and roofs, softer shadows and richer light to HD, and leaves out loose grass, mist and blur. Switched off, every
+  setting goes back to what the player had. It needs a good graphics card.
 - How far you can see depends on the PC. TSPS rates the graphics card at start-up
   and limits a slow one to 12 or 20 tiles.
 - The strip of add-on buttons on the right starts hidden. Point at the right edge of

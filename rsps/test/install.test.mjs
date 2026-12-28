@@ -77,8 +77,8 @@ test("puts the settings and look in place, and running it twice changes nothing"
   const first = files.map((file) => read(dir, file));
   assert.equal(first[0].split("look.js").length, 2);
   assert.equal(JSON.parse(first[2]).plugins.TutorialIsland, false);
-  assert.match(first[4], /^import \{ Upgrade2010Plugin \}.*\nimport \{ Home2010Plugin \}.*\nimport \{ Skills2010Plugin \}.*\nimport \{ Frame2010Plugin \}/);
-  assert.match(first[4], /= \[\n    Upgrade2010Plugin,\n    Home2010Plugin,\n    Skills2010Plugin,\n    Frame2010Plugin,\n    ConfigPlugin,\n\];/);
+  assert.match(first[4], /^import \{ Upgrade2010Plugin \}.*\nimport \{ Home2010Plugin \}.*\nimport \{ Uhd2010Plugin \}.*\nimport \{ Skills2010Plugin \}.*\nimport \{ Frame2010Plugin \}/);
+  assert.match(first[4], /= \[\n    Upgrade2010Plugin,\n    Home2010Plugin,\n    Uhd2010Plugin,\n    Skills2010Plugin,\n    Frame2010Plugin,\n    ConfigPlugin,\n\];/);
   assert.match(read(dir, "client/game/plugins/frame2010/Frame2010Plugin.ts"), /class Frame2010Plugin/);
   assert.match(read(dir, "server/plugins/imported/Frame2010.plugin.js"), /name: "Frame2010"/);
   assert.match(first[3], /^HOST=127\.0\.0\.1$/m);

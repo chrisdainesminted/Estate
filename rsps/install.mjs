@@ -282,6 +282,8 @@ export function install(tsps) {
   done.push("effects on monsters");
 
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
+  copy("uhd/settings.ts", join(tsps, "client/game/plugins/uhd2010/settings.ts"));
+  addClientPlugin(tsps, "Uhd2010Plugin", "uhd", "the UHD switch");
   copy("ground/ground.ts", join(tsps, "client/rs/ground.ts"));
   writeFileSync(join(tsps, "client/rs/ground-list.ts"), forClient());
   for (const [file, edits] of GROUND_EDITS) edit(tsps, file, "ground with pictures", edits);
