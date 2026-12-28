@@ -314,6 +314,22 @@ The places are listed in `teleports/server/Places.Teleports.js`, and the monster
 `windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the pet's), red and gold
 (Dungeon Complete and what a prestige lets you pick) or white marble (Prestige): its `LOOKS`.
 
+## Ground: how all of our land is made
+
+Everything we lay ourselves (home, the hidden cave, the sun court) goes through `ground/`, and so should anything new:
+
+1. **Pick or add a ground** in `ground/grounds.mjs`. A new kind is one line: a name, its picture from
+   `ground/pictures.mjs`, how many tiles the picture covers, and what HD takes it for. Its numbers, its files, the colour
+   on the map, the game's drawing of it and HD all follow from that line.
+2. **Paint tiles by name**: `tile.ground = "grass"`. No numbers, shapes or turns. `tile.firm` keeps a floor's straight
+   edge, as in a building; `tile.cut` is a corner in the air.
+3. **Call `smooth(at, wide, deep)`** (`ground/smooth.mjs`) when all is painted. It rounds off corners, turns steps into
+   slanting lines, clears up stray tiles, and lays the later ground of the list over the earlier one.
+
+The game itself only has pictures for floors that lie on others, one tile each. `ground/ground.ts` gives them to ground
+of ours of every kind, as big as we like. After a change to the list or a map, raise `VERSION` in
+`dungeoneering/build.mjs`.
+
 ## Player stores
 
 The exchange clerks, at home and everywhere else, open a wall of player stores, in the look the exchange had in 2010. Nothing is

@@ -1,5 +1,6 @@
 // The land of home: what every tile is made of, what stands on it, and where one can walk.
 import { createRequire } from "node:module";
+import { smooth } from "../ground/smooth.mjs";
 import { random } from "./shape.mjs";
 import { BRIDGE_WIDTH, cornersOn } from "./pieces.mjs";
 
@@ -9,9 +10,6 @@ const { TILES, SQUARES, MAIN, TEMPLE, WEST, EAST, SOUTH, ISLANDS, FACING, turned
 /** The ground lies this high, and the temple's floor as high as ground can (steps of a sixteenth of a tile). */
 const GROUND = 220, HIGH = 255;
 export const RISE = (HIGH - GROUND) * 8;
-/** Our floors, by the number the game files them under, and the game's own moving water. */
-export const FLOORS = { lawn: 900, lawn2: 901, moss: 1900, bridge: 1901, slabs: [1902, 1903, 1904, 1905] };
-const WATER = 5;
 /** How wide and deep the game's own things are, where that isn't one tile. */
 const SIZE = { 409: [2, 1], 31858: [2, 2], 29241: [2, 2], 11730: [2, 2], 11729: [2, 2], 11734: [2, 2], 11731: [2, 2], 10822: [3, 3], 1276: [2, 2], 51772: [4, 4], 36681: [2, 2] };
 const TREES = [10822, 1276, 51772, 36681], FLOWERS = [1193, 1196, 1198, 1187, 3904, 3906, 4735, 4736, 4738];
@@ -75,32 +73,34 @@ export function makeLand(piece) {
   /** Puts one of ours down. It takes no room by itself. */
   const own = (name, x, y, turn = 0) => things.push([piece(name), x, y, turn]);
 
-  const paint = (at, overlay, shape = 0, rotation = 0) => Object.assign(at, { overlay: overlay + 1, shape: shape * 4 + rotation, underlay: undefined });
-  const lay = (x, y) => { paint(tile(x, y), FLOORS.slabs[(x & 1) + 2 * (1 - (y & 1))]); paved.add(key(x, y)); water.delete(key(x, y)); };
-  /** Slabs over a rectangle of land; some are missing along its sides. */
-  const pave = (x1, y1, x2, y2, worn = 0) => every(x1, y1, x2, y2, (x, y) => { if (isLand(x, y) && !((x === x1 || x === x2 || y === y1 || y === y2) && next() < worn)) lay(x, y); });
+  /** Tiles only get the name of their ground here. How it looks where two kinds meet is for ground/smooth.mjs. */
+  const paint = (at, ground, firm) => Object.assign(at, { ground, firm });
+  const lay = (x, y, firm) => { paint(tile(x, y), "slabs", firm); paved.add(key(x, y)); water.delete(key(x, y)); };
+  /** Where grass has grown over the side of a path, in long bays: true for this much of it. */
+  const grown = (x, y, much) => (Math.sin(x * 0.7 + y * 0.5) + Math.sin(y * 0.8 - x * 0.3)) / 4 + 0.5 < much;
+  /** Slabs over a rectangle of land; along its sides the grass has some of them. */
+  const pave = (x1, y1, x2, y2, worn = 0) => every(x1, y1, x2, y2, (x, y) => { if (isLand(x, y) && !((x === x1 || x === x2 || y === y1 || y === y2) && grown(x, y, worn))) lay(x, y); });
 
   for (const island of ISLANDS) {
     const size = Math.ceil(island.r * 1.15) + 1;
     every(island.x - size, island.y - size, island.x + size, island.y + size, (x, y) => {
       const on = cornersOn(island, x, y), count = on.filter(Boolean).length;
-      if (count === 4) { tile(x, y).underlay = (next() < 0.35 ? FLOORS.lawn2 : FLOORS.lawn) + 1; land.add(key(x, y)); }
-      // A corner cut off: half a tile, turned so that the missing corner is the one in the air.
-      if (count === 3) paint(tile(x, y), FLOORS.moss, 1, [2, 1, 0, 3][on.indexOf(false)]);
+      if (count === 4) { paint(tile(x, y), "grass"); land.add(key(x, y)); }
+      if (count === 3) { paint(tile(x, y), "grass"); tile(x, y).cut = on.indexOf(false); }
     });
     for (let quarter = 0; quarter < 4; quarter++) own(`under:${island.name}:${quarter}`, island.x, island.y);
   }
 
   STREAMS.forEach(([island, dx, dy, way, wide = 2.6], i) => {
     const [sx, sy] = FACING[way].step, [x0, y0] = [island.x + dx, island.y + dy];
-    const wet = (x, y) => { if (isLand(x, y)) { paint(tile(x, y), WATER); water.add(key(x, y)); } };
+    const wet = (x, y) => { if (isLand(x, y)) { paint(tile(x, y), "water"); water.add(key(x, y)); } };
     every(x0 - 5, y0 - 5, x0 + 5, y0 + 5, (x, y) => { if (Math.hypot(x - x0, y - y0) < wide) wet(x, y); });
     let far = 0;
     for (; [-1, 0, 1].some((side) => isLand(x0 + sx * far + sy * side, y0 + sy * far + sx * side)); far++) for (const side of [-1, 0, 1]) wet(x0 + sx * far + sy * side, y0 + sy * far + sx * side);
     // The sheet of water starts past the last place where all three tiles of the stream still have ground under them.
     while (![-1, 0, 1].every((side) => isLand(x0 + sx * far + sy * side, y0 + sy * far + sx * side))) far--;
     // The cut-off corners beyond it are water too, and the sheet lies over them.
-    for (const out of [1, 2]) for (const side of [-1, 0, 1]) { const at = tile(x0 + sx * (far + out) + sy * side, y0 + sy * (far + out) + sx * side); if (at.overlay === FLOORS.moss + 1) at.overlay = WATER + 1; }
+    for (const out of [1, 2]) for (const side of [-1, 0, 1]) { const at = tile(x0 + sx * (far + out) + sy * side, y0 + sy * (far + out) + sx * side); if (at.cut !== undefined) at.ground = "water"; }
     own(`fall:${i % FALLS.length}`, x0 + sx * (far + 1), y0 + sy * (far + 1), FACING[way].turn);
   });
 
@@ -112,11 +112,11 @@ export function makeLand(piece) {
     const size = Math.ceil(island.r);
     every(island.x - size, island.y - size, island.x + size, island.y + size, (x, y) => {
       const d = Math.hypot(x - island.x, y - island.y), square = island === TEMPLE || island === SOUTH ? 0 : island.r * 0.42;
-      if (isLand(x, y) && ((d < square && next() > (d > square * 0.86 ? 0.3 : 0)) || Math.abs(d - island.r * 0.84) < 1.5)) lay(x, y);
+      if (isLand(x, y) && ((d < square && !(d > square * 0.86 && grown(x, y, 0.3))) || Math.abs(d - island.r * 0.84) < 1.5)) lay(x, y);
     });
   }
 
-  const round = ([x0, y0], r) => every(x0 - 8, y0 - 8, x0 + 8, y0 + 8, (x, y) => { const d = Math.hypot(x - x0, y - y0); if (isLand(x, y) && !water.has(key(x, y)) && d < r && (d < r - 1 || next() < 0.7)) lay(x, y); });
+  const round = ([x0, y0], r) => every(x0 - 8, y0 - 8, x0 + 8, y0 + 8, (x, y) => { const d = Math.hypot(x - x0, y - y0); if (isLand(x, y) && !water.has(key(x, y)) && d < r && (d < r - 1 || !grown(x, y, 0.3))) lay(x, y); });
   // Each thing one can use stands on slabs of its own.
   for (const { at: [x, y], size } of Islands.USABLE) round([x, y], size + 2.2);
   BRIDGES.forEach((bridge, i) => {
@@ -126,7 +126,7 @@ export function makeLand(piece) {
       const [x, y] = upright ? [bridge.x + side, along] : [along, bridge.y + side];
       if (Math.abs(side) > half) { solid.add(key(x, y)); continue; }
       if (isLand(x, y)) { lay(x, y); continue; }
-      paint(tile(x, y), FLOORS.bridge);
+      paint(tile(x, y), "stone", true);
       bridged.add(key(x, y));
     }
   });
@@ -144,7 +144,7 @@ export function makeLand(piece) {
     if (out > 3.4) return;
     if (isLand(x, y)) { if (out < 2.4 && ISLANDS.every((island) => Math.hypot(x - island.x, y - island.y) > island.r * 0.8)) lay(x, y); return; }
     if (out > 2.4) { solid.add(key(x, y)); return; }
-    paint(tile(x, y), FLOORS.bridge);
+    paint(tile(x, y), "stone", true);
     bridged.add(key(x, y));
   });
 
@@ -155,14 +155,14 @@ export function makeLand(piece) {
     const corner = (dx, dy) => (back ? tile(hall[0] + 1 - dx, hall[1] + 1 - dy) : tile(hall[0] + dx, hall[1] + dy));
     const box = (x1, y1, x2, y2) => { const [a, b] = [inHall(hall, [x1, y1]), inHall(hall, [x2, y2])]; return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; };
     pave(...box(-floor.x - 4, floor.south - steps.long - 2, floor.x + 4, floor.north + 4), 0.4);
-    every(-floor.x - 1, floor.south - 1, floor.x + 1, floor.north + 1, (x, y) => { delete at(x, y).overlay; solid.add(spot(x, y)); });
-    every(-floor.x, floor.south, floor.x, floor.north, (x, y) => { lay(...inHall(hall, [x, y])); solid.delete(spot(x, y)); });
+    every(-floor.x - 1, floor.south - 1, floor.x + 1, floor.north + 1, (x, y) => { delete at(x, y).ground; solid.add(spot(x, y)); });
+    every(-floor.x, floor.south, floor.x, floor.north, (x, y) => { lay(...inHall(hall, [x, y]), true); solid.delete(spot(x, y)); });
     every(-floor.x, floor.south, floor.x + 1, floor.north + 1, (x, y) => { corner(x, y).height = HIGH; });
     for (let down = 1; down <= steps.long; down++) {
       const y = floor.south - down;
       every(-steps.x, y, steps.x + 1, y, (x) => { corner(x, y).height = HIGH - ((HIGH - GROUND) / steps.long) * down; });
-      every(-steps.x, y, steps.x, y, (x) => { paint(at(x, y), FLOORS.bridge); paved.add(spot(x, y)); solid.delete(spot(x, y)); });
-      for (const x of [-steps.x - 1, steps.x + 1]) { delete at(x, y).overlay; solid.add(spot(x, y)); }
+      every(-steps.x, y, steps.x, y, (x) => { paint(at(x, y), "stone", true); paved.add(spot(x, y)); solid.delete(spot(x, y)); });
+      for (const x of [-steps.x - 1, steps.x + 1]) { delete at(x, y).ground; solid.add(spot(x, y)); }
     }
     for (let x = -walls.x; x <= walls.x; x++) { solid.add(spot(x, walls.north)); if (Math.abs(x) > door) solid.add(spot(x, walls.south)); }
     for (let y = walls.south; y <= walls.north; y++) for (const x of [-walls.x, walls.x]) solid.add(spot(x, y));
@@ -222,6 +222,7 @@ export function makeLand(piece) {
 
   const walkable = (x, y) => (land.has(key(x, y)) || bridged.has(key(x, y))) && !solid.has(key(x, y)) && !water.has(key(x, y));
   every(0, 0, TILES - 1, TILES - 1, (x, y) => { if (!walkable(x, y)) tile(x, y).flags = 1; });
+  smooth(tile, TILES);
   return { tiles, things, walkable, tile };
 }
 

@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { writeGround, writeMonster, writePlacements } from "../cache/convert.mjs";
 import { writeModel } from "../cache/model.mjs";
 import { Writer } from "../cache/store.mjs";
-import { FLOORS } from "../home/land.mjs";
+import { smooth } from "../ground/smooth.mjs";
 import { BRIGHT, GOLD, pillar, rubble, stone } from "../home/pieces.mjs";
 import { hsl, random, Shape, TILE } from "../home/shape.mjs";
 import { crystal, move, spin, step } from "../home/stations.mjs";
@@ -11,10 +11,8 @@ import { CAPE_MODELS } from "./cape.mjs";
 
 const require = createRequire(import.meta.url), Place = require("./server/Place.Completionist.js"), { RUNES } = require("./server/Rules.Completionist.js");
 const { SQUARE, MIDDLE, SPRING_SIZE, STEPS_SIZE, STEPS_AT, HOLDERS } = Place;
-const SETTINGS = 2, MAPS = 5, MODELS = 7, UNDERLAY = 1, OBJECT = 6, MONSTER = 9;
+const SETTINGS = 2, MAPS = 5, MODELS = 7, OBJECT = 6, MONSTER = 9;
 const FIRST = { model: 1_712_001, object: 132_000 }, GROUND = 100;
-/** The cave's own floors: dark rock in two shades. */
-const ROCK = [[902, 0x3a332b], [903, 0x463d31]];
 const FULL = Math.PI * 2;
 
 /** The cave's edge as places in tiles from its middle, around from one side of the way in to the other and along it. */
@@ -193,17 +191,18 @@ const LIGHT = { walls: [26, 30], growths: [22, 20], stair: [30, 20] };
 
 /** The cave's floor and what the map itself has in it. `number` gives a piece's own. */
 export function makeCave(number) {
-  const next = random(99), tiles = Array.from({ length: 4 * 4096 }, () => ({})), at = (x, y) => tiles[x * 64 + y], [mx, my] = MIDDLE;
+  const tiles = Array.from({ length: 4 * 4096 }, () => ({})), at = (x, y) => tiles[x * 64 + y], [mx, my] = MIDDLE;
   const blocked = [...SPIKES, ...CRYSTALS].map(([x, y]) => [Math.round(mx + x), Math.round(my + y)]).concat([...COLUMNS, ...STONES].map(([x, y]) => [mx + x, my + y]));
   const walkable = (x, y) => depth(x - mx, y - my) > 0.75 && !blocked.some(([a, b]) => a === x && b === y);
   for (let x = 0; x < 64; x++) for (let y = 0; y < 64; y++) {
     const tile = at(x, y), far = Math.hypot(x - mx, y - my);
     tile.height = GROUND;
-    if (depth(x - mx, y - my) > -0.5) tile.underlay = ROCK[next() < 0.4 ? 1 : 0][0] + 1;
+    if (depth(x - mx, y - my) > -0.5) tile.ground = "rock";
     const path = Math.abs(x - mx) <= 2 && y < my && y > STEPS_AT[1], edge = far > 6.2 || (path && Math.abs(x - mx) === 2);
-    if (tile.underlay && (far < 7.6 || path) && !(edge && next() < 0.13)) Object.assign(tile, { overlay: FLOORS.slabs[(x & 1) + 2 * (1 - (y & 1))] + 1, shape: 0, underlay: undefined });
+    if (tile.ground && (far < 7.6 || path) && !(edge && Math.sin(x * 1.3 + y * 0.8) > 0.8)) tile.ground = "slabs";
     if (!walkable(x, y)) tile.flags = 1;
   }
+  smooth((x, y) => (x >= 0 && y >= 0 && x < 64 && y < 64 ? at(x, y) : undefined), 64);
   const places = [["walls", mx, my], ["growths", mx, my], ...COLUMNS.map(([x, y], i) => [`column:${i}`, mx + x, my + y]), ...STONES.map(([x, y, i]) => [`stones:${i}`, mx + x, my + y]), ["stair", STEPS_AT[0] - 1, STEPS_AT[1] - 1]]
     .map(([name, x, y]) => [number(name), 0, x, y, 10, 0]);
   return { tiles, places, walkable };
@@ -225,17 +224,10 @@ export function addPieces(store, pieces, first, usable, lights) {
   store.put(SETTINGS, OBJECT, objects);
   return numbers;
 }
-/** Floors of one colour each: [number, colour]. */
-export function addFloors(store, floors) {
-  const under = store.files(SETTINGS, UNDERLAY);
-  for (const [id, colour] of floors) under.set(id, new Writer().u8(1).u24(colour).u8(0).done());
-  store.put(SETTINGS, UNDERLAY, under);
-}
 export const addMap = (store, { x, y }, { tiles, places }) => store.put(MAPS, (x << 8) | y, new Map([[0, writeGround(tiles, { underlay: same, overlay: same })], [1, writePlacements(places)]]));
 
 /** Puts the cave, everything for it and the shadow in the game's files. */
 export function addCave(store) {
-  addFloors(store, ROCK);
   const numbers = addPieces(store, cavePieces(), FIRST, USABLE, LIGHT), monsters = store.files(SETTINGS, MONSTER);
   const shadow = (name, options, level) => writeMonster({ models: [CAPE_MODELS[1].id], name, size: 1, options, level, drawnFirst: true }, { stand: 808, walk: 819 }, { model: same, animation: same });
   monsters.set(Place.SHADOW, shadow("Shadow", [null, "Attack"], 126));

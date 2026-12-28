@@ -2,15 +2,15 @@
 import { createRequire } from "node:module";
 import { writeEffect } from "../cache/convert.mjs";
 import { writeModel } from "../cache/model.mjs";
+import { smooth } from "../ground/smooth.mjs";
 import { hsl, random, Shape, TILE } from "../home/shape.mjs";
 import { crystal, move, spin, step } from "../home/stations.mjs";
-import { addFloors, addMap, addPieces, soul, stair, veil } from "./cave.mjs";
+import { addMap, addPieces, soul, stair, veil } from "./cave.mjs";
 
 const Place = createRequire(import.meta.url)("./server/Place.Completionist.js");
 const { COURT, STEPS, STEPS_SIZE, TOMB_SIZE, inCourt } = Place;
 const SETTINGS = 2, MODELS = 7, EFFECT = 13;
 const FIRST = { model: 1_712_101, object: 132_050 }, WISP_MODEL = 1_712_151, GROUND = 100;
-const SAND = [[904, 0xb8975a], [905, 0xc9a96b], [906, 0xa7864c]];
 const FULL = Math.PI * 2, [WEST, SOUTH, EAST, NORTH] = COURT.wall, [MX, MY] = COURT.middle;
 /** How high the light runs. */
 const HIGH = 150;
@@ -136,14 +136,15 @@ const LIGHT = { walls: [10, 20], floor: [10, 20], stair: [20, 20], mirror: [30, 
 
 /** The court's floor, the dunes it sank into, and what the map itself has in it. */
 export function makeCourt(number) {
-  const next = random(143), tiles = Array.from({ length: 4 * 4096 }, () => ({})), inside = (x, y) => x > WEST && x < EAST - 1 && y >= SOUTH && y < NORTH - 1;
+  const tiles = Array.from({ length: 4 * 4096 }, () => ({})), inside = (x, y) => x > WEST && x < EAST - 1 && y >= SOUTH && y < NORTH - 1;
   const pillars = [[18, 40], [44, 40], [44, 20], [18, 20], [29, 40], [36, 40]], walkable = (x, y) => inside(x, y) && !pillars.some(([a, b]) => a === x && b === y);
   for (let x = 0; x < 64; x++) for (let y = 0; y < 64; y++) {
     const tile = tiles[x * 64 + y], out = Math.max(WEST - 1 - x, x - EAST, SOUTH - 1 - y, y - NORTH, 0), wave = Math.sin(x * 0.45 + y * 0.2) * 5 + Math.sin(y * 0.6 - x * 0.15) * 4;
     tile.height = GROUND + (out > 1 ? Math.round(Math.min(46, out * 9) + wave) : 0);
-    tile.underlay = SAND[out > 1 ? Math.floor(next() * 2) : 2][0] + 1;
+    tile.ground = "sand";
     if (!walkable(x, y)) tile.flags = 1;
   }
+  smooth((x, y) => (x >= 0 && y >= 0 ? tiles[x * 64 + y] : undefined), 64);
   const places = [["walls", MX, MY], ["floor", MX, MY], ["stair", COURT.stepsAt[0] - 1, COURT.stepsAt[1] - 1]].map(([name, x, y]) => [number(name), 0, x, y, 10, 0]);
   return { tiles, places, walkable };
 }
@@ -161,7 +162,6 @@ const LIGHTS = [[Place.GREEN_WISP, [20, 7, 84]], [Place.RED_WISP, [0, 7, 66]], [
 
 /** Puts the court and the flying lights in the game's files. */
 export function addCourt(store) {
-  addFloors(store, SAND);
   const numbers = addPieces(store, courtPieces(), FIRST, { ...USABLE, ...Object.fromEntries(Object.entries(PLAIN).map(([name, id]) => [name, [id]])) }, LIGHT);
   addMap(store, COURT.square, makeCourt((name) => numbers.get(name)));
   const effects = store.files(SETTINGS, EFFECT);

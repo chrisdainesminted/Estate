@@ -54,8 +54,8 @@ test("each exchange stand can be used from its front, and nobody gets behind its
 test("nobody walks off an island, or onto water", () => {
   for (const at of reached) {
     const x = Math.floor(at / TILES), y = at % TILES, tile = land.tile(x, y);
-    assert.ok(tile.overlay !== undefined || tile.underlay !== undefined, `${x},${y} has no ground`);
-    assert.notEqual(tile.overlay, 6, `${x},${y} is water`);
+    assert.ok(tile.ground, `${x},${y} has no ground`);
+    assert.notEqual(tile.ground, "water", `${x},${y} is water`);
     assert.ok(!tile.flags);
   }
   assert.ok(reached.size > 6000);

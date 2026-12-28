@@ -1,6 +1,6 @@
 // Puts our world's settings and look into a TSPS folder. Safe to run again after an update.
 //   node rsps/install.mjs <path to the tsps folder>
-import { FLOORS } from "./home/land.mjs";
+import { FILED, forClient, GROUNDS } from "./ground/grounds.mjs";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
@@ -161,8 +161,8 @@ const { SKY, SQUARES } = createRequire(import.meta.url)("./home/server/Islands.H
 const HOME_LAND = [SQUARES.x * 64, SQUARES.y * 64, (SQUARES.x + SQUARES.size) * 64 - 1, (SQUARES.y + SQUARES.size) * 64 - 1, 0, 3];
 
 // 117 HD knows where the sun shines from a list of the game's own places, and takes anything else for a room indoors:
-// no sun and no shadows. The game has that list, and the add-on has it too. That one comes as one checked file, so home goes on its list after that check. A version of it
-// without this list still works, only then home is dim again.
+// no sun and no shadows. The game has that list, and the add-on has it too. That one comes as one checked file, so home
+// goes on its list after that check. A version of it without this list still works, only then home is dim again.
 export const SUN_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
   "        const url = URL.createObjectURL(new Blob([bytes], { type: \"text/javascript\" }));",
   `        const outside = 'name:"OVERWORLD",hasSky:!0,isOverworld:!0,bounds:[';
@@ -171,10 +171,19 @@ export const SUN_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
 ]]], ["client/game/plugins/hd/HdSkyAreas.ts", [[
   "const areas = rawAreas as unknown as readonly SkyZone[];",
   `const areas = rawAreas as unknown as readonly SkyZone[];\nareas.find((area) => area.name === "OVERWORLD")?.bounds.push(${JSON.stringify(HOME_LAND)});`,
-]]], ["client/game/plugins/hd/HdGroundMaterials.ts", [
-  // Our lawn is grass to HD too. The game counts floors from one here.
-  ["const grass = new Set([7, ", `const grass = new Set([${FLOORS.lawn + 1}, ${FLOORS.lawn2 + 1}, 7, `],
-  ["    [HdGroundMaterial.GRASS, [29]],", `    [HdGroundMaterial.GRASS, [29, ${FLOORS.moss + 1}]],`],
+]]]];
+
+/** Ground of our own: a picture on every tile, and what HD takes it for. All of it follows rsps/ground/grounds.mjs. */
+const HD_GROUND = Object.values(FILED).filter(({ name }) => GROUNDS[name].hd).map(({ name, under, over }) => `[${under + 1}, HdGroundMaterial.${GROUNDS[name].hd}], [${over + 1}, HdGroundMaterial.${GROUNDS[name].hd}]`);
+export const GROUND_EDITS = [["client/rs/scene/SceneBuilder.ts", [
+  ['import { generateHeight } from "../util/HeightCalc";', 'import { dressGround } from "../ground";\nimport { generateHeight } from "../util/HeightCalc";'],
+  ["tileModel.overlayId = overlayIds[level][x][y] & 0x7fff;", "tileModel.overlayId = overlayIds[level][x][y] & 0x7fff;\n                        dressGround(tileModel, x, y);"],
+]], ["client/render/buffer/SceneBuffer.ts", [
+  ['import type { HdGroundMaterial } from', 'import { groundColour } from "../../rs/ground";\nimport type { HdGroundMaterial } from'],
+  ["    if (!tileModel || tile.skipRender) return 0;\n    let r = 0,", "    if (!tileModel || tile.skipRender) return 0;\n    if (groundColour.has(tileModel)) return groundColour.get(tileModel)!;\n    let r = 0,"],
+]], ["client/game/plugins/hd/HdGroundMaterials.ts", [
+  ["const grass = new Set([", `const ours = new Map<number, HdGroundMaterial>([${HD_GROUND.join(", ")}]);\nconst grass = new Set([`],
+  ["    if (overlay) return overlays.get(id)", "    if (ours.has(id)) return ours.get(id)!;\n    if (overlay) return overlays.get(id)"],
 ]]];
 
 /** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
@@ -271,6 +280,9 @@ export function install(tsps) {
   done.push("effects on monsters");
 
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
+  copy("ground/ground.ts", join(tsps, "client/rs/ground.ts"));
+  writeFileSync(join(tsps, "client/rs/ground-list.ts"), forClient());
+  for (const [file, edits] of GROUND_EDITS) edit(tsps, file, "ground with pictures", edits);
   for (const [file, edits] of SKY_EDITS) edit(tsps, file, "the sky at home", edits);
   addClientPlugin(tsps, "Home2010Plugin", "home", "the view at home");
   installPlugin(tsps);
