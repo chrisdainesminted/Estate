@@ -280,6 +280,7 @@ export function install(tsps) {
   for (const [file, edits] of RAID_EDITS) edit(tsps, file, "raids for one", edits);
   for (const [file, edits] of ROOM_EDITS) edit(tsps, file, "dungeon rooms that wait for the screen", edits);
   copy("upgrade/levels.ts", join(tsps, "client/game/plugins/upgrade2010/levels.ts"));
+  copy("upgrade/wheel.ts", join(tsps, "client/game/plugins/upgrade2010/wheel.ts"));
   addClientPlugin(tsps, "Upgrade2010Plugin", "upgrade", "the levels of upgraded items");
   for (const [file, edits] of UPGRADE_EDITS) edit(tsps, file, "upgrading", edits);
   for (const [file, edits] of STORE_EDITS) edit(tsps, file, "the player stores", edits);

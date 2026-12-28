@@ -1,6 +1,6 @@
 /** What can be upgraded, what a try takes and how often it works. Nothing here touches the game, so it can be tested alone. */
-const TOKEN = { item: 51024, name: "Upgrade token", examine: "A stone that cracked under what was pressed into it. The rune ring at home takes these." };
-const SHARD = { item: 51025, name: "Rune shard", examine: "Crystal that grew around a boss. The rune ring at home takes these." };
+const TOKEN = { item: 51024, name: "Upgrade token", short: "tokens", examine: "A stone that cracked under what was pressed into it. The rune ring at home takes these." };
+const SHARD = { item: 51025, name: "Rune shard", short: "rune shards", examine: "Crystal that grew around a boss. The rune ring at home takes these." };
 const MOST = 5, PER_LEVEL = 0.04;
 /** An item's level goes behind its name: Abyssal whip (II). */
 const NUMERALS = ["", "I", "II", "III", "IV", "V"];
@@ -17,10 +17,10 @@ const GROUPS = [
 ];
 /** Which supplies go with which kind of gear, and how many times as many. */
 const KINDS = {
-  melee: { item: 2363, name: "Runite bar", times: 1 },
-  ranged: { item: 1513, name: "Magic logs", times: 1 },
-  magic: { item: 565, name: "Blood rune", times: 10 },
-  jewellery: { item: 1615, name: "Dragonstone", times: 0.2 },
+  melee: { item: 2363, name: "Runite bar", short: "runite bars", times: 1 },
+  ranged: { item: 1513, name: "Magic logs", short: "magic logs", times: 1 },
+  magic: { item: 565, name: "Blood rune", short: "blood runes", times: 10 },
+  jewellery: { item: 1615, name: "Dragonstone", short: "dragonstones", times: 0.2 },
 };
 
 /** One thing goes by several names: charged or not, worn down, in another colour, or grown into something else. */
@@ -93,13 +93,13 @@ function kindOf(slot, bonuses) {
 /** What the try from `level` to the next one takes and how often it works, or null at the top. */
 function tryFor({ group, kind }, level) {
   if (level >= MOST) return null;
-  const { tokens, shards, supplies } = GROUPS[group], { item, name, times } = KINDS[kind];
+  const { tokens, shards, supplies } = GROUPS[group], { item, name, short, times } = KINDS[kind];
   return {
     chance: CHANCES[level],
     costs: [
-      { id: TOKEN.item, name: TOKEN.name, need: tokens * TIMES[level] },
-      { id: SHARD.item, name: SHARD.name, need: shards * SHARDS[level] },
-      { id: item, name, need: Math.ceil(SUPPLIES[level] * supplies * times) },
+      { id: TOKEN.item, name: TOKEN.name, short: TOKEN.short, need: tokens * TIMES[level] },
+      { id: SHARD.item, name: SHARD.name, short: SHARD.short, need: shards * SHARDS[level] },
+      { id: item, name, short, need: Math.ceil(SUPPLIES[level] * supplies * times) },
     ],
   };
 }

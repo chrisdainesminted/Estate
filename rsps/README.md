@@ -333,7 +333,9 @@ The rune ring at home makes a weapon or a piece of armour stronger: 4% more on a
 to V, which goes behind its name: Abyssal whip (II). It takes what is as good as an abyssal whip or better: worn things that ask for level 70, raid drops and the best
 rings and amulets. Everything keeps its special attack or set effect.
 
-- The success rate is 90, 75, 60, 45 and then 30%. One that fails takes what it cost; the item stays as it was.
+- The success rate is 90, 75, 60, 45 and then 30%. A wheel shows it, green as large as the chance: it turns for four
+  seconds and stops where the chance fell, and a second click stops it at once. `windows/wheel.mjs` draws it and `upgrade/wheel.ts` turns it.
+  It is settled the moment somebody clicks, so leaving halfway changes nothing. One that fails takes what it cost; the item stays as it was.
 - It costs upgrade tokens, rune shards and supplies: runite bars for melee, magic logs for ranged, blood runes for magic,
   dragonstones for rings and amulets. The better the item and the higher the level, the more.
 - The Dark mage gives 10 to 200 tokens for such an item, if players can trade it and it is worth at least 50,000 coins.

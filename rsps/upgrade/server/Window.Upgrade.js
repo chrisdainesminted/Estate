@@ -1,61 +1,109 @@
-/** The upgrading station's window: what somebody has to upgrade, what one try would bring, and what it takes. */
+/** The upgrading station's window: what somebody has to upgrade, the wheel that says whether it works, and what one try takes and brings. */
 const path = require("path");
-const { NUMERALS } = require("./Rules.Upgrade");
+const { NUMERALS, MOST } = require("./Rules.Upgrade");
 
-const GROUP = 30124, COLUMNS = 5, ROWS = 8, LINES = 4, GROUND = 0x77718f, RIGHT = 214, WIDE = 268;
+const GROUP = 30124, COLUMNS = 3, ROWS = 7, PAGE = COLUMNS * ROWS, LINES = 4;
+/** Where things stand, inside the frame: the middle of the wheel, and where the left and right sides begin. */
+const MIDDLE = [247, 126], LEFT = 3, RIGHT = 349, WIDE = 142, WHEEL = 188, BURST = WHEEL + 40, PIP = 32;
+/** The drawings of `windows/wheel.mjs`. */
+const ART = { wheels: { 90: 31194, 75: 31195, 60: 31196, 45: 31197, 30: 31198 }, full: 31199, pointer: 31200, upgrade: 31201, turning: 31202, again: 31203, max: 31204, off: 31205, on: 31210, won: 31215, lost: 31216, slot: 31217, chosen: 31218, cost: 31219, back: 31220, next: 31221, burst: 31222 };
 
 /** `press.choose(player, which)`, `press.go(player)`: what the window's parts do. */
-function make(press, { group = GROUP, look = "rune" } = {}) {
+function make(press) {
   // The dungeons' own building blocks, which sit next to us once installed.
   const { Panel, INK, GOLD, DIM, thousands } = require(path.join(__dirname, "../dungeoneering/Panels.Dungeoneering"));
-  const panel = new Panel(group, "Upgrading Station", (p) => {
-    p.well([10, 36, COLUMNS * 38 + 4, ROWS * 34 + 2]);
-    const slots = p.slots(13, 38, COLUMNS, COLUMNS * ROWS, "Choose", press.choose, GROUND);
-    const empty = p.text([16, 120, 182, 90], "You carry and wear nothing<br>that can be upgraded.<br><br>It has to be as good as<br>an abyssal whip, or better.", { textColor: DIM, fontId: 494, xTextAlignment: 1, lineHeight: 14 });
-    p.plate([RIGHT, 36, WIDE, 76]);
-    p.box([RIGHT + 10, 46, 56, 56], { color: GROUND });
-    p.rim([RIGHT + 10, 46, 56, 56]);
-    const icon = p.icon([RIGHT + 14, 52, 50, 46]);
-    const name = p.text([RIGHT + 74, 42, WIDE - 80, 20], "", { textColor: GOLD, fontId: 496 });
-    const step = p.text([RIGHT + 74, 62, WIDE - 80, 20], "", { fontId: 496 });
-    const note = p.text([RIGHT + 74, 84, WIDE - 80, 18], "", { textColor: DIM, fontId: 494 });
-    const lines = Array.from({ length: LINES }, (_, i) => {
-      const y = 116 + i * 17;
-      return [p.text([RIGHT + 8, y, 120, 17], "", { textColor: DIM, fontId: 494 }), p.text([RIGHT + 128, y, 132, 17], "", { fontId: 494, xTextAlignment: 2 })];
+  /** Which page of their things each player looks at, and what they saw last. */
+  const pages = new WeakMap(), seen = new WeakMap();
+  const around = ([x, y], width, height = width) => [Math.round(x - width / 2), Math.round(y - height / 2), width, height];
+  const turn = (by) => (player) => { const view = seen.get(player); if (view) { pages.set(player, pageOf(player, view) + by); things(player, view); } };
+  const pageOf = (player, view) => Math.min(Math.max(0, pages.get(player) ?? Math.floor(Math.max(0, view.which) / PAGE)), Math.max(0, Math.ceil(view.things.length / PAGE) - 1));
+  const panel = new Panel(GROUP, "Upgrading Station", (p) => {
+    const small = { textColor: DIM, fontId: 494 }, middle = { xTextAlignment: 1 };
+    // Drawings load when they're first drawn. These lie as single dots behind the first slot, so that none is missing when it's needed.
+    const later = [...Object.values(ART.wheels), ART.full, ART.turning, ART.again, ART.max, ART.won, ART.lost, ART.chosen, ...Array.from({ length: MOST }, (_, i) => ART.on + i), ...Array.from({ length: 20 }, (_, i) => ART.burst + i)];
+    later.forEach((art) => p.picture([LEFT + 30, 66, 1, 1], art));
+    // What they have, a page at a time.
+    p.text([LEFT, 29, WIDE, 18], "Your gear", { ...middle, textColor: GOLD, fontId: 496 });
+    const flip = [["back", LEFT + 8, -1, "Back"], ["next", LEFT + WIDE - 24, 1, "More"]].map(([way, x, by, words]) => {
+      const box = p.box([x, 30, 16, 16], { opacity: 255, actions: [words], flags: 2 }), arrow = p.picture([x, 30, 16, 16], ART[way]);
+      p.presses.set(box, turn(by));
+      return [box, arrow];
     });
+    const slots = Array.from({ length: PAGE }, (_, i) => {
+      const x = LEFT + 12 + (i % COLUMNS) * 40, y = 50 + Math.floor(i / COLUMNS) * 36;
+      const box = p.box([x, y, 38, 34], { opacity: 255, actions: ["Choose"], flags: 2 });
+      p.picture([x, y, 38, 34], ART.slot);
+      const chosen = p.picture([x, y, 38, 34], ART.chosen, undefined, { isHidden: true, hidden: true }), icon = p.icon([x + 1, y + 1, 36, 32]);
+      p.presses.set(box, (player) => { const view = seen.get(player); if (view) press.choose(player, pageOf(player, view) * PAGE + i); });
+      return { box, chosen, icon };
+    });
+    const empty = p.text([RIGHT + 6, 90, WIDE - 12, 120], "You carry and wear<br>nothing that can be<br>upgraded.<br><br>It has to be as good<br>as an abyssal whip,<br>or better.", { ...middle, lineHeight: 15 });
+    // The wheel: only the coloured part turns. What flies off it lies under the item.
+    const hidden = { isHidden: true, hidden: true };
+    const wheels = Object.fromEntries([...Object.entries(ART.wheels), ["full", ART.full]].map(([chance, art]) => [chance, p.picture(around(MIDDLE, WHEEL), art, undefined, hidden)]));
+    const burst = p.picture(around(MIDDLE, BURST), ART.burst, undefined, hidden);
+    const icon = p.icon(around([MIDDLE[0], MIDDLE[1] + 1], 81, 72));
+    const pointer = p.picture(around([MIDDLE[0], MIDDLE[1] - 96], 56), ART.pointer);
+    const signs = { won: p.picture(around([MIDDLE[0], MIDDLE[1] + 52], 196, 34), ART.won, undefined, hidden), lost: p.picture(around([MIDDLE[0], MIDDLE[1] + 52], 196, 34), ART.lost, undefined, hidden) };
+    const chance = p.text([MIDDLE[0] - 95, 230, 190, 16], "", { ...middle, fontId: 496 });
+    const pips = Array.from({ length: MOST }, (_, i) => [ART.off, ART.on].map((art) => p.picture(around([MIDDLE[0] + (i - 2) * 32, 260], PIP), art + i, undefined, hidden)));
+    const at = around([MIDDLE[0], 293], 180, 30);
+    p.presses.set(p.box(at, { opacity: 255, actions: ["Upgrade"], flags: 2 }), press.go);
+    const buttons = Object.fromEntries(["upgrade", "turning", "again", "max"].map((one) => [one, p.picture(at, ART[one], undefined, one === "upgrade" ? {} : hidden)]));
+    // What a try brings, and what it takes.
+    const name = p.text([RIGHT + 4, 30, WIDE - 8, 32], "", { ...middle, textColor: GOLD, fontId: 496, lineHeight: 15 }), step = p.text([RIGHT, 62, WIDE, 16], "", middle);
+    const lines = Array.from({ length: LINES }, (_, i) => [p.text([RIGHT + 6, 82 + i * 15, 90, 15], "", small), p.text([RIGHT + 40, 82 + i * 15, WIDE - 46, 15], "", { fontId: 494, xTextAlignment: 2 })]);
     const costs = [0, 1, 2].map((i) => {
-      const x = RIGHT + i * 91;
-      const frame = p.plate([x, 188, 86, 62]);
-      return { all: [frame], icon: p.icon([x + 25, 191, 36, 32]), count: p.text([x, 223, 86, 14], "", { fontId: 495, xTextAlignment: 1 }), have: p.text([x, 236, 86, 13], "", { textColor: DIM, fontId: 494, xTextAlignment: 1 }) };
+      const y = 148 + i * 39;
+      return { all: [p.picture([RIGHT + 6, y, 130, 36], ART.cost)], icon: p.icon([RIGHT + 8, y + 2, 36, 32]), count: p.text([RIGHT + 43, y + 3, 96, 16], ""), have: p.text([RIGHT + 43, y + 18, 96, 14], "", small) };
     });
-    const chance = p.text([RIGHT, 253, WIDE, 20], "", { fontId: 495, xTextAlignment: 1 });
-    p.button([RIGHT, 276, WIDE, 32], "Upgrade", press.go, "Upgrade");
-    return { slots, empty, icon, name, step, note, lines, costs, chance };
-  }, look);
+    const note = p.text([RIGHT, 268, WIDE, 34], "", { ...small, ...middle, lineHeight: 14 });
+    return { flip, slots, empty, wheels, burst, icon, pointer, signs, chance, pips, buttons, name, step, lines, costs, note };
+  }, "gold");
 
+  function things(player, view) {
+    const { flip, slots } = panel.parts, page = pageOf(player, view), pages = Math.ceil(view.things.length / PAGE);
+    panel.show(player, flip[0], page > 0).show(player, flip[1], page < pages - 1);
+    slots.forEach(({ box, chosen, icon }, i) => {
+      const at = page * PAGE + i, one = view.things[at];
+      panel.show(player, box, Boolean(one)).show(player, icon, Boolean(one)).show(player, chosen, Boolean(one) && at === view.which);
+      if (one) player.getPacketSender().sendItemOnInterface(icon, one.id, 0, 1);
+    });
+  }
   /**
    * `view`: `things` [{ id }…] to choose from, `which` is chosen, and of that one `name`, `level`, `full`, `lines`
-   * [what, now, then], `costs` [{ id, need, have }…] and `chance` in per cent.
+   * [what, now, then], `costs` [{ id, short, need, have }…] and `chance` in per cent. While the wheel turns `state` is
+   * "turning", and then "won" or "lost" for a moment.
    */
   function show(player, view) {
-    if (!panel.isOpen(player)) panel.open(player);
-    const { slots, empty, icon, name, step, note, lines, costs, chance } = panel.parts, one = view.things[view.which];
-    panel.room(player, slots, view.things.length).fill(player, slots, view.things.map(({ id }) => ({ id, amount: 1 })));
-    view.things.forEach((_, i) => { const [box] = panel.frames.get(slots[i]); player.getPacketSender().sendInterfaceDisplayState(box, false); });
+    if (!panel.isOpen(player)) { pages.delete(player); panel.open(player); }
+    seen.set(player, view);
+    const { empty, wheels, burst, icon, pointer, signs, chance, pips, buttons, name, step, lines, costs, note } = panel.parts, one = view.things[view.which], { state } = view, level = view.level ?? 0;
+    things(player, view);
     panel.show(player, empty, !view.things.length).show(player, icon, Boolean(one));
     if (one) player.getPacketSender().sendItemOnInterface(icon, one.id, 0, 1);
-    panel.say(player, name, view.name ?? "").say(player, step, !one ? "" : view.full ? `<col=${INK.green}>Max level</col>` : `${view.level ? `(${NUMERALS[view.level]})` : "Not upgraded"}  <col=${INK.dim}>to</col>  <col=${INK.green}>(${NUMERALS[view.level + 1]})</col>`);
-    panel.say(player, note, view.note ?? "");
-    lines.forEach(([what, words], i) => { const line = view.lines?.[i]; panel.say(player, what, line?.[0] ?? "").say(player, words, line ? (line[2] === undefined ? `${line[1]}` : `${line[1]}  <col=${INK.dim}>to</col>  <col=${INK.green}>${line[2]}</col>`) : ""); });
+    for (const [which, picture] of Object.entries(wheels)) panel.show(player, picture, which === (view.chance ? `${view.chance}` : "full"));
+    panel.show(player, pointer, Boolean(view.chance));
+    if (state !== "won" && state !== "lost") panel.show(player, burst, false);
+    for (const which of ["won", "lost"]) panel.show(player, signs[which], state === which);
+    const shown = !one ? "upgrade" : view.full ? "max" : state === "turning" ? "turning" : state === "lost" ? "again" : "upgrade";
+    for (const [which, picture] of Object.entries(buttons)) panel.show(player, picture, which === shown);
+    pips.forEach(([off, on], i) => panel.show(player, off, i >= level).show(player, on, i < level));
+    panel.say(player, chance, view.full ? `<col=${INK.green}>Max level</col>` : view.chance ? `Success rate <col=${view.chance >= 60 ? INK.green : view.chance >= 40 ? INK.gold : INK.red}>${view.chance}%</col>` : "");
+    panel.say(player, name, view.name ?? "").say(player, step, !one || view.full || state === "won" ? "" : `${level ? `(${NUMERALS[level]})` : "Not upgraded"} <col=${INK.dim}>to</col> <col=${INK.green}>(${NUMERALS[level + 1]})</col>`);
+    lines.forEach(([what, words], i) => { const line = view.lines?.[i]; panel.say(player, what, (line?.[0] ?? "").replace("defence", "def.").replace(/ged strength/, "ged str.")).say(player, words, line ? (line[2] === undefined ? `${line[1]}` : `${line[1]} <col=${INK.dim}>to</col> <col=${INK.green}>${line[2]}</col>`) : ""); });
     costs.forEach((part, i) => {
       const cost = view.costs?.[i];
-      panel.show(player, part.icon, Boolean(cost));
+      panel.show(player, [...part.all, part.icon], Boolean(cost));
       if (cost) player.getPacketSender().sendItemOnInterface(part.icon, cost.id, 0, 1);
-      panel.say(player, part.count, cost ? `<col=${cost.have >= cost.need ? INK.green : INK.red}>${thousands(cost.need)}</col>` : "").say(player, part.have, cost ? `you have ${thousands(cost.have)}` : "");
+      // What this try took is gone already: that is no reason to turn red.
+      const enough = state || (cost && cost.have >= cost.need);
+      panel.say(player, part.count, cost ? `<col=${enough ? INK.green : INK.red}>${thousands(cost.need)} ${cost.need === 1 ? cost.short.replace(/s$/, "") : cost.short}</col>` : "").say(player, part.have, cost ? `you have ${thousands(cost.have)}` : "");
     });
-    panel.say(player, chance, view.chance ? `Success rate <col=${view.chance >= 60 ? INK.green : view.chance >= 40 ? INK.gold : INK.red}>${view.chance}%</col>` : "");
+    panel.say(player, note, view.note ?? "");
   }
-  return { panel, show };
+  const { wheels, burst, pointer } = panel.parts;
+  return { panel, show, wheel: { wheels: Object.values(wheels), pointer, burst } };
 }
 
 module.exports = { make, GROUP };

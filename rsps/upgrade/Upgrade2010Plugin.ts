@@ -6,11 +6,12 @@ import type { SimpleMenuEntry } from "../../../ui/menu/MenuEngine";
 import type { MenuTransformContext } from "../../../ui/menu/menuTransforms";
 import { subscribePluginMessages } from "../../../network/serverConnection/domain/pluginMessages";
 import { levelAt, setLevels, soulsAt } from "./levels";
+import { UpgradeWheel, type WheelNews } from "./wheel";
 
-const CHANNEL = "upgrade2010:levels";
+const CHANNEL = "upgrade2010:levels", WHEEL = "upgrade2010:wheel";
 const NUMERALS = ["", "I", "II", "III", "IV", "V"];
 
-/** Shows how far a weapon or a piece of armour has been upgraded, behind its name: Abyssal whip (II). Dominion weapons say how many souls they hold. */
+/** Turns the wheel of the upgrading station, and shows how far a weapon or a piece of armour has been upgraded, behind its name: Abyssal whip (II). Dominion weapons say how many souls they hold. */
 export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
     static descriptor: PluginDescriptor = {
         name: "Upgrade levels",
@@ -20,17 +21,19 @@ export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
     };
 
     private readonly client = inject<OsrsClient>(CLIENT_TOKEN);
+    private readonly wheel = new UpgradeWheel(() => this.client.widgetManager);
     private stopListening?: () => void;
 
     protected async startUp(): Promise<void> {
         this.stopListening = subscribePluginMessages(({ channel, data }) => {
-            if (channel !== CHANNEL) return;
-            setLevels(data);
+            if (channel === WHEEL) this.wheel.tell(data as WheelNews);
+            else if (channel === CHANNEL) setLevels(data);
         });
     }
 
     protected async shutDown(): Promise<void> {
         this.stopListening?.();
+        this.wheel.stop();
         setLevels({});
     }
 

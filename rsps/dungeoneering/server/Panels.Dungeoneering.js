@@ -18,7 +18,8 @@ const LOOKS = {
   brown: { window: 30150, corners: [30152, 30153, 30154, 30155], rim: 0xc8b48a, colours: { [PALE]: 0xe6dfc0, [DIM]: 0xa89c7c, [GOLD]: 0xe0ac1c, [WELL]: 0x12100c, [DARK]: 0x2a261d, [EDGE]: 0x4b4437, [BUTTON]: 0x4a4130, [LIT]: 0x8a6414, [EMBER]: 0x8a7440, [CHOSEN]: 0x5a4616, [FAINT]: 0x6e6650 } },
   // Pale stone: dark words on it, and no shadow under them.
   marble: { window: 30160, corners: [30161, 30162, 30163, 30164], rim: 0x6b5020, flat: true, colours: { [PALE]: 0x2c2210, [DIM]: 0x5a4a2c, [GOLD]: 0x7a4a08, [RED]: 0xa31515, [WELL]: 0xd8d0bc, [DARK]: 0xe6e0d0, [EDGE]: 0x8a6a2c, [BUTTON]: 0xc79a4a, [LIT]: 0xf0cc7c, [EMBER]: 0xd9a441, [CHOSEN]: 0xf2d48a, [FAINT]: 0x9a8a68, [GREEN]: 0x1f6b22 } },
-  rune: { window: 30170, corners: [30171, 30172, 30173, 30174], rim: 0xb9a6e8, colours: { [PALE]: 0xe8e4f4, [DIM]: 0xa49dbd, [GOLD]: 0xf0c860, [WELL]: 0x0c0b14, [DARK]: 0x201e30, [EDGE]: 0x4a4468, [BUTTON]: 0x4b3a7c, [LIT]: 0x8a4fd8, [EMBER]: 0x9a5cf0, [CHOSEN]: 0x4a2c80, [FAINT]: 0x6a6486 } },
+// Black stone in a gold frame: the upgrading station, which has drawings of its own for all that's on it.
+  gold: { window: 31193, corners: [], rim: 0xe9c46a, colours: { [PALE]: 0xf3ead2, [DIM]: 0x9c917a, [GOLD]: 0xe9c46a, [RED]: 0xff6a5c, [GREEN]: 0x5fe096, [WELL]: 0x0c0906, [DARK]: 0x15130f, [EDGE]: 0x3a2d14, [BUTTON]: 0xc08a2c, [LIT]: 0x8a5a17, [EMBER]: 0xd9a441, [CHOSEN]: 0x5e4a22, [FAINT]: 0x6e6650 } },
   // The player stores, as the exchange looked in 2010: names that change, so they are words and no drawing, and round buttons in a few sizes.
   exchange: {
     window: 30176, corners: [], rim: 0x776c5e, press: 0xe8a838, plates: { "36x23": 30183, "20x18": 30184, "60x18": 30185, "102x18": 30186, "89x20": 30187, "62x23": 30188, "160x32": 30189, "110x28": 30190, "180x20": 31191 },

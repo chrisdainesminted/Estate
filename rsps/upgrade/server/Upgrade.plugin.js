@@ -10,15 +10,19 @@ const Islands = require("../home/Islands.Home");
 const { makeOwed } = require("../prestige/Owed.Prestige");
 const { everyTick } = require("../dungeoneering/Common.Dungeoneering");
 
-const MAGE = 2583, STATION = Islands.world(Islands.STATION.at), CLOSE = 7, CHANNEL = "upgrade2010:levels";
+const MAGE = 2583, STATION = Islands.world(Islands.STATION.at), CLOSE = 7, CHANNEL = "upgrade2010:levels", WHEEL = "upgrade2010:wheel";
+/** How long the wheel turns, and how long what came of it stays, both in milliseconds. */
+const TURNS = 4000, STAYS = 1800;
 const OWED = "upgrade2010:shards", BANKED = "upgrade2010:dungeon-shards", TOKEN = Rules.TOKEN.item, SHARD = Rules.SHARD.item;
 /** What the fourteen bonuses are called, and where some of them begin. */
 const ATTACK = 0, DEFENCE = 5, STRENGTH = 10, PRAYER = 13;
 const WORDS = ["Stab attack", "Slash attack", "Crush attack", "Magic attack", "Ranged attack", "Stab defence", "Slash defence", "Crush defence", "Magic defence", "Ranged defence", "Strength", "Ranged strength", "Magic damage", "Prayer"];
 const TRAIL = 199, FIZZLE = 85;
-let api, core, window, shards, banked, chance;
+let api, core, window, shards, banked, chance, now;
 /** Which item each player has chosen, and what the game last heard of their levels. */
 const chosen = new WeakMap(), sent = new WeakMap();
+/** The tries whose wheel still turns, and those that just came to an end. */
+const turning = new WeakMap(), ended = new WeakMap();
 
 const near = (player) => {
   const at = player.getLocation();
@@ -57,14 +61,19 @@ function viewOf(player) {
   const level = Levels.levelOf(item), next = Rules.tryFor(Levels.kindOf(item.getId()), level);
   return {
     ...view, name: nameOf(item), level, full: !next, lines: linesOf(item, level), chance: next?.chance,
-    note: next ? "If it fails, you keep the item." : "", costs: next?.costs.map(({ id, need }) => ({ id, need, have: has(player, id) })),
+    note: next ? "If it fails,<br>you keep the item." : "", costs: next?.costs.map(({ id, short, need }) => ({ id, short, need, have: has(player, id) })),
   };
 }
 function show(player) {
+  ended.delete(player);
   window.show(player, viewOf(player));
+  wheel(player, { turn: "back" });
   tell(player);
 }
+/** What the wheel in a player's own game does: `Upgrade2010Plugin.ts` turns it. */
+const wheel = (player, what) => player.getSession()?.sendClientPacket?.(core.encodePluginMessage(WHEEL, { ...what, ...window.wheel }));
 function choose(player, which) {
+  if (turning.has(player)) stop(player);
   const item = thingsOf(player)[which];
   if (item) chosen.set(player, item);
   show(player);
@@ -82,7 +91,9 @@ function found(player, boss) {
   (boss ? shards : banked).add(player, some && finds(player) ? fair(some * MORE) : some);
 }
 
+/** One try. What comes of it is settled at once; the wheel only shows it, and a second click makes it stand still. */
 function go(player) {
+  if (turning.has(player)) return stop(player);
   const things = thingsOf(player), item = things[Math.max(0, things.indexOf(chosen.get(player)))];
   if (!item) return void player.sendMessage("Wear or carry something as good as an abyssal whip, or better.");
   if (!near(player)) return void player.sendMessage("You're too far from the rune ring.");
@@ -91,19 +102,43 @@ function go(player) {
   const missing = next.costs.filter(({ id, need }) => has(player, id) < need);
   if (missing.length) return void player.sendMessage(`You still need ${missing.map(({ id, name, need }) => `${(need - has(player, id)).toLocaleString("en-US")} x ${name}`).join(", ")}.`);
   chosen.set(player, item);
-  const name = item.getDefinition().getName(), works = chance() * 100 < next.chance, less = !works && finds(player);
+  const name = item.getDefinition().getName(), before = viewOf(player), at = chance(), works = at * 100 < next.chance, less = !works && finds(player);
   for (const { id, need } of next.costs) take(player, id, less ? fair(need * (1 - SAVED)) : need);
   if (works) {
     Levels.setLevel(item, level + 1);
-    did(player, "upgrade", level + 1);
     core.BonusManager.update(player);
+  }
+  const view = { ...before, costs: before.costs.map((cost) => ({ ...cost, have: has(player, cost.id) })) };
+  ended.delete(player);
+  turning.set(player, { until: now() + TURNS, view, name, level, works, less });
+  window.show(player, { ...view, state: "turning" });
+  // The wheel stops right where the chance fell, green or red.
+  wheel(player, { turn: "round", at, time: TURNS });
+}
+/** The wheel stands still: now everybody sees what came of it. */
+function stop(player) {
+  const { view, name, level, works, less } = turning.get(player);
+  turning.delete(player);
+  if (works) {
+    did(player, "upgrade", level + 1);
     player.performGraphic(new core.Graphic(TRAIL, core.GraphicHeight.HIGH));
     player.sendMessage(`<col=6a1fa0>The runes sink into your ${name}. It is ${/^[aeiou]/i.test(name) ? "an" : "a"} ${Rules.named(name, level + 1)} now!</col>`);
   } else {
     player.performGraphic(new core.Graphic(FIZZLE, core.GraphicHeight.HIGH));
-    player.sendMessage(`The runes go dark. ${less ? "Most of what you gave" : "What you gave"} is gone, but your ${nameOf(item)} is unharmed.`);
+    player.sendMessage(`The runes go dark. ${less ? "Most of what you gave" : "What you gave"} is gone, but your ${Rules.named(name, level)} is unharmed.`);
   }
-  show(player);
+  tell(player);
+  if (!window.panel.isOpen(player)) return;
+  ended.set(player, now() + STAYS);
+  window.show(player, { ...view, name: Rules.named(name, level + (works ? 1 : 0)), level: level + (works ? 1 : 0), state: works ? "won" : "lost" });
+  wheel(player, { turn: "still", won: works });
+}
+/** Stops the wheel in time, or when its window is gone, and then shows the next try. */
+function watch(player) {
+  const open = window.panel.isOpen(player), spin = turning.get(player);
+  if (spin && (!open || now() >= spin.until)) stop(player);
+  else if (ended.has(player) && !open) ended.delete(player);
+  else if (now() >= ended.get(player)) show(player);
 }
 
 /** What the mage gives for an item, or 0. He takes what players may trade, so nobody gives him what they can't get again. */
@@ -175,6 +210,8 @@ function lost({ player, killer, item, kept, shouldDropItems }) {
 
 /** Tells a player's game which of its items have a level, for their names. */
 function tell(player) {
+  // Not before the wheel stands still.
+  if (turning.has(player)) return;
   const bank = player.getInterfaceId() === 12 ? core.Bank.layout(player).map(({ item }) => item) : [], trade = player.getTrading?.();
   const trading = trade && trade.getState() >= core.TradeState.TRADE_SCREEN, offers = (one) => (trading && one ? one.getTrading().getContainer().getItems() : []);
   const places = { pack: player.getInventory().getItems(), worn: player.getEquipment().getItems(), bank, mine: offers(player), theirs: offers(trade?.getInteract?.()) };
@@ -191,6 +228,7 @@ function look() {
   for (const player of core.World.getPlayers()) {
     if (!player?.isRegistered() || player.isPlayerBot?.()) continue;
     Levels.look(player);
+    watch(player);
     shards.hand(player);
     banked.hand(player);
     tell(player);
@@ -200,10 +238,11 @@ function look() {
 module.exports = {
   name: "Upgrade",
   description: "The rune ring at home makes weapons and armour stronger, for tokens from the Dark mage, shards from bosses and supplies.",
-  register(given, { roll = Math.random, locked } = {}) {
+  register(given, { roll = Math.random, locked, clock = Date.now } = {}) {
     api = given;
     core = api.core;
     chance = roll;
+    now = clock;
     Levels.init(core);
     window = make({ choose, go });
     window.panel.register(api);
@@ -222,6 +261,7 @@ module.exports = {
       if (npc) npc.homeUpgrade = true;
     });
     api.onPlayerLogin(({ player }) => sent.delete(player));
+    api.onPlayerLogout(({ player }) => { if (turning.has(player)) stop(player); });
     api.onBeforeNpcInteraction(talk);
     api.onItemOnNpc(hold);
     api.onPlayerDeathItemDrop(lost);

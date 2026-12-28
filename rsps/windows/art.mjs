@@ -6,6 +6,7 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { wheelPictures } from "./wheel.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -64,7 +65,7 @@ const shade = `<div class="art" style="width:8px;height:64px;background:linear-g
 const CORNERS = [["top-left", 0], ["top-right", 90], ["bottom-left", 270], ["bottom-right", 180]];
 const corner = (turn, under = "#14181c", edge = "#717a82") => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="5" height="5" shape-rendering="crispEdges"><g transform="rotate(${turn} 2.5 2.5)"><path d="M0 0H4V1H3V2H2V3H1V4H0Z" fill="${under}"/><path d="M4 0H5V1H4V2H3V3H2V4H1V5H0V4H1V3H2V2H3V1H4Z" fill="${edge}"/></g></svg>`;
 /** A name's own colour and glow, by its window; the steel ones share theirs. */
-const INKS = { "Upgrading Station": ["#ecdcff", "#9a5cf0"], ...Object.fromEntries(["Dungeon Complete", "Choose your weapon", "Choose your reward"].map((name) => [name, ["#ffe6a0", "#c8701e"]])), Prestige: ["#4a3108", "#fff2c8", "#fff8e0"], "Completionist Cape": ["#4a3108", "#fff2c8", "#fff8e0"],
+const INKS = { "Upgrading Station": ["#ffe6a0", "#c8701e"], ...Object.fromEntries(["Dungeon Complete", "Choose your weapon", "Choose your reward"].map((name) => [name, ["#ffe6a0", "#c8701e"]])), Prestige: ["#4a3108", "#fff2c8", "#fff8e0"], "Completionist Cape": ["#4a3108", "#fff2c8", "#fff8e0"],
   ...Object.fromEntries(["Dungeon Party", "Dungeon Map", "Dungeoneering Rewards", "Familiar", "Pet's Tools", "Pet's Bag"].map((name) => [name, ["#ecc07a", "#0000"]])) };
 const title = (words) => {
   const [ink, glow, edge = "#000"] = INKS[words] ?? ["#dfe6ec", "#e2492e88"];
@@ -105,21 +106,12 @@ const royal = `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="${WIDT
   <g fill="none"><rect x=".5" y=".5" width="${WIDTH - 1}" height="${HEIGHT - 1}" stroke="#120503"/><rect x="3" y="3" width="${WIDTH - 6}" height="${HEIGHT - 6}" stroke="url(#gold)" stroke-width="4"/><rect x="6" y="6" width="${WIDTH - 12}" height="${HEIGHT - 12}" stroke="#1c0705" stroke-width="2"/><rect x="9.500" y="9.500" width="${WIDTH - 19}" height="${HEIGHT - 19}" stroke="url(#gold)"/></g>
   ${[[0, 0, 1, 1], [WIDTH, 0, -1, 1], [0, HEIGHT, 1, -1], [WIDTH, HEIGHT, -1, -1]].map(([x, y, a, b]) => `<g transform="translate(${x} ${y}) scale(${a} ${b})"><path d="M1 1H34Q20 8 17 17Q8 20 1 34Z" fill="#120503"/><path d="M2 2H29Q17 7 15 15Q7 17 2 29Z" fill="#d9a441"/><path d="M3 3H22Q13 7 12 12Q7 13 3 22Z" fill="#f3cf74"/><circle cx="9.500" cy="9.500" r="4" fill="#7d0f16" stroke="#120503"/><circle cx="8.300" cy="8.300" r="1.200" fill="#ff9d9d"/></g>`).join("")}</svg>`;
 
-/** The dark stone of the upgrading station: runes that glow down both sides, in a gold line. */
-const RUNES = ["M0-7V7M0-1L5-7M0-1L-5-7", "M-4-7V7M-4-7L4-1L-4 3", "M0-7V7M0-7L5-2M0-7L-5-2", "M-4 7V-7L4 7V-7", "M-4-7L4 0L-4 7M4-7V7", "M0-7L5 0L0 7L-5 0Z"];
-const rune = `<div class="art" style="width:${WIDTH}px;height:${HEIGHT}px;background:#0a0912"><div class="in" style="inset:1px;background:linear-gradient(140deg,#6d6790,#322f48 30%,#1b1928 70%,#544e74)"></div>
-  <div class="in" style="inset:4px;background:radial-gradient(ellipse at 50% 0,#3b3260,#211f32 55%,#141320)">${grain("slate", ".03 .05", 4, 12, 0.5)}${grain("chips", ".7", 2, 9, 0.2)}</div>
-  <svg class="in" style="inset:0" width="${WIDTH}" height="${HEIGHT}" fill="none"><filter id="lit" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2"/></filter>
-  <rect x="4.5" y="4.5" width="${WIDTH - 9}" height="${HEIGHT - 9}" stroke="#c79a3c"/><rect x="6.5" y="6.5" width="${WIDTH - 13}" height="${HEIGHT - 13}" stroke="#000" stroke-opacity=".5"/>
-  ${[["#a55cff", 4, 'filter="url(#lit)"'], ["#e2c8ff", 1.4, ""]].map(([colour, thick, more]) => `<g stroke="${colour}" stroke-width="${thick}" ${more}>${[62, 84, 106].flatMap((x, i) => [[x, i], [WIDTH - x, i + 3]]).map(([x, i]) => `<path d="${RUNES[i]}" transform="translate(${x} 20)"/>`).join("")}</g>`).join("")}
-  ${[[4, 4, 1, 1], [WIDTH - 4, 4, -1, 1], [WIDTH - 4, HEIGHT - 4, -1, -1], [4, HEIGHT - 4, 1, -1]].map(([x, y, a, b]) => `<path d="M0 0H26L18 7H7V18L0 26Z" transform="translate(${x} ${y}) scale(${a} ${b})" fill="#c79a3c" stroke="#5a3d10"/>`).join("")}</svg></div>`;
-
 const PICTURES = {
   "30101-teleport-bosses": emblem("bosses", 24), "30102-teleport-skilling": emblem("skilling", 24), "30103-teleport-training": emblem("training", 24), "30104-teleport-wilderness": emblem("wilderness", 24),
   "30121-tab-bosses": emblem("bosses", 28), "30122-tab-skilling": emblem("skilling", 28), "30123-tab-training": emblem("training", 28), "30124-tab-wilderness": emblem("wilderness", 28), "30125-tab-cities": emblem("cities", 28), "30126-tab-dungeons": emblem("dungeons", 28),
   "30130-window": backdrop, "30131-tab": glass(96, 42, { foot: false }), "30132-tab-chosen": chosenTab, "30133-card": glass(112, 114, { label: 32 }), "30134-close": cross,
   "30135-shade": shade, ...Object.fromEntries(CORNERS.map(([name, turn], i) => [`${30136 + i}-corner-${name}`, corner(turn)])),
-  "30170-window-rune": rune, ...Object.fromEntries(CORNERS.map(([name, turn], i) => [`${30171 + i}-rune-corner-${name}`, corner(turn, "#1d1b2b", "#736b96")])),
+  ...wheelPictures(WIDTH, HEIGHT, grain),
   "30150-window-brown": brown, "30151-window-royal": royal, "30160-window-marble": marble,
   ...Object.fromEntries(CORNERS.flatMap(([name, turn], i) => [[`${30152 + i}-brown-corner-${name}`, corner(turn, "#211e18", "#5d5443")], [`${30156 + i}-royal-corner-${name}`, corner(turn, "#350a0d", "#8a6034")], [`${30161 + i}-marble-corner-${name}`, corner(turn, "#cfc9ba", "#8a6a2c")]])),
   ...Object.fromEntries(Object.entries(TITLES).map(([words, number]) => [`${number}-title-${words.toLowerCase().replaceAll("'", "").replaceAll(" ", "-")}`, title(words)])),

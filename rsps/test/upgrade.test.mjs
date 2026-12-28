@@ -135,35 +135,36 @@ test("worn items count for 4% more with every level", () => {
 
 /** The plugin itself, with the dungeons' own things that it uses stood in for. */
 function start(options, roll) {
-  const world = game(options), looks = [], Module = require("node:module"), usual = Module._load;
+  const world = Object.assign(game(options), { open: true, time: 0 }), looks = [], Module = require("node:module"), usual = Module._load;
   Module._load = function load(name, ...rest) {
     if (name === "../home/Islands.Home") return Islands;
     if (name === "../prestige/Owed.Prestige") return require("../prestige/server/Owed.Prestige.js");
     if (name === "../dungeoneering/Common.Dungeoneering") return { everyTick: (act) => looks.push(act) };
-    if (name === "./Window.Upgrade") return { make: (press) => { world.press = press; return { panel: { register() {}, isOpen: () => false }, show: (_, view) => { world.view = view; } }; } };
+    if (name === "./Window.Upgrade") return { make: (press) => { world.press = press; return { panel: { register() {}, isOpen: () => world.open }, wheel: {}, show: (_, view) => { world.view = view; } }; } };
     return usual.call(this, name, ...rest);
   };
   try {
     const file = require.resolve("../upgrade/server/Upgrade.plugin.js");
     delete require.cache[file];
-    require(file).register(world.api, { roll: () => roll.now, locked: () => false });
+    require(file).register(world.api, { roll: () => roll.now, locked: () => false, clock: () => world.time });
   } finally { Module._load = usual; }
   world.on.onServerStartup();
-  return Object.assign(world, { tick: () => looks.forEach((act) => act()) });
+  // One try: the second click stops the wheel.
+  return Object.assign(world, { tick: () => looks.forEach((act) => act()), once: (player) => { world.press.go(player); world.press.go(player); } });
 }
 const supplies = () => [new Item(TOKEN, 100), new Item(SHARD, 10), new Item(RUNITE, 50)];
 
 test("a try takes what it costs, and one that fails leaves the item as it was", () => {
-  const roll = { now: 0.95 }, world = start({ pack: [new Item(WHIP), ...supplies()] }, roll), { player, press, on } = world, [whip] = player.inventory.slots;
+  const roll = { now: 0.95 }, world = start({ pack: [new Item(WHIP), ...supplies()] }, roll), { player, press, on, once } = world, [whip] = player.inventory.slots;
   const left = () => [TOKEN, SHARD, RUNITE].map(player.inventory.getAmount);
   on["upgrade2010:open"]({ player });
   assert.deepEqual([world.view.name, world.view.level, world.view.chance, world.view.costs.map(({ need, have }) => [need, have])], ["Abyssal whip", 0, 90, [[20, 100], [1, 10], [5, 50]]]);
   assert.deepEqual(world.view.lines, [["Slash attack", "82", "85.3"], ["Strength", "82", "85.3"]]);
-  press.go(player);
+  once(player);
   assert.deepEqual([Levels.levelOf(whip), left()], [0, [80, 9, 45]]);
-  roll.now = 0.89; press.go(player);
+  roll.now = 0.89; once(player);
   assert.deepEqual([Levels.levelOf(whip), left()], [1, [60, 8, 40]]);
-  press.go(player);
+  once(player);
   assert.deepEqual([Levels.levelOf(whip), left()], [1, [20, 6, 30]]);
   // Too few tokens: nothing happens.
   press.go(player);
@@ -174,7 +175,7 @@ test("a try takes what it costs, and one that fails leaves the item as it was", 
   assert.equal(left()[0], 5020);
   // The player's own game hears of the level.
   world.tick(); world.tick();
-  assert.deepEqual(player.sent.map(({ data }) => data.pack), [[], [[0, WHIP, 1]]]);
+  assert.deepEqual(player.sent.filter(({ channel }) => channel === "upgrade2010:levels").map(({ data }) => data.pack), [[], [[0, WHIP, 1]]]);
 });
 
 test("the Dark mage takes what is good enough, once the player says yes", () => {
@@ -240,16 +241,47 @@ test("an upgraded item never goes to somebody else", async () => {
 });
 
 test("a Shard Finder loses a quarter less when a try fails, and finds half as many shards again", () => {
-  const roll = { now: 0.95 }, world = start({ pack: [new Item(WHIP), ...supplies()] }, roll), { player, press, on } = world, told = [];
+  const roll = { now: 0.95 }, world = start({ pack: [new Item(WHIP), ...supplies()] }, roll), { player, on, once } = world, told = [];
   const emit = world.api.emitCustomEvent;
   world.api.emitCustomEvent = (name, what) => { if (name === "relics2010:has") what.has = what.relic === "shard-finder"; else if (name === "relics2010:did") told.push([what.kind, what.amount]); else emit?.(name, what); };
   on["upgrade2010:open"]({ player });
-  press.go(player);
+  once(player);
   // 20 tokens, 1 shard and 5 bars: three quarters of each, and by chance one more for the rest of it.
   assert.deepEqual([TOKEN, SHARD, RUNITE].map(player.inventory.getAmount), [85, 10, 47]);
   assert.deepEqual(told, []);
   roll.now = 0;
-  press.go(player);
+  once(player);
   assert.deepEqual([TOKEN, SHARD, RUNITE].map(player.inventory.getAmount), [65, 9, 42]);
   assert.deepEqual(told, [["upgrade", 1]]);
+});
+
+test("the wheel stops where the chance fell, and nobody hears of it before", () => {
+  const roll = { now: 0.2 }, world = start({ pack: [new Item(WHIP), ...supplies()] }, roll), { player, press, on, tick } = world, [whip] = player.inventory.slots;
+  const wheel = () => player.sent.filter(({ channel }) => channel === "upgrade2010:wheel").at(-1).data;
+  on["upgrade2010:open"]({ player });
+  assert.equal(wheel().turn, "back");
+  press.go(player);
+  // It is settled at once, but only the wheel knows.
+  assert.deepEqual([Levels.levelOf(whip), wheel(), world.view.state, world.view.level, player.said.length], [1, { turn: "round", at: 0.2, time: 4000 }, "turning", 0, 0]);
+  world.time = 3900; tick();
+  assert.equal(player.said.length, 0);
+  world.time = 4000; tick();
+  assert.deepEqual([wheel(), world.view.state, world.view.level], [{ turn: "still", won: true }, "won", 1]);
+  assert.match(player.said.at(-1), /Abyssal whip \(I\) now/);
+  // Then the next try is there.
+  world.time = 6000; tick();
+  assert.deepEqual([wheel().turn, world.view.state, world.view.chance], ["back", undefined, 75]);
+  // One that fails, with the window shut halfway.
+  roll.now = 0.8; press.go(player);
+  world.open = false; tick();
+  assert.match(player.said.at(-1), /Abyssal whip \(I\) is unharmed/);
+  assert.equal(world.view.state, "turning");
+});
+
+test("the station's window has a drawing for everything on it", async () => {
+  const { readdirSync } = await import("node:fs"), { CHANCES } = await import("../windows/wheel-sizes.mjs");
+  const drawn = new Set(readdirSync(new URL("../windows/sprites/", import.meta.url)).map((file) => Number.parseInt(file, 10)));
+  const whip = classify("Abyssal whip");
+  assert.deepEqual([0, 1, 2, 3, 4].map((level) => Rules.tryFor(whip, level).chance), CHANCES);
+  for (let id = 31193; id <= 31241; id++) assert.ok(drawn.has(id), `${id}`);
 });
