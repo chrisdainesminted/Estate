@@ -128,6 +128,8 @@ the world to snow every winter.
 - To run smoothly, HD's shadows are drawn a few things at a time, not all in one frame
   (`uhd/shadows.ts`), and the frame rate follows the screen instead of stopping at 60. With UHD on, the world is drawn
   a little smaller while frames take too long (`uhd/sharpness.ts`); the interface always stays sharp.
+- TSPS makes creatures' poses in the background, and showed the bare model, arms out, until one was ready: on a busy PC for
+  seconds, in HD longer. The first pose of a movement is now made at once, within a time limit per frame (`uhd/firstpose.ts`).
 - `::speedtest` in the chat measures 20 seconds of play: frames a second, the slowest moments and the stutters.
 - How far you can see depends on the PC. TSPS rates the graphics card at start-up
   and limits a slow one to 12 or 20 tiles.

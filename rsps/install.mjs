@@ -226,6 +226,24 @@ export const SMOOTH_EDITS = [["client/render/webgpu/WebGPURenderer.ts", [
   ["alpha * mapU.u_worldEntityOpacity);", "alpha * mapU.u_worldEntityOpacity${ext ? \" + waterMark\" : \"\"});"],
 ]]];
 
+/** A creature gets its real pose at once, not its model's bare shape with the arms out (uhd/firstpose.ts). */
+export const POSE_EDITS = [["client/render/npc/AsyncNpcPoseCache.ts", [
+  ['import type { NpcPoseInput } from "../../game/worker/NpcPoseJob";', 'import type { NpcPoseInput } from "../../game/worker/NpcPoseJob";\nimport { FirstPose, poseNow } from "../../game/plugins/uhd2010/firstpose";'],
+  ["    private readonly queued = new Map<string, Job>();", "    private readonly first = new FirstPose();\n    private readonly queued = new Map<string, Job>();"],
+  ["        // Until the pose is built: this sequence's last pose,", `        const known = [this.previous.get(fallbackIdentity), this.recentlyShown(pose, actorIdentity)].some((one) =>
+            one && !one.includes(":base") && (this.loader.getCachedGeometry(one) || this.gpuResident?.(one)));
+        const made = known ? undefined : poseNow(this.first, this.loader, pose.request, key);
+        if (made) {
+            const actor = actorIdentity === undefined ? undefined : this.actorRequests.get(actorIdentity);
+            if (actor) { actor.waitingSince = performance.now(); actor.lastPublishedOrder = ++this.requestOrder; }
+            this.requestedAt.set(made, performance.now());
+            this.remember(fallbackIdentity, key);
+            this.rememberShown(pose, actorIdentity, key);
+            return made;
+        }
+        // Until the pose is built: this sequence's last pose,`],
+]]];
+
 /** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
 export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
   "    return data && buildSkyboxGeometry(data.light(textureLoader, 64, 768, -50, -10, -50));",
@@ -330,10 +348,11 @@ export function install(tsps) {
   done.push("effects on monsters");
 
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
-  for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror", "grass", "evening"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
+  for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror", "grass", "evening", "firstpose"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
   copy("uhd/textures/list.ts", join(tsps, "client/game/plugins/uhd2010/textures/list.ts"));
   cpSync(join(here, "uhd/textures"), join(tsps, "client/public/uhd"), { recursive: true, filter: (file) => !/\.(py|ts)$/.test(file) });
   for (const [file, edits] of SMOOTH_EDITS) edit(tsps, file, "smooth shadows", edits);
+  for (const [file, edits] of POSE_EDITS) edit(tsps, file, "creatures' first poses", edits);
   addClientPlugin(tsps, "Uhd16x2010Plugin", "uhd", "the UHD x16 switch");
   addClientPlugin(tsps, "Uhd2010Plugin", "uhd", "the UHD switch");
   copy("ground/ground.ts", join(tsps, "client/rs/ground.ts"));
