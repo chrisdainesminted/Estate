@@ -215,7 +215,7 @@ unlocks. They must have taken off what they wear and sent their familiar away.
   | Normal | (T2) | Red | +105 | +80 | +12% |
   | Hard | (T3) | Gold | +115 | +90 | +20% |
 
-  A weapon changes with its owner's rate. The longsword and the bow have the 3rd age ones' shapes, with the longsword moved into the fist (`prestige/sword.mjs`). The
+  A weapon changes with its owner's rate. The longsword and the bow have the 3rd age ones' shapes, with a handle for the longsword to be held by (`prestige/sword.mjs`). The
   staff's shape is our own: `prestige/staff.mjs` makes it, twisted wood with a crown of blades,
   and `prestige/shots.mjs` gives its spell the same colour.
 

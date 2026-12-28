@@ -9,7 +9,7 @@ import { Reader, Writer } from "./store.mjs";
 const GREY = 128;
 
 /** The three corners of every face, stored as steps from the last corner. */
-function readFaces(data, kindsAt, at, faces) {
+export function readFaces(data, kindsAt, at, faces) {
   const r = new Reader(data, at);
   let a = 0, b = 0, c = 0, last = 0;
   for (let i = 0; i < faces.length; i++) {

@@ -59,13 +59,23 @@ const cape = (id, name, trimmed) => {
 };
 export const CAPES = [false, true].flatMap((trimmed) => COLOURS.map(({ name, plain, trimmed: gold }) => cape(trimmed ? gold : plain, name, trimmed)));
 
+/**
+ * The shape as this game has it. The archive's files number what moves a point from one, with nought for none; this game's
+ * number it from nought. Left as they are, the cape's hem moves with the right forearm, and pulls it off the arm.
+ */
+export const worn = (model) => ({
+  ...model,
+  points: model.points.map((point) => ({ ...point, group: Math.max(0, point.group - 1) })),
+  faces: model.faces.filter(({ clear }) => !(clear >= UNSEEN)),
+});
+
 /** Puts the shape in the game's files, from the archive, and beside it the Dominion staff as it is worn: the shadow under the temple has both. */
 export async function addCape(store, archive) {
   const put = (id, model) => store.put(MODELS, id, new Map([[0, model]]));
   for (const { id, from } of CAPE_MODELS) {
     // Its first byte says which kind of model follows.
     const model = readModel((await archive.later(MODELS, from)).subarray(1));
-    put(id, writeModel({ ...model, faces: model.faces.filter(({ clear }) => !(clear >= UNSEEN)) }));
+    put(id, writeModel(worn(model)));
   }
   Object.values(STAFF_LOOK).forEach((id, i) => put(id, STAFF[["equip", "equip-female"][i]]));
 }

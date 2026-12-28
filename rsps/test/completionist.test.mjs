@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { readModel, writeModel } from "../cache/model.mjs";
 import { cavePieces, makeCave } from "../completionist/cave.mjs";
 import { courtPieces, makeCourt, wisp } from "../completionist/court.mjs";
-import { CAPES, CAPE_MODELS } from "../completionist/cape.mjs";
+import { CAPES, CAPE_MODELS, worn } from "../completionist/cape.mjs";
 import { RUNE_MODELS } from "../completionist/runes.mjs";
 import { ITEMS } from "../prestige/items.mjs";
 
@@ -46,6 +46,12 @@ test("the capes, runes and the lantern are items of ours that nobody can trade",
   }
   assert.equal(new Set(ITEMS.map(({ id }) => id)).size, ITEMS.length);
   assert.equal(RUNE_MODELS.length, 3);
+});
+
+test("the cape moves with the back and never with an arm", () => {
+  const { points, faces } = worn({ points: [9, 17, 0].map((group) => ({ at: [0, 0, 0], group })), faces: [{ clear: 0 }, { clear: 255 }] });
+  assert.deepEqual(points.map(({ group }) => group), [8, 16, 0], "17 is the right forearm's in this game");
+  assert.equal(faces.length, 1);
 });
 
 test("the cape takes all three prestiges, every achievement and a relic a column", () => {
