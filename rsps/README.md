@@ -235,6 +235,9 @@ are used from the pack.
 - `cache/` reads RuneScape's 2010 files and merges the rooms, monsters, items and
   movements the dungeons need into a copy of the game's own. Some maps come from 2013,
   because the 2010 set lacks them. The original files are left as they were.
+- The first click on a door shows the room behind it, the next one goes in. The game page builds the
+  picture of the whole floor again for each new room, which takes a moment, so it says when it's done
+  (`dungeoneering/edits.mjs`) and the room's monsters stay out of sight until then.
 - `dungeoneering/build.mjs` runs that and puts the plugin in place. `content.mjs` lists
   what goes in; raise `VERSION` after changing it, and installing again rebuilds the copy.
 - All of these files belong to Jagex. They stay in the TSPS folder on the PC and are

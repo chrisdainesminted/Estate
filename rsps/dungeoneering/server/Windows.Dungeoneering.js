@@ -55,7 +55,7 @@ function drawParty(player) {
   panel.say(player, hint, `Right-click a player here to invite them.<br>Floors done: ${record.done.length}   Last run: ${record.previous}<br>Tokens: ${thousands(record.tokens)}`);
   panel.say(player, floor, `${now.floor} / ${party().deepest(now)}`).say(player, complexity, now.complexity);
   for (const [size, id] of Object.entries(sizes)) panel.say(player, id, size === now.size ? `<col=${INK.gold}>${SIZE_NAMES[size]}` : SIZE_NAMES[size]);
-  panel.say(player, theme, `${party().themeName(now.floor)} floor${record.done.includes(now.floor) ? " <col=${INK.green}>(done)" : ""}`).say(player, about, COMPLEXITY[now.complexity]);
+  panel.say(player, theme, `${party().themeName(now.floor)} floor${record.done.includes(now.floor) ? ` <col=${INK.green}>(done)` : ""}`).say(player, about, COMPLEXITY[now.complexity]);
 }
 function openParty(player) {
   if (require("./Floor.Dungeoneering").floorOf(player)) return openMap(player);

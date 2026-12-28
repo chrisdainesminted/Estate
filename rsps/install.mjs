@@ -10,6 +10,7 @@ import { addShots, SHOTS } from "./prestige/shots.mjs";
 import { SEAL } from "./prestige/seal.mjs";
 import { MODELS } from "./prestige/staff.mjs";
 import { RAID_EDITS } from "./raids/edits.mjs";
+import { ROOM_EDITS } from "./dungeoneering/edits.mjs";
 import { UPGRADE_EDITS } from "./upgrade/edits.mjs";
 import { STORE_EDITS } from "./stores/edits.mjs";
 import { RELIC_EDITS } from "./relics/edits.mjs";
@@ -277,6 +278,7 @@ export function install(tsps) {
   const items = join(data, "definitions/custom-items.json");
   writeFileSync(items, addItems(readFileSync(items, "utf8")));
   for (const [file, edits] of RAID_EDITS) edit(tsps, file, "raids for one", edits);
+  for (const [file, edits] of ROOM_EDITS) edit(tsps, file, "dungeon rooms that wait for the screen", edits);
   copy("upgrade/levels.ts", join(tsps, "client/game/plugins/upgrade2010/levels.ts"));
   addClientPlugin(tsps, "Upgrade2010Plugin", "upgrade", "the levels of upgraded items");
   for (const [file, edits] of UPGRADE_EDITS) edit(tsps, file, "upgrading", edits);

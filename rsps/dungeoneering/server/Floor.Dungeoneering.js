@@ -13,6 +13,8 @@ const { STEP, turnTile } = Rooms;
 const OPEN_ROOM = 60;
 const ROOM = 16;
 const SCENERY = 10;
+/** A door waits this many ticks at most for everyone's screen to have the room behind it. */
+const LONGEST_WAIT = 10;
 /** How hard the monsters are at each complexity. */
 const TOUGHNESS = [0.7, 0.75, 0.8, 0.85, 0.95, 1];
 const FISHING_SPOT = 2859, FISHING_SPOT_TILE = 49922;
@@ -81,6 +83,8 @@ class Floor {
     this.combat = party.members.map((player) => player.getSkillManager().getCombatLevel());
     this.most = most;
     this.opened = new Set();
+    /** While a new room is on its way to the screens: { since, waitsFor, rooms, hidden, then }. */
+    this.drawing = null;
     this.keys = new Set();
     this.deaths = new Map();
     this.guardians = { killed: 0, all: 0 };
@@ -212,6 +216,7 @@ class Floor {
     if (still) npc.getMovementQueue().setBlockMovement(true).reset();
     if (face) npc.setPositionToFace(face);
     (room.npcs ??= new Set()).add(npc);
+    if (this.drawing?.rooms.has(room)) { npc.setVisible(false); this.drawing.hidden.push(npc); }
     if (guardian) { room.guardians = (room.guardians ?? 0) + 1; this.guardians.all++; }
     return npc;
   }
@@ -253,12 +258,32 @@ class Floor {
     Common.everyTick(() => {
       if (this.ended) return false;
       this.ticks++;
-      for (const room of this.opened) room.tick?.(this.ticks);
+      if (this.drawing && (this.ticks - this.drawing.since >= LONGEST_WAIT || !this.players.some((player) => this.drawing.waitsFor.has(player)))) this.showRoom();
+      for (const room of this.opened) if (!this.drawing?.rooms.has(room)) room.tick?.(this.ticks);
       this.countUnclaimed();
       return true;
     });
   }
   homeTile() { return this.randomTile(this.plan.base, 1, { from: 6, to: 8 }); }
+
+  /** Opens a room behind a door: nobody goes in and nothing in it shows until everyone's screen has it. */
+  openRoom(room) {
+    const { rooms = new Set(), hidden = [], then = new Map() } = this.drawing ?? {};
+    this.drawing = { since: this.ticks, waitsFor: new Set(this.players), rooms: rooms.add(room), hidden, then };
+    this.open(room);
+  }
+  /** A player's screen has caught up. Word from the tick in which the room was opened is about the picture before it. */
+  drawn(player) {
+    if (!this.drawing || this.ticks <= this.drawing.since) return;
+    this.drawing.waitsFor.delete(player);
+    if (!this.players.some((one) => this.drawing.waitsFor.has(one))) this.showRoom();
+  }
+  showRoom() {
+    const { hidden, then } = this.drawing;
+    this.drawing = null;
+    for (const npc of hidden) npc.setVisible(true);
+    for (const step of then.values()) step();
+  }
 
   /** Puts a room in place, with everything in it. */
   open(room) {
@@ -362,8 +387,10 @@ class Floor {
       player.moveTo(here.transform(dx * 3, dy * 3));
       to.entered?.(player);
     };
-    if (this.opened.has(to)) step();
-    else { this.open(to); Common.later(1, step); }
+    // The first click only shows the room; the next one goes in, once everyone's screen has it.
+    if (!this.opened.has(to)) this.openRoom(to);
+    else if (this.drawing?.rooms.has(to)) this.drawing.then.set(player, step);
+    else step();
     return true;
   }
 

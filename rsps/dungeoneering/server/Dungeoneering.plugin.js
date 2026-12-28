@@ -169,6 +169,11 @@ module.exports = {
     api.onItemOnNpc(useOnNpc);
     api.onItemDropPolicy(dropItem);
     api.onCanTeleport(teleport);
+    api.onCustomEvent("network:plugin-message", (event) => {
+      if (event.channel !== "instance2010:drawn") return;
+      event.handled = true;
+      floorOf(event.player)?.drawn(event.player);
+    });
     api.onCustomEvent("home2010:leaving", (event) => { if (floorOf(event.player)) { Travel.home(event.player); event.handled = true; } });
     api.onGroundItemPickup(pickUp);
     api.onNpcDeath(({ npc, killer }) => npc?.dungeonFloor?.died(npc, killer));
