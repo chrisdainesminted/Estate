@@ -200,7 +200,7 @@ export const SMOOTH_EDITS = [["client/render/webgpu/WebGPURenderer.ts", [
     "            ? sharpness.frame(performance.now(), resolveSceneScale(this.osrsClient.clientPlugins.sceneResolutionScale(), useHdrTarget ? hd?.sceneResolutionScale : undefined))"],
 ]], ["client/rs/cs2/handlers/ChatOps.ts", [
   ['import { LISTENED_CLAN_TYPE, OWN_CLAN_TYPE } from "../../../common/social/Clans";', 'import { speedTest } from "../../../game/plugins/uhd2010/sharpness";\nimport { LISTENED_CLAN_TYPE, OWN_CLAN_TYPE } from "../../../common/social/Clans";'],
-  ["        osrsClient.toggleDisplayFps?.();\n    }", "        osrsClient.toggleDisplayFps?.();\n    } else if (name === \"speedtest\") {\n        speedTest((line) => chatHistory.addMessage(CONSOLE_CHAT_TYPE, line));\n    }"],
+  ["        const osrsClient = (globalThis as any)?.osrsClient;\n        runClientCommand(", "        const osrsClient = (globalThis as any)?.osrsClient;\n        if (trimmed.toLowerCase() === \"speedtest\") return speedTest((line) => chatHistory.addMessage(\"game\", line));\n        runClientCommand("],
 ]], ["client/render/webgpu/WebGPUMapSquare.ts", [
   ['import { recorder } from "../../common/debug/FrameRecorder";', 'import { due, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { recorder } from "../../common/debug/FrameRecorder";'],
   ["drawDepth(pass: GPURenderPassEncoder, roofPlaneLimit: number, visibility: SceneryDrawContext): void {", "drawDepth(pass: GPURenderPassEncoder, roofPlaneLimit: number, visibility: SceneryDrawContext, slice?: Slice): void {"],
