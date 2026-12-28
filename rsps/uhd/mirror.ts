@@ -1,4 +1,5 @@
 import { home } from "./golden";
+import { RayPass, rays } from "./rays";
 
 /**
  * Water that mirrors the world. HD's own only glitters under the sun, over one flat colour. This looks at the picture HD has
@@ -171,6 +172,7 @@ class Pass {
     private readonly sampler: GPUSampler;
     private target?: GPUTexture;
     private view?: GPUTextureView;
+    private light?: RayPass;
 
     constructor(private readonly device: GPUDevice, private readonly format: GPUTextureFormat) {
         const module = device.createShaderModule({ label: "mirror", code: SHADER });
@@ -200,7 +202,9 @@ class Pass {
             { binding: 0, resource: { buffer: this.buffer } }, { binding: 1, resource: frame.colorView }, { binding: 2, resource: frame.depthView }, { binding: 3, resource: this.sampler }] }));
         pass.draw(3);
         pass.end();
-        return { ...frame, colorTexture: this.target, colorView: this.view! };
+        const done = { ...frame, colorTexture: this.target, colorView: this.view! };
+        if (rays.on) (this.light ??= new RayPass(this.device, this.format)).draw(encoder, camera, n.subarray(16, 32), sky, done, home.here ? home.painted : undefined);
+        return done;
     }
 }
 

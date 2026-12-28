@@ -75,3 +75,16 @@ test("the search for what water mirrors never stops at the water it began on", (
   // Nor does it ever show the water's own flat blue as something mirrored.
   assert.match(search, /own\.a <= 1\.02/);
 });
+
+test("the sun's rays start where the sun is on the screen, and there are none with it behind one", async () => {
+  const { sunOnScreen } = await import("../uhd/rays.ts"), { home } = await import("../uhd/golden.ts"), { SUN } = await import("../home/sky.mjs");
+  const same = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], look = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, -1, 0];
+  assert.deepEqual(sunOnScreen([0, 0, 1], same, look), [0.5, 0.5, 1]);
+  assert.equal(sunOnScreen([0, 0, -1], same, look)[2], 0);
+  assert.equal(sunOnScreen([3, 0, 1], same, look)[2], 0);
+  const left = sunOnScreen([1.3, 0, 1], same, look)[2];
+  assert.ok(left > 0 && left < 1, "it fades as it leaves the screen");
+  // Home's painted sun is the one of home/sky.mjs.
+  const [east, down, north] = home.painted;
+  assert.ok(Math.abs(Math.atan2(east, north) - SUN.around) < 1e-9 && Math.abs(-Math.asin(down) - SUN.up) < 1e-9);
+});

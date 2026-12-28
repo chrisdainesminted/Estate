@@ -4,7 +4,7 @@ import { hsl, random } from "./shape.mjs";
 const FAR = 8000;
 /** The colour at a height, from straight down (-1.6) to straight up. */
 const STOPS = [[-1.6, 0xb87868], [-0.7, 0xd09478], [-0.2, 0xecb084], [0, 0xfcd08c], [0.07, 0xf4a468], [0.2, 0xd87c68], [0.45, 0x90688c], [0.9, 0x4c5c94], [1.6, 0x303f78]];
-const SUN = { around: Math.PI * -0.085, up: -0.01, size: 0.075, colour: 0xfff0b8 };
+export const SUN = { around: Math.PI * -0.085, up: -0.01, size: 0.075, colour: 0xfff0b8 };
 const WISP = 0xffe8c8;
 
 const parts = (colour) => [colour >> 16, (colour >> 8) & 255, colour & 255];
