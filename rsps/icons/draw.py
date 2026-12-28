@@ -1,6 +1,7 @@
-"""Draws the chat icons of black and gold metal with a gem, from scratch, in Blender:
-python icons/draw.py boss-slayer|achiever|prestige-<1|2|3>-<blue|red|gold> [size of the picture] [samples]   (needs bpy, shapely and pillow)
-Leaves icons/art/<name>.png for the game page and icons/art/<name>-not-yet.png for who doesn't have it (prestige has one for all of its)."""
+"""Draws the chat icons of soft black and gold metal, from scratch, in Blender:
+python icons/draw.py boss-slayer|achiever|prestige-<1|2|3>-<blue|red|gold>|veteran-<silver|gold> [size of the picture] [samples]   (needs bpy, shapely and pillow)
+Leaves icons/art/<name>.png for the game page and icons/art/<name>-not-yet.png for who doesn't have it (prestige has one for all of its).
+The Veteran's has a darker one for the pale chat instead, icons/art/<name>-chat.png."""
 import math, os, re, sys, tempfile
 import bpy
 from mathutils import Vector
@@ -50,10 +51,14 @@ def prestige(times):
     wings = ["M8,-6 Q-4,30 29,50 L33,36 Q14,24 8,-6", "M8,38 Q14,60 34,68 L35,55 Q18,52 8,38", "M18,66 Q24,80 40,84 L37,72 Q26,72 18,66"][:times]
     point = [translate(g, 0, (-7, -4, 0)[times - 1]).difference(STONE.buffer(3)) for g in both("M49.4,78 L41,72 L45,90 L49.4,100 Z")]
     return [g.difference(STONE.buffer(3)) for g in both(*wings)], point, (50, 38, 17)
+def veteran():
+    """The V two wings join in, and their feathers."""
+    v = outline("M0,0 L33,19 L50,48 L67,19 L100,0 L98,6 L93,12 L72,24 L50,66 L28,24 L7,12 L2,6 Z")
+    return [], [v, *both("M5,14.5 L26,26 L31,35 L17,30 L9,22 Z", "M12,28.5 L33,38 L37,46 L24,42.5 L16,36 Z", "M23,44.5 L38.5,49 L42,56 L32,54.5 L26,50 Z")], (50, 38, 0)
 # The stone of a prestige is large and pointed. The others are small, with six sides.
 LONG = 1.75; STONE = Polygon([(50, 38 - 17 * LONG), (67, 38), (50, 38 + 17 * LONG), (33, 38)])
-pointed = which.startswith("prestige")
-black, gold, (gx, gy, gr) = prestige(int(which.split("-")[1])) if pointed else {"boss-slayer": boss, "achiever": achiever}[which]()
+pointed, plain = which.startswith("prestige"), which.startswith("veteran")
+black, gold, (gx, gy, gr) = prestige(int(which.split("-")[1])) if pointed else {"boss-slayer": boss, "achiever": achiever}.get(which, veteran)()
 
 # ---- the metal ----
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -67,13 +72,14 @@ def mat(name, colour, metal, rough, glow=None, strength=0, coat=0, uneven=.12):
     L.new(t.outputs["Object"], w.inputs["Vector"]); L.new(w.outputs["Fac"], r.inputs["Fac"]); L.new(r.outputs["Color"], b.inputs["Base Color"])
     if glow: b.inputs["Emission Color"].default_value = (*glow, 1); b.inputs["Emission Strength"].default_value = strength
     return m
-GOLD, ONYX = mat("gold", (1, .72, .22), .55, .35), mat("onyx", (.012, .012, .02), .2, .6)
-GEM = {
-    "boss-slayer": lambda: mat("ruby", (.55, .01, .015), .5, .3, coat=.8),
-    "achiever": lambda: mat("ice", (.05, .55, .8), .4, .2, (.02, .45, .8), .35, coat=1),
-    "blue": lambda: mat("blue", (.03, .22, .95), .25, .2, (.02, .2, 1), .22, coat=1),
-    "red": lambda: mat("red", (.8, .015, .02), .25, .2, (1, .02, .02), .16, coat=1),
-    "gold": lambda: mat("amber", (1, .36, .005), .35, .2, (1, .3, 0), .2, coat=1),
+GOLD = mat("gold", {"veteran-silver": (.26, .31, .36), "veteran-gold": (.70, .33, .006)}.get(which, (.82, .47, .06)), .22, .6, uneven=.04)
+ONYX = mat("onyx", (.014, .014, .02), 0, .75, uneven=.03)
+GEM = None if plain else {
+    "boss-slayer": lambda: mat("ruby", (.55, .01, .015), .5, .3, coat=.15),
+    "achiever": lambda: mat("ice", (.05, .55, .8), .4, .2, (.02, .45, .8), .35, coat=.15),
+    "blue": lambda: mat("blue", (.03, .22, .95), .25, .2, (.02, .2, 1), .22, coat=.15),
+    "red": lambda: mat("red", (.8, .015, .02), .25, .2, (1, .02, .02), .16, coat=.15),
+    "gold": lambda: mat("amber", (1, .36, .005), .35, .2, (1, .3, 0), .2, coat=.15),
 }[which.split("-")[-1] if pointed else which]()
 def add(data, m):
     data.materials.append(m); o = bpy.data.objects.new("o", data); sc.collection.objects.link(o); return o
@@ -89,12 +95,12 @@ near = .5 if which == "achiever" else .8
 rim = unary_union([g.buffer(1.7) for g in black + gold] + ([STONE.buffer(2.4, join_style=2)] if pointed else [])).buffer(near).buffer(-2 * near).buffer(near)
 a, b, c, d = unary_union([rim, *black, *gold]).bounds; k = 8.9 / max(c - a, d - b)
 at = lambda x, y: ((x - (a + c) / 2) * k, ((b + d) / 2 - y) * k)
-for shapes, m, y, bevel in (([rim], GOLD, .05, .05), (black, ONYX, -.3, .16), (gold, GOLD, -.42, .16)):
-    for shape in shapes:
+for shapes, m, y, bevel in (([] if plain else [rim], GOLD, .05, .04), (black, ONYX, -.3, .08), (gold, GOLD, -.42, .09)):
+    for nth, shape in enumerate(shapes):
         shape = shape.simplify(.08)
         for g in getattr(shape, "geoms", [shape]):
             if g.geom_type != "Polygon" or g.area < 1: continue
-            g = orient(g, 1); plate([[at(*p) for p in ring.coords[:-1]] for ring in (g.exterior, *g.interiors)], y, .12, bevel, m)
+            g = orient(g, 1); plate([[at(*p) for p in ring.coords[:-1]] for ring in (g.exterior, *g.interiors)], y - nth * .006, .12, bevel, m)
 (x, z), mesh = at(gx, gy), bpy.data.meshes.new("gem")
 def cut(n, rx, rz, turn, y, deep, inner):
     """A stone of `n` sides, whose flat face is `inner` as large as its edge."""
@@ -104,7 +110,7 @@ def cut(n, rx, rz, turn, y, deep, inner):
 if pointed:
     edge = cut(4, gr * k, gr * k * LONG, 0, -.35, .42, .46)
     plate([edge(1.1), edge(.97)[::-1]], -.3, .12, .1, GOLD)
-else:
+elif not plain:
     rx, rz = gr * 1.7, gr * 1.25 * 1.7
     cut(6, rx, rz, .5, -.95, .55, .55)
     ring = lambda grow: [(x + (rx + grow) * math.cos(2 * math.pi * (i + .5) / 6), z + (rz + grow) * math.sin(2 * math.pi * (i + .5) / 6)) for i in range(6)]
@@ -112,6 +118,7 @@ else:
 
 # ---- the light and the picture ----
 for place, sx, sy, power, colour in (((-5, -7, 8), 5, 3, 1500, (1, .93, .8)), ((8, -5, 2), 1.5, 8, 520, (1, .62, .4)), ((-9, -4, -2), 1.5, 8, 420, (.45, .55, 1)), ((0, -6, -8), 7, 2, 380, (.35, .75, 1)), ((2, -12, 3), 3, 3, 300, (1, 1, 1))):
+    power, colour = power * .8, tuple(1 - (1 - one) * .45 for one in colour)
     l = bpy.data.lights.new("l", "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y, l.energy, l.color = sx, sy, power, colour
     o = bpy.data.objects.new("l", l); o.location = place; o.rotation_euler = (-Vector(place)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(o)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links
@@ -128,3 +135,6 @@ image = Image.open(raw).convert("RGBA"); image = image.crop(image.getbbox()); al
 def save(colours, name): colours.putalpha(alpha); colours.thumbnail((320, 320), 3); colours.save(os.path.join(HERE, "art", name + ".png"), optimize=True)
 save(ImageEnhance.Brightness(image.convert("RGB")).enhance(1.12), which)
 if which in ("boss-slayer", "achiever", "prestige-3-gold"): save(ImageOps.colorize(ImageOps.grayscale(image.convert("RGB")), "#2b251f", "#6b6155"), ("prestige" if pointed else which) + "-not-yet")
+if plain:
+    darker = (.48, .53, .61) if which == "veteran-silver" else (.88, .72, .1)
+    save(Image.merge("RGB", [band.point(lambda v, by=by: round(v * by * 1.12)) for band, by in zip(image.convert("RGB").split(), darker)]), which + "-chat")

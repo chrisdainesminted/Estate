@@ -21,15 +21,14 @@ function wings(frame, width, fill, gap = 0) {
 
 /** A PNG of `icons/art`, which the game page has too, by its shape (width for each height): `height` high, with `gap` free after it. */
 const painted = (frame, name, shape, height, gap = 0) => ({ frame, width: Math.ceil(height * shape) + gap, height, picture: `/icons/${name}.png` });
-const NARROW = 274 / 320, WIDE = 320 / 307;
+const NARROW = 274 / 320, WIDE = 320 / 307, WINGS_WIDE = 100 / 66;
 /** A prestige has a pair of wings for each time: the fewer, the wider for its height. */
 const PRESTIGES = [293 / 320, 284 / 320, NARROW];
 
 const SHUT = "#4f473d";
 /** Darker before a name, where they lie on the pale chat, than on the dark page. */
 const ROWS = [
-  wings(203, 19, "#56647e", 3), wings(204, 19, "#dc8600", 3),
-  wings(210, 32, SHUT), wings(211, 32, "#c4ccd8"), wings(212, 32, "#f6b21c"),
+  wings(210, 32, SHUT), ...["silver", "gold"].flatMap((metal, i) => [painted(203 + i, `veteran-${metal}-chat`, WINGS_WIDE, 13, 3), painted(211 + i, `veteran-${metal}`, WINGS_WIDE, 21)]),
   painted(213, "prestige-not-yet", NARROW, 28),
   ...[["blue", 200, 214], ["red", 221, 227], ["gold", 224, 230]].flatMap(([gem, first, large]) => PRESTIGES.flatMap((shape, i) => [painted(first + i, `prestige-${i + 1}-${gem}`, shape, 14, 2), painted(large + i, `prestige-${i + 1}-${gem}`, shape, 28)])),
   ...["boss-slayer", "achiever"].flatMap((name, i) => [painted(205 + i, name, WIDE, 14, 2), painted(217 + 2 * i, `${name}-not-yet`, WIDE, 28), painted(218 + 2 * i, name, WIDE, 28)]),
