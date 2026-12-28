@@ -188,6 +188,25 @@ export const GROUND_EDITS = [["client/rs/scene/SceneBuilder.ts", [
   ["    if (overlay) return overlays.get(id)", "    if (ours.has(id)) return ours.get(id)!;\n    if (overlay) return overlays.get(id)"],
 ]]];
 
+/** HD's shadows a few squares of the map at a time (uhd/shadows.ts), and a drawing size that follows the frame rate (uhd/sharpness.ts). */
+export const SMOOTH_EDITS = [["client/render/webgpu/WebGPURenderer.ts", [
+  ['import { getPerformancePolicy, webgpuSampleCount,', 'import { spreadShadows, type Slice } from "../../game/plugins/uhd2010/shadows";\nimport { sharpness } from "../../game/plugins/uhd2010/sharpness";\nimport { getPerformancePolicy, webgpuSampleCount,'],
+  ["        const extension = world.extension;\n        const gpu", "        const extension = world.extension;\n        spreadShadows(extension);\n        const gpu"],
+  ["drawWorldDepth(pass: GPURenderPassEncoder, shadow: Frustum): void {", "drawWorldDepth(pass: GPURenderPassEncoder, shadow: Frustum, slice?: Slice): void {"],
+  ["map.canRender(this.stats.frameCount)) {\n                map.updateAnimatedLocs(", `map.canRender(this.stats.frameCount)) {
+                if (slice) {
+                    if (slice.done.has(map.id)) continue;
+                    if (slice.left-- <= 0) { slice.more = true; break; }
+                    slice.done.add(map.id);
+                }
+                map.updateAnimatedLocs(`],
+  ["            ? resolveSceneScale(this.osrsClient.clientPlugins.sceneResolutionScale(), useHdrTarget ? hd?.sceneResolutionScale : undefined)",
+    "            ? sharpness.frame(performance.now(), resolveSceneScale(this.osrsClient.clientPlugins.sceneResolutionScale(), useHdrTarget ? hd?.sceneResolutionScale : undefined))"],
+]], ["client/rs/cs2/handlers/ChatOps.ts", [
+  ['import { LISTENED_CLAN_TYPE, OWN_CLAN_TYPE } from "../../../common/social/Clans";', 'import { speedTest } from "../../../game/plugins/uhd2010/sharpness";\nimport { LISTENED_CLAN_TYPE, OWN_CLAN_TYPE } from "../../../common/social/Clans";'],
+  ["        osrsClient.toggleDisplayFps?.();\n    }", "        osrsClient.toggleDisplayFps?.();\n    } else if (name === \"speedtest\") {\n        speedTest((line) => chatHistory.addMessage(CONSOLE_CHAT_TYPE, line));\n    }"],
+]]];
+
 /** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
 export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
   "    return data && buildSkyboxGeometry(data.light(textureLoader, 64, 768, -50, -10, -50));",
@@ -282,7 +301,9 @@ export function install(tsps) {
   done.push("effects on monsters");
 
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
-  copy("uhd/settings.ts", join(tsps, "client/game/plugins/uhd2010/settings.ts"));
+  for (const part of ["settings", "shadows", "sharpness"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
+  for (const [file, edits] of SMOOTH_EDITS) edit(tsps, file, "smooth shadows", edits);
+  addClientPlugin(tsps, "Uhd16x2010Plugin", "uhd", "the UHD x16 switch");
   addClientPlugin(tsps, "Uhd2010Plugin", "uhd", "the UHD switch");
   copy("ground/ground.ts", join(tsps, "client/rs/ground.ts"));
   writeFileSync(join(tsps, "client/rs/ground-list.ts"), forClient());

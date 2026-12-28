@@ -3,6 +3,7 @@ import { Plugin, type PluginDescriptor } from "@runelite/client/plugins/Plugin";
 import { CLIENT_TOKEN, inject } from "@runelite/client/plugins/PluginInjector";
 import type { OsrsClient } from "../../OsrsClient";
 import { turnOff, turnOn } from "./settings";
+import { sharpness } from "./sharpness";
 
 /** One switch for the best picture HD can give in our style. Switched off, HD is as the player had it. */
 export class Uhd2010Plugin extends Plugin {
@@ -18,11 +19,13 @@ export class Uhd2010Plugin extends Plugin {
     private readonly client = inject<OsrsClient>(CLIENT_TOKEN);
 
     protected async startUp(): Promise<void> {
+        sharpness.users.add("uhd");
         turnOn(this.settings, this.settings.getHubState("hdplugin") === "true");
         await this.hd(true);
     }
 
     protected async shutDown(): Promise<void> {
+        sharpness.users.delete("uhd");
         if (!turnOff(this.settings)) await this.hd(false);
     }
 

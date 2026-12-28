@@ -15,6 +15,7 @@
     "hd.antiAliasingMode": "MSAA_4",
     "hd.drawDistance": 80,
     "hd.detailDistance": 80,
+    "hd.fpsTarget": 0, // as many frames as the screen shows; HD stops at 60 by itself
 
     // What stays as it was: plain coloured ground and models, clear daylight
     "hd.groundTextures": false,
