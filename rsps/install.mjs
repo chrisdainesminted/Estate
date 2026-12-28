@@ -1,5 +1,6 @@
 // Puts our world's settings and look into a TSPS folder. Safe to run again after an update.
 //   node rsps/install.mjs <path to the tsps folder>
+import { FLOORS } from "./home/land.mjs";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
@@ -156,8 +157,27 @@ export const LOOK_EDITS = [
   ]]],
 ];
 
+const { SKY, SQUARES } = createRequire(import.meta.url)("./home/server/Islands.Home.js");
+const HOME_LAND = [SQUARES.x * 64, SQUARES.y * 64, (SQUARES.x + SQUARES.size) * 64 - 1, (SQUARES.y + SQUARES.size) * 64 - 1, 0, 3];
+
+// 117 HD knows where the sun shines from a list of the game's own places, and takes anything else for a room indoors:
+// no sun and no shadows. The game has that list, and the add-on has it too. That one comes as one checked file, so home goes on its list after that check. A version of it
+// without this list still works, only then home is dim again.
+export const SUN_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
+  "        const url = URL.createObjectURL(new Blob([bytes], { type: \"text/javascript\" }));",
+  `        const outside = 'name:"OVERWORLD",hasSky:!0,isOverworld:!0,bounds:[';
+        const code: BlobPart = p.id !== "hd" ? bytes : new TextDecoder().decode(bytes).replace(outside, outside + "${JSON.stringify(HOME_LAND)},");
+        const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));`,
+]]], ["client/game/plugins/hd/HdSkyAreas.ts", [[
+  "const areas = rawAreas as unknown as readonly SkyZone[];",
+  `const areas = rawAreas as unknown as readonly SkyZone[];\nareas.find((area) => area.name === "OVERWORLD")?.bounds.push(${JSON.stringify(HOME_LAND)});`,
+]]], ["client/game/plugins/hd/HdGroundMaterials.ts", [
+  // Our lawn is grass to HD too. The game counts floors from one here.
+  ["const grass = new Set([7, ", `const grass = new Set([${FLOORS.lawn + 1}, ${FLOORS.lawn2 + 1}, 7, `],
+  ["    [HdGroundMaterial.GRASS, [29]],", `    [HdGroundMaterial.GRASS, [29, ${FLOORS.moss + 1}]],`],
+]]];
+
 /** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
-const { SKY } = createRequire(import.meta.url)("./home/server/Islands.Home.js");
 export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
   "    return data && buildSkyboxGeometry(data.light(textureLoader, 64, 768, -50, -10, -50));",
   `    const own = modelId === ${SKY};\n    return data && buildSkyboxGeometry(data.light(textureLoader, own ? 128 : 64, own ? 1e6 : 768, -50, -10, -50));`,
@@ -250,6 +270,7 @@ export function install(tsps) {
   for (const [file, edits] of EFFECT_EDITS) edit(tsps, file, "effects on monsters", edits);
   done.push("effects on monsters");
 
+  for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
   for (const [file, edits] of SKY_EDITS) edit(tsps, file, "the sky at home", edits);
   addClientPlugin(tsps, "Home2010Plugin", "home", "the view at home");
   installPlugin(tsps);
