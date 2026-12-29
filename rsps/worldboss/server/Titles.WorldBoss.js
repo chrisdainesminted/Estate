@@ -15,9 +15,9 @@ function shown(player) {
   return choice === NONE ? undefined : mine.find(({ key }) => key === choice) ?? mine[0];
 }
 
-/** Tells every game page who has one: { name: title }. */
+/** Tells every game page who has one: { name: { name, colour } }. */
 function tell(only) {
-  const players = [...api.core.World.getPlayers()].filter(isReal), titles = Object.fromEntries(players.flatMap((player) => { const boss = shown(player); return boss ? [[player.getDisplayName(), boss.title.name]] : []; }));
+  const players = [...api.core.World.getPlayers()].filter(isReal), titles = Object.fromEntries(players.flatMap((player) => { const boss = shown(player); return boss ? [[player.getDisplayName(), { name: boss.title.name, colour: boss.title.colour }]] : []; }));
   for (const player of only ? [only] : players) player.getSession()?.sendClientPacket?.(api.core.encodePluginMessage(CHANNEL, titles));
 }
 /** One more time among the best three against `boss`. */
@@ -32,7 +32,7 @@ function count(player, boss) {
     tell();
   }
 }
-/** What the journal shows: the title they wear, or the one they are nearest to: { name, kills, done, has, shows, owns }. */
+/** What the journal shows: the title they wear, or the one they are nearest to: { name, colour, kills, done, has, shows, owns }. */
 function standing(player) {
   const mine = owned(player), named = BOSSES.filter(({ title }) => title.name), part = (boss) => killsOf(player, boss) / boss.title.kills;
   const boss = shown(player) ?? mine[0] ?? named.reduce((best, one) => (part(one) > part(best) ? one : best));

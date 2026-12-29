@@ -202,8 +202,9 @@ test("the title comes with the hundredth time among the best three, and can be s
 
 test("only the title after a name in the chat has a colour, and the name stays as it is", async () => {
   const { setTitles, titled } = await import("../worldboss/titles.ts");
-  setTitles({ "Big Chris": "Sunbreaker" });
+  setTitles({ "Big Chris": Rules.SOLGRIM.title, Ann: Rules.SKARN.title });
   assert.equal(titled("<img=2><img=226>Big\u00a0Chris"), "<img=2><img=226>Big\u00a0Chris <col=8a5a00>the Sunbreaker</col>");
+  assert.equal(titled("Ann"), "Ann <col=b00000>the Untamed</col>");
   assert.equal(titled("<img=2>Chris"), "<img=2>Chris");
 });
 

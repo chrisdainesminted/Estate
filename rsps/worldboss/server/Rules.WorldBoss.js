@@ -12,9 +12,10 @@ const SOLGRIM = {
   pet: { item: 51046, npc: 40_003, name: "Little Solgrim", examine: "He sleeps most of the day as well.", called: "DOMINION_SOLGRIM" },
   // What the casket underneath sometimes has in it: one to keep, to open or to sell.
   casket: { item: 51047, name: "Solgrim's casket", examine: "A black and gold chest from under his throne. Something in it shines." },
-  title: { name: "Sunbreaker", kills: 100 },
+  // The colour is that of the title in the chat, dark enough for its pale ground.
+  title: { name: "Sunbreaker", kills: 100, colour: "8a5a00" },
 };
-/** The beast of the Wilderness. His title has no name yet: until it has, only his kills are counted. */
+/** The beast of the Wilderness. */
 const SKARN = {
   key: "skarn", name: "Skarn", under: "Skarn's cave", found: "in the chained crypt", colour: "a01010",
   gear: [
@@ -27,7 +28,7 @@ const SKARN = {
   ],
   pet: { item: 51054, npc: 40_006, name: "Little Skarn", examine: "He has only a very small chain.", called: "DOMINION_SKARN" },
   casket: { item: 51055, name: "Skarn's casket", examine: "A chest of bone and blood from under his cave. Something in it rattles." },
-  title: { name: null, kills: 100 },
+  title: { name: "Untamed", kills: 100, colour: "b00000" },
 };
 const BOSSES = [SOLGRIM, SKARN], bossOf = (key) => BOSSES.find((boss) => boss.key === key);
 

@@ -60,7 +60,7 @@ function makePage(press, see) {
     fill(player, bar, next ? amount / next.need : 1);
     // A long name with a title fills the line by itself.
     const greeting = title.shows && called.length > 6 ? "" : " <col=0000ff>hello!</col>";
-    panel.say(player, chat, `${frames.map(picture).join("")}${called}${title.shows ? ` <col=8a5a00>the ${title.name}</col>` : ""}:${greeting}`);
+    panel.say(player, chat, `${frames.map(picture).join("")}${called}${title.shows ? ` <col=${title.colour}>the ${title.name}</col>` : ""}:${greeting}`);
     panel.say(player, none, shown ? "No icon" : "<col=b4aba0>No icon</col>");
     panel.say(player, words, title.has ? `Title ${title.shows ? "on" : "off"}` : `<col=b4aba0>Title ${Math.floor(title.done ?? 0)}/${title.kills ?? 0}</col>`);
   }

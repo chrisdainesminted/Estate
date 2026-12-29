@@ -105,7 +105,7 @@ test("a helmet always shows, and the chosen icon comes after it", async () => {
 });
 
 test("a title stands after the name, in its own colour, and one press switches it off", async () => {
-  const { api, me, click, words, login } = world({ hours: 1200, prestige: 1, icons: [HELMET] }), title = { name: "Sunbreaker", kills: 100, done: 100, has: true, shows: true };
+  const { api, me, click, words, login } = world({ hours: 1200, prestige: 1, icons: [HELMET] }), title = { name: "Sunbreaker", colour: "8a5a00", kills: 100, done: 100, has: true, shows: true };
   api.onCustomEvent("worldboss2010:title", (query) => Object.assign(query, title));
   api.onCustomEvent("worldboss2010:switch-title", ({ player }) => { title.shows = !title.shows; });
   await login();

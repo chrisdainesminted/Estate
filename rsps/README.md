@@ -465,7 +465,7 @@ pile of coins and supplies, and with 1 in 10 a piece of his gear. His pet comes 
 numbers of both bosses stand in `worldboss/server/Rules.WorldBoss.js`; `vault.mjs` builds the vault and paints both caskets.
 
 The best three get the kill counted, and at 100 the title Sunbreaker: "Chris the Sunbreaker", behind the name in the chat and nowhere
-else. Only the title has a colour. It is switched off in the journal, under Icons, and whoever has two titles picks one there.
+else. Only the title has a colour, his own for each boss (`title` in the rules). It is switched off in the journal, under Icons, and whoever has two titles picks one there.
 
 Skarn is a beast of bone and blood under the Wilderness, twice the size of the largest in the game. Only bosses killed in the Wilderness wake him. The mouth
 of his cave then opens at one of twelve places there (`MOUTHS` in `Den.WorldBoss.js`), never the same one twice in a row, and everybody reads a hint such as "The ground
@@ -473,7 +473,7 @@ shakes near old graves". Every mouth leads to the same cave. Players can't attac
 minutes later. He drags whoever is furthest away to him, breaks the floor open along cracks, marks one player whose blood bursts over
 all who stand near, and below a quarter of his health he turns red and is faster and harder. The stairs under him lead to a chained crypt with a
 skull casket, and all the rest goes as with Solgrim: his own chest to keep, five pieces of ranged armour, a bow that needs no arrows, and Little Skarn.
-His title has no name yet (`title` in the rules), so his kills are only counted.
+His title is the Untamed, in red.
 
 `den.mjs` builds the cave and its mouth, `crypt.mjs` the crypt and both caskets, `skarn.mjs` his colours and the lights of his fight, and `items.mjs` the gear of both. The letters on the casket's window are Cinzel (SIL Open Font License).
 

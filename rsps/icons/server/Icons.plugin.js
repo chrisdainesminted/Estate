@@ -33,7 +33,7 @@ function amountsOf(player) {
   api.emitCustomEvent("relics2010:standing", standing);
   return { veteran: hoursOf(player), prestige: require("../modes/Choices.Modes").prestigeOf(player), bosses: standing.bosses, achievements: standing.done, rate: player.getAttribute(RATE) };
 }
-/** The title from the world bosses, and how far somebody is with it: { name, done, kills, has, shows }. */
+/** The title from the world bosses, and how far somebody is with it: { name, colour, done, kills, has, shows }. */
 function titleOf(player) { const query = { player }; api.emitCustomEvent("worldboss2010:title", query); return query; }
 const see = (player) => ({ title: titleOf(player), choice: player.getAttribute(CHOICE), amounts: amountsOf(player), name: player.getDisplayName(), frames: player.getChatIcons() });
 
