@@ -3,7 +3,7 @@
  * listens where the game does, on port 8080 (WEBSITE_PORT), so on its own computer only until that is changed.
  */
 const fs = require("fs"), path = require("path");
-const Boards = require("./Boards.Website"), Book = require("./Book.Website"), Http = require("./Http.Website"), Moments = require("./Moments.Website");
+const Boards = require("./Boards.Website"), Book = require("./Book.Website"), Commands = require("./Commands.Website"), Http = require("./Http.Website"), Moments = require("./Moments.Website");
 const Saves = require("./Saves.Website"), Signup = require("./Signup.Website"), Facts = require("./Facts.Website"), { limit } = require("./Limits.Website");
 
 const HOME = path.join(process.cwd(), "data", "website"), PORT = Number(process.env.WEBSITE_PORT) || 8080, HOST = process.env.WEBSOCKET_BIND_HOST || "127.0.0.1";
@@ -58,19 +58,7 @@ function tell(player, side, text) {
 }
 const count = () => queueMicrotask(() => { if (site) site.tell("online", { online: here().length }); });
 
-/** `::invite` shows the code, `::invite new` makes another one. */
-function invite({ player, args = [] }) {
-  if (!book) return player.sendMessage("The website isn't open."), true;
-  const fresh = args[0] === "new";
-  player.sendMessage(`${fresh ? "The old code is gone. The new" : "The"} invite code is <col=a00000>${fresh ? book.renew() : book.code()}</col>. Players need it to sign up on the website.`);
-  return true;
-}
-function discord({ player, args = [] }) {
-  if (!book) return player.sendMessage("The website isn't open."), true;
-  if (args[0]) player.sendMessage(book.setDiscord(args[0]) ? "The website's Discord button goes there now." : "That isn't a Discord invite. It looks like https://discord.gg/something.");
-  else player.sendMessage(book.discord() ?? "The website has no Discord link yet: ::discord https://discord.gg/something");
-  return true;
-}
+const commands = Commands.make(() => book);
 
 module.exports = {
   name: "Website",
@@ -86,8 +74,8 @@ module.exports = {
       const key = core.DisplayNames.key(player.getUsername());
       if (book?.chosen(key)) { book.forget(key); if (isShown(player)) tell(player, "skill", "started playing"); }
     });
-    api.registerCommand("invite", invite, core.PlayerRights.ADMINISTRATOR, "Show the website's invite code, or make a new one with ::invite new");
-    api.registerCommand("discord", discord, core.PlayerRights.ADMINISTRATOR, "See or set where the website's Discord button goes");
+    api.registerCommand("invite", commands.invite, core.PlayerRights.ADMINISTRATOR, "Show the website's invite code, or make a new one with ::invite new");
+    api.registerCommand("discord", commands.discord, core.PlayerRights.ADMINISTRATOR, "See or set where the website's Discord button goes");
     api.onServerStartup(open);
     api.onServerShutdown(() => { site?.close(); saves?.close(); site = saves = book = undefined; });
   },

@@ -96,6 +96,26 @@ test("a limit forgets after a while, and counts each address alone", () => {
   assert.deepEqual([two.full("a", 60), two.full("b", 60), two.full("a", 120)], [true, false, false]);
 });
 
+test("an administrator can change the invite code and the Discord link by typing", (t) => {
+  const book = Book.open(join(folderFor(t), "website.json")), said = [], player = { sendMessage: (text) => said.push(text) };
+  const { invite, discord } = require("../website/server/Commands.Website.js").make(() => book), code = book.code();
+  // The way the game gives it: every word, the command's own name first.
+  const type = (run, line) => run({ player, raw: line, base: line.split(" ")[0], parts: line.split(" ") });
+  type(discord, "discord");
+  type(discord, "discord nonsense");
+  assert.equal(book.discord(), null);
+  type(discord, "discord https://discord.gg/AbC");
+  type(discord, "discord");
+  assert.equal(book.discord(), "https://discord.gg/AbC");
+  assert.match(said[0], /no Discord link yet/);
+  assert.match(said[1], /isn't a Discord invite/);
+  assert.equal(said[3], "https://discord.gg/AbC");
+  type(invite, "invite");
+  assert.ok(said[4].includes(code) && book.code() === code);
+  type(invite, "invite new");
+  assert.ok(book.code() !== code && said[5].includes(book.code()));
+});
+
 test("what the website remembers is still there after a restart", (t) => {
   const file = join(folderFor(t), "website.json"), book = Book.open(file), code = book.code();
   assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);

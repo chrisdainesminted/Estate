@@ -1,4 +1,4 @@
-"""Draws the name of the world in gold, on nothing, for the login and loading screens.
+"""Draws the name of the world in gold, on nothing. `crest.py` makes the logo out of it.
 
     pip install bpy && python rsps/title/logo.py <name> <font.ttf> <out.png> [width] [samples]
 
@@ -37,7 +37,6 @@ def metal(name, dark, light, rough, metallic=1.0, glow=None):
 
 GOLD = metal("gold", (0.62, 0.27, 0.05), (1.0, 0.66, 0.20), 0.27)
 EDGE = metal("edge", (0.02, 0.012, 0.03), (0.05, 0.03, 0.07), 0.55, 0.4)
-MOON = metal("moon", (0.25, 0.55, 0.62), (0.75, 0.95, 1.0), 0.35, 0.2, (0.10, 0.55, 0.65))
 
 
 def words(depth, grow, bevel, mat, y):
@@ -71,22 +70,10 @@ def flat(points, depth, mat, y):
     scene.collection.objects.link(thing)
 
 
-def crescent(x, z, r, mat, y, grow=0.0):
-    """A moon on its back: one circle with another, a little higher, cut out of it."""
-    outer, inner, up = r + grow, r * 0.84 - grow, r * 0.46
-    meet = (outer ** 2 - inner ** 2 + up ** 2) / (2 * up)
-    a, b = math.asin(meet / outer), math.asin((meet - up) / inner)
-    points = [(outer * math.cos(t), outer * math.sin(t)) for t in (a - (math.pi + 2 * a) * i / 48 for i in range(49))]
-    points += [(-inner * math.cos(t), up + inner * math.sin(t)) for t in (b - (math.pi + 2 * b) * i / 48 for i in range(1, 48))]
-    flat([(x + px, z + pz) for px, pz in points], 0.05, mat, y)
-
-
 words(0.10, 0.0, 0.028, GOLD, -0.25)
 words(0.05, 0.035, 0.03, EDGE, 0.10)
-crescent(0, 0.98, 0.46, MOON, -0.1)
-crescent(0, 0.98, 0.46, EDGE, 0.14, 0.055)
 for side in (-1, 1):
-    # A thin blade to each side of the moon.
+    # A thin blade to each side, where the dragon goes in between (see crest.py).
     flat([(side * 0.72, 0.98), (side * 1.05, 1.05), (side * 3.5, 0.985), (side * 1.05, 0.92)][:: side], 0.03, GOLD, -0.1)
     flat([(side * 0.64, 0.98), (side * 1.05, 1.11), (side * 3.75, 0.985), (side * 1.05, 0.86)][:: side], 0.03, EDGE, 0.1)
 

@@ -145,8 +145,9 @@ has to be drawn again:
 
 ```
 pip install bpy pillow numpy scipy
-python rsps/title/logo.py Dominion <CinzelDecorative-Black.ttf> rsps/title/art/logo.png 960 48
+python rsps/title/logo.py Dominion <CinzelDecorative-Black.ttf> rsps/title/art/name.png 960 48
 node rsps/title/mark.mjs && python rsps/title/dragon.py   # the dragon's head: art/mark.svg, and art/dragon.png in black metal
+python rsps/title/crest.py   # the two together: the logos and the server's icon
 python rsps/title/banner.py
 ```
 
@@ -434,7 +435,7 @@ installing, and it isn't in here.
 the notes below it. It shows what it would send, and only sends with `send CHANNEL` behind it; a second picture after that goes below the poster. `node seren/post.mjs hello` gives the bot its
 name and picture and lists the channels. The bot's key is never kept in here: it is a network secret for `discord.com`, or `DISCORD_TOKEN`.
 `seren/server.mjs` makes the channels and roles: `link` gives the address that adds Seren to a server, `look` lists what a server has and what
-is missing, and `make SERVER` adds only that. It never changes or deletes what is there. Seren herself is our own drawing (`seren/draw.py`), and so is the server's icon (`title/seal.py`).
+is missing, and `make SERVER` adds only that. It never changes or deletes what is there. Seren herself is our own drawing (`seren/draw.py`), and so is the server's icon (`title/crest.py`).
 
 ## The website
 

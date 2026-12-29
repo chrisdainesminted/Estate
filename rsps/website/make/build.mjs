@@ -25,7 +25,7 @@ export function buildPages(tsps) {
   cpSync(join(here, "../page"), out, { recursive: true });
   mkdirSync(join(out, "img"), { recursive: true });
   for (const name of ["islands", "ring", "square"]) copyFileSync(at("title/art", `${name}.jpg`), join(out, "img", `${name}.jpg`));
-  copyFileSync(at("title/art/logo.png"), join(out, "img/logo.png"));
+  copyFileSync(at("title/art/logo-wide.png"), join(out, "img/logo.png"));
   copyFileSync(at("seren/server-icon.png"), join(out, "img/icon.png"));
   cpSync(at("icons/art"), join(out, "img/icons"), { recursive: true });
   const numbers = readdirSync(at("seren/updates")).filter((name) => /^\d+\.json$/.test(name)).sort().reverse();
