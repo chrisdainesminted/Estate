@@ -55,10 +55,11 @@ function drawModIconShape(entry: CustomModIconEntry, scale: number): HTMLCanvasE
 }
 
 /** An icon sent as outlines, as sharp as something drawn \`scale\` times its size can be. */
-export function getFineModIcon(frame: number, scale: number): { canvas: HTMLCanvasElement; width: number; height: number } | undefined {
+export function getFineModIcon(frame: number, scale: number): { canvas: HTMLCanvasElement; width: number; height: number; drop: number } | undefined {
     const entry = customModIcons.get(frame | 0);
     const canvas = (entry?.shape || entry?.picture) && drawModIconShape(entry, scale);
-    return entry && canvas ? { canvas, width: entry.width, height: entry.height } : undefined;
+    // The feet of the letters are a dot below the line that pictures stand on.
+    return entry && canvas ? { canvas, width: entry.width, height: entry.height, drop: entry.height <= 16 ? 1 : 0 } : undefined;
 }
 
 `],
@@ -80,6 +81,10 @@ export function getFineModIcon(frame: number, scale: number): { canvas: HTMLCanv
   [TREE, [
     ["import { getLeagueLockedAreas } from", "import { getFineModIcon, getLeagueLockedAreas } from"],
     ...["        return UI_drawWrappedTextGL(\n", "        UI_drawTextGL(\n            glr,\n            opts.fontLoader,\n            text,\n            x,\n            y,\n            w,\n            h,\n            fontId,\n            color,\n            xAlign,\n            yAlign,\n            shadow,\n            alpha,\n            inlineImageResolver,\n"].map((call) => [RESOLVER + call, FINE + call]),
+  ]],
+  ["client/widgets/components/TextRenderer.ts", [
+    [") => { canvas: HTMLCanvasElement; width: number; height: number } | undefined;\n", ") => { canvas: HTMLCanvasElement; width: number; height: number; drop?: number } | undefined;\n"],
+    ["scaleRange(originY, baselineY - iconH, baselineY, scaleY);", "scaleRange(originY, baselineY - iconH + (icon.drop ?? 0), baselineY + (icon.drop ?? 0), scaleY);"],
   ]],
   ["client/widgets/gl/choose-option.ts", [
     ['import { getUiScale } from "../../ui/UiScale";\n', 'import { getFineModIcon } from "../../common/gamemode/GamemodeContentStore";\nimport { getUiScale } from "../../ui/UiScale";\n'],

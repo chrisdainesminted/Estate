@@ -12,7 +12,7 @@ const PLACE = (i) => [5 + (i % ACROSS) * (CELL.width + CELL.gap), 27 + Math.floo
 const picture = (frame) => `<img=${frame}>`;
 
 /**
- * `press`: { relics(player), choose(player, key) }. `see(player)`: { choice, amounts, name, frames }, where `frames` are
+ * `press`: { relics(player), choose(player, key), title(player) }. `see(player)`: { choice, amounts, name, frames, title }, where `frames` are
  * all the pictures before their name.
  */
 function makePage(press, see) {
@@ -37,8 +37,10 @@ function makePage(press, see) {
     const bar = meter(p, [6, 166, WIDTH - 12, 4], 0xce6e1e);
     cell(p, [5, 178, WIDTH - 10, 24], { ground: 0xcfbd98 });
     const chat = p.text([10, 178, WIDTH - 16, 24], "", { textColor: 0x000000, textShadowed: false });
-    const none = p.button([2, 210, 180, 20], "Show no icon", (player) => { press.choose(player, NONE); draw(player); });
-    return { cells, name, step, counts, far, bar, chat, none };
+    const none = p.button([2, 210, 89, 20], "No icon", (player) => { press.choose(player, NONE); draw(player); });
+    // Until somebody has the title, a click only says what it takes.
+    const title = p.button([93, 210, 89, 20], "", (player) => { press.title(player); draw(player); }, "Title");
+    return { cells, name, step, counts, far, bar, chat, none, title };
   }, "journal");
   panel.isOpen = (player) => player.getPacketSender().isSubInterfaceOpen(PAGE);
 
@@ -49,15 +51,18 @@ function makePage(press, see) {
     draw(player);
   }
   function draw(player) {
-    const { cells, name, step, counts, far, bar, chat, none } = panel.parts, { choice, amounts, name: called, frames } = see(player);
+    const { cells, name, step, counts, far, bar, chat, none, title: words } = panel.parts, { choice, amounts, name: called, frames, title } = see(player);
     const shown = shownOf(choice, amounts), one = looking.get(player) ?? shown ?? ICONS[0];
     for (const { icon, on, face } of cells) panel.show(player, on, icon === shown).say(player, face, picture(largeOf(icon, stepOf(icon, amounts), amounts.rate)));
     const has = stepOf(one, amounts), next = one.steps[has], amount = Math.floor(amounts[one.key] ?? 0);
     panel.say(player, name, one.name).say(player, step, has ? one.steps[has - 1].name : "Not yet").say(player, counts, one.counts);
     panel.say(player, far, next ? `${thousands(amount)} / ${thousands(next.need)}` : thousands(amount));
     fill(player, bar, next ? amount / next.need : 1);
-    panel.say(player, chat, `${frames.map(picture).join("")}${called}: <col=0000ff>hello!</col>`);
-    panel.say(player, none, shown ? "Show no icon" : "No icon shows");
+    // A long name with a title fills the line by itself.
+    const greeting = title.shows && called.length > 6 ? "" : " <col=0000ff>hello!</col>";
+    panel.say(player, chat, `${frames.map(picture).join("")}${called}${title.shows ? ` <col=8a5a00>the ${title.name}</col>` : ""}:${greeting}`);
+    panel.say(player, none, shown ? "No icon" : "<col=b4aba0>No icon</col>");
+    panel.say(player, words, title.has ? `Title ${title.shows ? "on" : "off"}` : `<col=b4aba0>Title ${Math.floor(title.done ?? 0)}/${title.kills ?? 0}</col>`);
   }
   return { panel, draw, forget: (player) => looking.delete(player) };
 }

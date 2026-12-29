@@ -9,33 +9,40 @@ const GEAR = [
 ];
 const PET = { item: 51046, npc: 40_003, name: "Little Solgrim", examine: "He sleeps most of the day as well." };
 
-/** One in so many for somebody who did a fair share of the damage: any of the gear, and the pet. */
-const ODDS = { gear: 40, pet: 500 };
-/** The best three have so many times the chance. */
-const BEST = { count: 3, times: 1.5 };
-/** Whoever did less than this part of a fair share gets nothing: they only came to look. */
-const LEAST = 0.05;
+/** What the casket underneath his throne sometimes has in it: one to keep, to open or to sell. */
+const CASKET = { item: 51047, name: "Solgrim's casket", examine: "A black and gold chest from under his throne. Something in it shines." };
+
+/** So much damage lets somebody open the casket underground. */
+const NEED = 500;
+/**
+ * One in so many, the same for everybody: a casket to keep, from the one underground; a piece of his gear, from one of
+ * those; and his pet, which comes by itself as he dies.
+ */
+const ODDS = { casket: 100, gear: 10, pet: 2500 };
+/** The best three get the kill, and so many kills the title. */
+const BEST = 3, TITLE = { name: "Sunbreaker", kills: 100 };
 const COINS = 995;
-/** Everybody's own: so many coins, and two of these. As bank notes where there is one. By name: [what, least, most]. */
-const COMMON = { coins: [150_000, 400_000], rolls: 2, things: [
+/** By name: [what, least, most]. As bank notes where there is one. */
+const SUPPLIES = [
   ["Shark", 40, 80], ["Manta ray", 25, 50], ["Super restore(4)", 8, 16], ["Super combat potion(4)", 5, 10], ["Saradomin brew(4)", 8, 16], ["Dragon bones", 40, 80],
   ["Runite bar", 20, 40], ["Runite ore", 20, 40], ["Magic logs", 80, 160], ["Grimy ranarr weed", 15, 30], ["Uncut dragonstone", 8, 16], ["Blood rune", 400, 800], ["Rune platebody", 4, 8], ["Dragon arrow", 60, 120],
-] };
+];
+/** What always lies in the one underground, and in one of those to keep: so many coins, and so many supplies, each so many times as much. */
+const CHEST = { coins: [150_000, 400_000], kinds: 2, times: 1 }, HOARD = { coins: [1_500_000, 3_000_000], kinds: 4, times: 4 };
 
-/**
- * Who gets loot: [{ name, damage, share, top, luck }], the most damage first. A fair share is all the damage over all who
- * helped. `share` is how much of it somebody did, at most 1, and `luck` what their chance of something special is multiplied with.
- */
-function helpers(damage) {
-  const all = [...damage].map(([name, done]) => ({ name, damage: done })).sort((a, b) => b.damage - a.damage), fair = all.reduce((sum, { damage: done }) => sum + done, 0) / (all.length || 1);
-  return all.map((one, i) => { const share = Math.min(1, one.damage / fair), top = i < BEST.count; return { ...one, share, top, luck: share * (top ? BEST.times : 1) }; }).filter(({ share }) => share >= LEAST);
+/** Who helped enough: [{ name, damage, top }], the most damage first. `top` are the best three. */
+const helpers = (damage) => [...damage].filter(([, done]) => done >= NEED).sort((a, b) => b[1] - a[1]).map(([name, done], i) => ({ name, damage: done, top: i < BEST }));
+const luck = (one, random) => random() * one < 1;
+function lying({ coins, kinds, times }, random) {
+  const between = ([least, most]) => Math.round(least + random() * (most - least)), left = [...SUPPLIES], things = [];
+  for (let i = 0; i < kinds; i++) { const [[name, ...range]] = left.splice(Math.floor(random() * left.length), 1); things.push([name, between(range) * times]); }
+  return { coins: between(coins), things };
 }
-/** What one of them gets: { coins, things: [[name, count]], gear, pet }. `random` answers from 0 up to 1. */
-function lootFor({ share, luck }, random = Math.random) {
-  const between = ([least, most]) => Math.max(1, Math.round((least + random() * (most - least)) * share)), things = [];
-  for (let i = 0; i < COMMON.rolls; i++) { const [name, ...range] = COMMON.things[Math.floor(random() * COMMON.things.length)]; things.push([name, between(range)]); }
-  return { coins: between(COMMON.coins), things, gear: random() < luck / ODDS.gear ? GEAR[Math.floor(random() * GEAR.length)] : null, pet: random() < luck / ODDS.pet };
-}
+/** What somebody finds underground: { coins, things: [[name, count]…], casket }. `random` answers from 0 up to 1. */
+const chest = (random = Math.random) => ({ casket: luck(ODDS.casket, random), ...lying(CHEST, random) });
+/** What is in a casket to keep: { coins, things, gear }, with the number of a piece of his gear or null. Any of his gear can be in it. */
+const hoard = (random = Math.random) => ({ gear: luck(ODDS.gear, random) ? GEAR[Math.floor(random() * GEAR.length)].item : null, ...lying(HOARD, random) });
+const petDrops = (random = Math.random) => luck(ODDS.pet, random);
 
 /** The five who did the most, for the list on the screen: [{ name, damage, part, beside }]: `part` of all damage, and `beside` the best. */
 const SHOWN = 5;
@@ -44,4 +51,4 @@ function top(damage) {
   return all.slice(0, SHOWN).map(([name, done]) => ({ name, damage: done, part: done / sum, beside: done / (all[0][1] || 1) }));
 }
 
-module.exports = { SHOWN, top, GEAR, PET, ODDS, BEST, LEAST, COINS, COMMON, helpers, lootFor };
+module.exports = { SHOWN, top, GEAR, PET, CASKET, NEED, ODDS, BEST, TITLE, COINS, SUPPLIES, CHEST, HOARD, helpers, chest, hoard, petDrops };

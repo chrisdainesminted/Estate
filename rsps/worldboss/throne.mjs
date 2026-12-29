@@ -85,31 +85,40 @@ const SHARDS = [[2.6, 8, 52, 1], [1.6, 55, 55, -3], [3.2, 58, 14, 2], [1.4, 6, 1
 
 const moved = (model, [dx, dy, dz]) => ({ ...model, points: model.points.map(({ at: [x, y, z] }) => ({ at: [x + dx, y + dy, z + dz] })) });
 
+/**
+ * The game shows no more than five things on one tile, and the stairs have to fit over the nine in the middle (vault.mjs). So
+ * what lies under the whole island stands beside those, each piece as many tiles further east as its shape is moved west. None of it
+ * darkens the floor it stands on.
+ */
+const BESIDE = { "under:0": 2, "under:1": 3, "under:2": 4, "under:3": 5, inlay: 6, ruins: 7 };
 export const thronePieces = () => ({
-  ...Object.fromEntries(underside(ISLAND, { rock: ashen, vine: root, top: 14 }).map((model, i) => [`under:${i}`, model])),
-  inlay: inlay(), ruins: moved(ruins(), [0, 0, -TILE]), ...Object.fromEntries(PILLARS.map((pillar, i) => [`pillar:${i}`, column(pillar, i + 41)])),
+  ...Object.fromEntries(Object.entries({ ...Object.fromEntries(underside(ISLAND, { rock: ashen, vine: root, top: 14 }).map((model, i) => [`under:${i}`, model])), inlay: inlay(), ruins: ruins() })
+    .map(([name, model]) => [name, moved(model, [-BESIDE[name] * TILE, 0, 0])])),
+  ...Object.fromEntries(PILLARS.map((pillar, i) => [`pillar:${i}`, column(pillar, i + 41)])),
   ...Object.fromEntries(SHARDS.map(([size, , , up], i) => [`shard:${i}`, moved(shard(size, i + 57), [0, -up * TILE, 0])])),
 });
 
-export function makeThrone(number) {
+/** `lid`: the number of what closes the staircase in the middle of it (vault.mjs). */
+export function makeThrone(number, lid) {
   const tiles = Array.from({ length: 4 * 4096 }, () => ({})), at = (x, y) => tiles[x * 64 + y], [mx, my] = MIDDLE;
   for (let x = 0; x < 64; x++) for (let y = 0; y < 64; y++) {
     const tile = at(x, y), on = cornersOn(ISLAND, x, y), count = on.filter(Boolean).length;
     tile.height = GROUND;
-    if (count >= 3) tile.ground = far(x, y) < FLOOR ? "dusk" : "ash";
+    // Under the lid there is a hole.
+    const hole = Math.max(Math.abs(x - mx), Math.abs(y - my)) <= 1;
+    if (count >= 3 && !hole) tile.ground = far(x, y) < FLOOR ? "dusk" : "ash";
     if (count === 3) tile.cut = on.indexOf(false);
     if (!walkable(x, y)) tile.flags = 1;
   }
   smooth((x, y) => (x >= 0 && y >= 0 && x < 64 && y < 64 ? at(x, y) : undefined), 64);
-  // The game shows no more than five things on one tile, so the ruins stand on the next.
-  const places = [...[0, 1, 2, 3].map((i) => [`under:${i}`, mx, my]), ["inlay", mx, my], ["ruins", mx, my + 1], ...PILLARS.map(({ at: [x, y] }, i) => [`pillar:${i}`, x, y]), ...SHARDS.map(([, x, y], i) => [`shard:${i}`, x, y])]
-    .map(([name, x, y]) => [number(name), 0, x, y, 10, 0]);
+  const places = [...Object.entries(BESIDE).map(([name, east]) => [name, mx + east, my]), ...PILLARS.map(({ at: [x, y] }, i) => [`pillar:${i}`, x, y]), ...SHARDS.map(([, x, y], i) => [`shard:${i}`, x, y])]
+    .map(([name, x, y]) => [number(name), 0, x, y, 10, 0]).concat([[lid, 0, mx, my, 10, 0]]);
   return { tiles, places };
 }
 
 /** Puts the island and its two skies in the game's files. */
-export function addThrone(store) {
-  const numbers = addPieces(store, thronePieces(), FIRST, {}, { ruins: [20, 20] });
-  addMap(store, SQUARE, makeThrone((name) => numbers.get(name)));
+export function addThrone(store, lid) {
+  const numbers = addPieces(store, thronePieces(), FIRST, {}, Object.fromEntries(Object.keys(BESIDE).map((name) => [name, [...(name === "ruins" ? [20, 20] : [0, 0]), false]])));
+  addMap(store, SQUARE, makeThrone((name) => numbers.get(name), lid));
   for (const [id, eclipse] of [[SKY, false], [ECLIPSE, true]]) store.put(MODELS, id, new Map([[0, writeModel(night(eclipse))]]));
 }

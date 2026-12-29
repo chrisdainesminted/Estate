@@ -218,6 +218,7 @@ export function addPieces(store, pieces, first, usable, lights) {
     const [id, size, words, options] = usable[name] ?? [object++], w = new Writer().u8(7, 1).s32(model++), light = lights[name];
     if (words) { w.u8(2).text(words).u8(14, size, 15, size); options.forEach((option, i) => w.u8(30 + i).text(option)); } else w.u8(17);
     if (light) w.u8(29, light[0], 39, light[1]);
+    if (light?.[2] === false) w.u8(64);
     objects.set(id, w.u8(0).done());
     numbers.set(name, id);
   }

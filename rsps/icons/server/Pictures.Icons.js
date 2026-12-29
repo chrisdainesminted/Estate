@@ -25,13 +25,16 @@ const NARROW = 274 / 320, WIDE = 320 / 307, WINGS_WIDE = 100 / 66;
 /** A prestige has a pair of wings for each time: the fewer, the wider for its height. */
 const PRESTIGES = [293 / 320, 284 / 320, NARROW];
 
+/** Before a name an icon is as tall as a capital letter, and a dot more. */
+const NAME = 11;
+
 const SHUT = "#4f473d";
 /** Darker before a name, where they lie on the pale chat, than on the dark page. */
 const ROWS = [
-  wings(210, 32, SHUT), ...["silver", "gold"].flatMap((metal, i) => [painted(203 + i, `veteran-${metal}-chat`, WINGS_WIDE, 13, 3), painted(211 + i, `veteran-${metal}`, WINGS_WIDE, 21)]),
+  wings(210, 32, SHUT), ...["silver", "gold"].flatMap((metal, i) => [painted(203 + i, `veteran-${metal}-chat`, WINGS_WIDE, NAME, 2), painted(211 + i, `veteran-${metal}`, WINGS_WIDE, 21)]),
   painted(213, "prestige-not-yet", NARROW, 28),
-  ...[["blue", 200, 214], ["red", 221, 227], ["gold", 224, 230]].flatMap(([gem, first, large]) => PRESTIGES.flatMap((shape, i) => [painted(first + i, `prestige-${i + 1}-${gem}`, shape, 14, 2), painted(large + i, `prestige-${i + 1}-${gem}`, shape, 28)])),
-  ...["boss-slayer", "achiever"].flatMap((name, i) => [painted(205 + i, name, WIDE, 14, 2), painted(217 + 2 * i, `${name}-not-yet`, WIDE, 28), painted(218 + 2 * i, name, WIDE, 28)]),
+  ...[["blue", 200, 214], ["red", 221, 227], ["gold", 224, 230]].flatMap(([gem, first, large]) => PRESTIGES.flatMap((shape, i) => [painted(first + i, `prestige-${i + 1}-${gem}`, shape, NAME, 2), painted(large + i, `prestige-${i + 1}-${gem}`, shape, 28)])),
+  ...["boss-slayer", "achiever"].flatMap((name, i) => [painted(205 + i, name, WIDE, NAME, 2), painted(217 + 2 * i, `${name}-not-yet`, WIDE, 28), painted(218 + 2 * i, name, WIDE, 28)]),
 ];
 
 module.exports = { ROWS };

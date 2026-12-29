@@ -97,11 +97,29 @@ test("a helmet always shows, and the chosen icon comes after it", async () => {
   assert.deepEqual(me.icons, [HELMET, 203]);
   assert.deepEqual(sent.at(-1), { channel: "account:chat-icons", data: { chatIcons: [HELMET, 203] } });
   for (const line of ["Veteran", "Silver", "1,200 / 2,500", "<img=2><img=203>hero: hello!"]) assert.ok(words().includes(line), line);
-  click("Show no icon");
+  click("No icon");
   assert.deepEqual(me.icons, [HELMET]);
   assert.ok(words().includes("<img=2>hero: hello!"));
   await login();
   assert.deepEqual(me.icons, [HELMET]);
+});
+
+test("a title stands after the name, in its own colour, and one press switches it off", async () => {
+  const { api, me, click, words, login } = world({ hours: 1200, prestige: 1, icons: [HELMET] }), title = { name: "Sunbreaker", kills: 100, done: 100, has: true, shows: true };
+  api.onCustomEvent("worldboss2010:title", (query) => Object.assign(query, title));
+  api.onCustomEvent("worldboss2010:switch-title", ({ player }) => { title.shows = !title.shows; });
+  await login();
+  assert.deepEqual(me.icons, [HELMET, 200]);
+  api.emitCustomEvent("icons2010:open", { player: me });
+  assert.ok(words().includes("Title on"));
+  assert.ok(words().includes("<img=2><img=200>hero the Sunbreaker: hello!"));
+  click("Title");
+  await null;
+  assert.ok(words().includes("<img=2><img=200>hero: hello!"));
+  assert.ok(words().includes("Title off"));
+  Object.assign(title, { done: 12, has: false, shows: false });
+  api.emitCustomEvent("icons2010:open", { player: me });
+  assert.ok(words().includes("Title 12/100"));
 });
 
 test("an icon nobody has earned yet only tells how far they are", async () => {

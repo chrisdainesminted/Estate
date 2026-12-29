@@ -33,7 +33,9 @@ function amountsOf(player) {
   api.emitCustomEvent("relics2010:standing", standing);
   return { veteran: hoursOf(player), prestige: require("../modes/Choices.Modes").prestigeOf(player), bosses: standing.bosses, achievements: standing.done, rate: player.getAttribute(RATE) };
 }
-const see = (player) => ({ choice: player.getAttribute(CHOICE), amounts: amountsOf(player), name: player.getDisplayName(), frames: player.getChatIcons() });
+/** The title from the world bosses, and how far somebody is with it: { name, done, kills, has, shows }. */
+function titleOf(player) { const query = { player }; api.emitCustomEvent("worldboss2010:title", query); return query; }
+const see = (player) => ({ title: titleOf(player), choice: player.getAttribute(CHOICE), amounts: amountsOf(player), name: player.getDisplayName(), frames: player.getChatIcons() });
 
 /** Puts their icon after what the game itself has before their name. */
 function dress(player) {
@@ -80,7 +82,7 @@ module.exports = {
     core = api.core;
     api.persistAttribute(CHOICE, null);
     for (const icon of EARNED) api.persistAttribute(TOLD(icon), null);
-    page = makePage({ choose, relics: (player) => api.emitCustomEvent("relics2010:tab", { player }) }, see);
+    page = makePage({ choose, title: (player) => api.emitCustomEvent("worldboss2010:switch-title", { player }), relics: (player) => api.emitCustomEvent("relics2010:tab", { player }) }, see);
     page.panel.register(api);
     api.onCustomEvent("icons2010:open", ({ player }) => open(player));
     api.onCustomEvent("side-journal:mounted", ({ player, groupId }) => { if (groupId === PAGE) page.draw(player); });

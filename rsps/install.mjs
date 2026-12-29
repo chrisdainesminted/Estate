@@ -17,6 +17,7 @@ import { ROOM_EDITS } from "./dungeoneering/edits.mjs";
 import { UPGRADE_EDITS } from "./upgrade/edits.mjs";
 import { STORE_EDITS } from "./stores/edits.mjs";
 import { RELIC_EDITS } from "./relics/edits.mjs";
+import { NAME_EDITS } from "./names/edits.mjs";
 import { ICON_EDITS } from "./icons/edits.mjs";
 import { COMPLETIONIST_EDITS } from "./completionist/edits.mjs";
 import { SHARD, TOKEN } from "./upgrade/shapes.mjs";
@@ -424,6 +425,10 @@ export function install(tsps) {
   copy("upgrade/centred.ts", join(tsps, "client/game/plugins/upgrade2010/centred.ts"));
   copy("upgrade/wheel.ts", join(tsps, "client/game/plugins/upgrade2010/wheel.ts"));
   addClientPlugin(tsps, "Upgrade2010Plugin", "upgrade", "the levels of upgraded items");
+  for (const part of ["casket", "titles"]) copy(`worldboss/${part}.ts`, join(tsps, `client/game/plugins/worldboss2010/${part}.ts`));
+  addClientPlugin(tsps, "WorldBoss2010Plugin", "worldboss", "caskets and titles");
+  for (const [file, edits] of NAME_EDITS) edit(tsps, file, "names over players' heads, and titles", edits);
+  copy("names/names.ts", join(tsps, "client/game/plugins/names2010/names.ts"));
   for (const [file, edits] of UPGRADE_EDITS) edit(tsps, file, "upgrading", edits);
   for (const [file, edits] of STORE_EDITS) edit(tsps, file, "the player stores", edits);
   for (const [file, edits] of RELIC_EDITS) edit(tsps, file, "relics and achievements", edits);

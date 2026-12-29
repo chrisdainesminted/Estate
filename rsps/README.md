@@ -452,6 +452,22 @@ Before somebody chooses, their prestige shows. The wings nobody has yet are sent
 pictures of our own (`icons/art`, drawn by `icons/draw.py`), which the game page draws as sharp as each screen allows; `icons/edits.mjs` teaches it that. Icons show in public chat, as the game's own do, and
 not in channel or clan chat.
 
+## World bosses
+
+Solgrim is the first (`worldboss/`): a dragon of our own colours on an island of his own, the Fallen throne, under World bosses in the B
+teleports. All players' boss kills together wake him: 100, and more when many are online. The bar at the top shows his health, and the list
+beside it the five who did the most damage.
+
+When he dies, a staircase opens under him for five minutes. It leads down to a vault with a casket like a dragon's jaws, which everybody who
+did 500 damage can open once: coins and supplies, and with 1 in 100 "Solgrim's casket", a chest to keep, sell or open. That one holds a big
+pile of coins and supplies, and with 1 in 10 a piece of his gear. His pet comes by itself, with 1 in 2,500. What nobody fetched goes to the bank. All
+numbers stand in `worldboss/server/Rules.WorldBoss.js`; `vault.mjs` builds the vault and paints both caskets.
+
+The best three get the kill counted, and at 100 the title Sunbreaker: "Chris the Sunbreaker", behind the name in the chat and nowhere
+else. Only the title has a colour. It is switched off in the journal, under Icons. The letters on the casket's window are Cinzel (SIL Open Font License).
+
+Every player's name stands over their head in bold (`names/`), except in films.
+
 ## Raids
 
 The three raids and the Gauntlet are in the base game; here they are played through and eased for

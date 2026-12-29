@@ -8,7 +8,7 @@ function ring(from, to, start, end) {
   const long = end - start > 0.5 ? 1 : 0, stop = Math.min(end, start + 0.9999);
   return `M${spot(to, start)}A${to} ${to} 0 ${long} 1 ${spot(to, stop)}L${spot(from, stop)}A${from} ${from} 0 ${long} 0 ${spot(from, start)}Z`;
 }
-const DEFS = `<defs>
+export const DEFS = `<defs>
   <linearGradient id="gold" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".22" stop-color="#d9a441"/><stop offset=".45" stop-color="#7a4f14"/><stop offset=".6" stop-color="#f5d47c"/><stop offset=".82" stop-color="#96651b"/><stop offset="1" stop-color="#ffe9a6"/></linearGradient>
   ${[["yes", "#0c5a30", "#23a35c", "#5fe096"], ["no", "#4d0c0f", "#a51f22", "#ee5a50"], ["full", "#5a3c10", "#c08a2c", "#ffe9a6"]].map(([id, deep, middle, light]) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${OUTER}"><stop offset=".5" stop-color="${deep}"/><stop offset=".85" stop-color="${middle}"/><stop offset="1" stop-color="${light}"/></radialGradient>`).join("")}
   <radialGradient id="ground" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#2c261b"/><stop offset=".6" stop-color="#15120d"/><stop offset="1" stop-color="#080706"/></radialGradient>
@@ -17,9 +17,9 @@ const DEFS = `<defs>
   <linearGradient id="sheen" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
   <filter id="far" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter><filter id="near" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2"/></filter></defs>`;
 /** A drawing with its middle at 0, 0. */
-const round = (size, drawing) => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${-size / 2} ${-size / 2} ${size} ${size}">${DEFS}${drawing}</svg>`;
-const flat = (width, height, drawing) => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${DEFS}${drawing}</svg>`;
-const words = (x, y, text, size, colour, gap = 1) => [[1, "#000"], [0, colour]].map(([off, fill]) => `<text x="${x + off}" y="${y + off}" fill="${fill}" text-anchor="middle" style="font:700 ${size}px Cinzel;letter-spacing:${gap}px">${text}</text>`).join("");
+export const round = (size, drawing) => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${-size / 2} ${-size / 2} ${size} ${size}">${DEFS}${drawing}</svg>`;
+export const flat = (width, height, drawing) => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${DEFS}${drawing}</svg>`;
+export const words = (x, y, text, size, colour, gap = 1) => [[1, "#000"], [0, colour]].map(([off, fill]) => `<text x="${x + off}" y="${y + off}" fill="${fill}" text-anchor="middle" style="font:700 ${size}px Cinzel;letter-spacing:${gap}px">${text}</text>`).join("");
 
 function window(width, height, grain) {
   const [x, y] = MIDDLE, rays = Array.from({ length: 36 }, (_, i) => `<path d="${ring(100, i % 2 ? 128 : 138, i / 36, (i + 0.35) / 36)}" fill="#e9c46a"/>`).join("");
@@ -43,7 +43,7 @@ const whole = round(WHEEL, `<path d="${ring(INNER, OUTER, 0, 1)}" fill="url(#ful
 const pointer = round(56, `<path d="M-12-14H12L0 17Z" fill="#000" opacity=".5" filter="url(#near)" transform="translate(0 3)"/><path d="M-11-12H11L0 17Z" fill="#0c0906"/><path d="M-9-10.500H9L0 13Z" fill="url(#gold)"/><circle cy="-6" r="4" fill="#b01c22" stroke="#0c0906"/><circle cx="-1.200" cy="-7.200" r="1.200" fill="#fff" opacity=".75"/>`);
 const NUMERALS = ["I", "II", "III", "IV", "V"];
 const pip = (numeral, on) => round(PIP, `${on ? `<path d="M0-14L13 0L0 14L-13 0Z" fill="#e9c46a" filter="url(#near)" opacity=".7"/>` : ""}<path d="M0-13.500L12.500 0L0 13.500L-12.500 0Z" fill="${on ? "url(#button)" : "#0b0908"}" stroke="${on ? "#ffe9a6" : "#5e4a22"}"/>${words(0, 4, numeral, 11, on ? "#fff" : "#9c917a", 0)}`);
-const button = (text, dim) => flat(180, 30, `<rect width="180" height="30" rx="4" fill="#000"/><rect x="2" y="2" width="176" height="26" rx="3" fill="url(#button)" opacity="${dim ? 0.45 : 1}"/><rect x="3" y="3" width="174" height="13" rx="2" fill="url(#sheen)"/>${words(90, 20, text, 14, dim ? "#cdbf9c" : "#fff")}`);
+export const button = (text, dim) => flat(180, 30, `<rect width="180" height="30" rx="4" fill="#000"/><rect x="2" y="2" width="176" height="26" rx="3" fill="url(#button)" opacity="${dim ? 0.45 : 1}"/><rect x="3" y="3" width="174" height="13" rx="2" fill="url(#sheen)"/>${words(90, 20, text, 14, dim ? "#cdbf9c" : "#fff")}`);
 const banner = (text, colour) => flat(196, 34, `<path d="M12 2H184L194 17L184 32H12L2 17Z" fill="#080605" fill-opacity=".94" stroke="${colour}" stroke-width="1.500"/>${words(99, 23, text, 17, colour, 2)}`);
 /** One moment of what flies off the wheel once it stands still. */
 function burst(won, at) {

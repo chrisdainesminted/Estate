@@ -2,7 +2,8 @@
 import { createRequire } from "node:module";
 import { hsl } from "../home/shape.mjs";
 import { COLOURS } from "./solgrim.mjs";
-const { GEAR, PET } = createRequire(import.meta.url)("./server/Rules.WorldBoss.js");
+import { CASKET_MODELS } from "./vault.mjs";
+const { GEAR, PET, CASKET } = createRequire(import.meta.url)("./server/Rules.WorldBoss.js");
 
 const black = (light) => hsl(45, 1, Math.round(7 + light * 20)), gold = (light) => hsl(8, 6, Math.round(26 + light * 53));
 /** What each colour of the shapes becomes: their dark metal black, what shines on them gold. */
@@ -40,6 +41,8 @@ export const WORLD_ITEMS = [
       itemDef: { ...(slot && { equipmentType: slot }), tradeable: true, weight, requirements: levels(needs), bonuses, value: WORTH, highAlch: WORTH * 0.06, lowAlch: WORTH * 0.04 } };
   }),
   // The pet's picture is the dragon himself, from far away.
-  { id: PET.item, baseItemId: 12646, objType: { name: PET.name, examine: PET.examine, isTradable: false, subops: [], model: 35_014, zoom2d: 6000, xan2d: 60, yan2d: 1900, zan2d: 0, offsetX2d: 0, offsetY2d: 0, recolorFrom: COLOURS.map(([from]) => from), recolorTo: COLOURS.map(([, to]) => to), inventoryActions: [null, null, null, null, "Drop"] },
+  { id: PET.item, baseItemId: 12646, objType: { name: PET.name, examine: PET.examine, isTradable: false, subops: [], model: 35_014, zoom2d: 10000, xan2d: 60, yan2d: 1900, zan2d: 0, offsetX2d: 0, offsetY2d: 0, recolorFrom: COLOURS.map(([from]) => from), recolorTo: COLOURS.map(([, to]) => to), inventoryActions: [null, null, null, null, "Drop"] },
     itemDef: { tradeable: false, requirements: levels([]), value: 0, highAlch: 0, lowAlch: 0 } },
+  { id: CASKET.item, baseItemId: 405, objType: { name: CASKET.name, examine: CASKET.examine, isTradable: true, subops: [], model: CASKET_MODELS.chest.shut, zoom2d: 5900, xan2d: 130, yan2d: 1848, zan2d: 0, offsetX2d: 0, offsetY2d: 0, inventoryActions: ["Open", null, null, null, "Drop"] },
+    itemDef: { tradeable: true, weight: 2, requirements: levels([]), value: WORTH / 2, highAlch: 0, lowAlch: 0 } },
 ];

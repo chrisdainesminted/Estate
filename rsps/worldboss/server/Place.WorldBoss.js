@@ -20,6 +20,19 @@ const EFFECTS = { burst: 14_005, blaze: 14_006, flame: 14_007, star: 14_008, bol
 /** His Eclipse: up as one of the game's movements has it, a wait in the dark (in steps of 20 ms), and down as another. */
 const FLIGHT = { id: 35_030, up: 7906, down: 7908, wait: 44 };
 
+/**
+ * What opens in the floor where he stood, and the vault underneath: a room of its own, with eight sides. `ROOM` is how far
+ * its walls are from its middle, where the casket stands.
+ */
+const VAULT = { x: 84, y: 60 }, ROOM = 8.8, STAIRS_AT = [39, 32], BELOW = [36, 32], ABOVE = [32, 28], TORCHES = [[27, 27], [37, 27], [27, 37], [37, 37]];
+/** The numbers of what players can use there, each three tiles wide, and of the stone over the stairs. Low enough for the game to send, below those of the cave under the temple (completionist/server/Place.Completionist.js). */
+const THINGS = { opening: 65_501, stairs: 65_502, casket: 65_503, opened: 65_504 }, WIDE = 3, LID = 65_500;
+const vaultBase = [VAULT.x * 64, VAULT.y * 64], below = ([x, y]) => [vaultBase[0] + x, vaultBase[1] + y];
+const VAULT_ZONE = { minX: vaultBase[0], maxX: vaultBase[0] + 63, minY: vaultBase[1], maxY: vaultBase[1] + 63 };
+/** How far out a place in the vault is, up to `ROOM` at its walls. */
+const outward = (x, y) => { const a = Math.abs(x - MIDDLE[0]), b = Math.abs(y - MIDDLE[1]); return Math.max(a, b, (a + b) * Math.SQRT1_2); };
+const inVault = (x, y) => outward(x, y) <= ROOM - 0.9 && !TORCHES.some(([a, b]) => a === x && b === y);
+
 const base = [SQUARE.x * 64, SQUARE.y * 64];
 const world = ([x, y]) => [base[0] + x, base[1] + y];
 const ZONE = { minX: base[0], maxX: base[0] + 63, minY: base[1], maxY: base[1] + 63 };
@@ -28,4 +41,4 @@ const far = (x, y) => Math.hypot(x - MIDDLE[0], y - MIDDLE[1]);
 const onRing = (x, y) => RINGS.some((ring) => Math.abs(far(x, y) - ring) <= RING_WIDE / 2 + 0.2);
 const walkable = (x, y) => far(x, y) <= EDGE && !PILLARS.some(({ at }) => at[0] === x && at[1] === y);
 
-module.exports = { SQUARE, MIDDLE, ISLAND, EDGE, RINGS, RING_WIDE, FLOOR, PILLARS, ARRIVAL, SKY, ECLIPSE, SOLGRIM, SOLGRIM_SIZE, EFFECTS, FLIGHT, ZONE, world, far, onRing, walkable };
+module.exports = { SQUARE, MIDDLE, ISLAND, EDGE, RINGS, RING_WIDE, FLOOR, PILLARS, ARRIVAL, SKY, ECLIPSE, SOLGRIM, SOLGRIM_SIZE, EFFECTS, FLIGHT, ZONE, world, far, onRing, walkable, VAULT, ROOM, STAIRS_AT, BELOW, ABOVE, TORCHES, THINGS, WIDE, LID, below, VAULT_ZONE, outward, inVault };
