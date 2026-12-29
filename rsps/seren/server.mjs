@@ -29,7 +29,7 @@ export const ROLES = [
 ];
 /** "!": only staff and Seren write there. "*": only staff see it. "~": for voices. */
 export const CHANNELS = [
-  ["Information", ["!welcome", "!rules", "!announcements", "!dev-updates", "!coming-soon"]],
+  ["Information", ["!welcome", "!rules", "!announcements", "!dev-updates", "!coming-soon", "!roadmap"]],
   ["Community", ["general", "screenshots", "drops-and-achievements", "off-topic"]],
   ["Game", ["help", "guides", "suggestions", "bug-reports", "market"]],
   ["Groups", ["find-a-team", "raids", "dungeoneering", "bossing"]],
