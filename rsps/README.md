@@ -457,6 +457,7 @@ Staff are in no list. The lists read the saves every 15 seconds and never write 
 
 `website/server` is the server's part, `website/page` the pages and `website/make` puts both in the game's folder as it is installed. The
 moving shapes come out of the game's own files (`shapes.ts`): they are made on the computer that plays and are never kept in here.
+`website/make/preview.mjs` makes a copy to look at without the game, with made-up players and without those shapes.
 The letters are Cinzel Decorative and Barlow, both free under the SIL Open Font License.
 
 ## Chat icons
