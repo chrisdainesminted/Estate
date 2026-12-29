@@ -52,8 +52,8 @@ test("switched on, HD gets our pictures; switched off, it has its own back", asy
     textures.on = true;
     assert.equal(hd.updateBindings(), true);
     assert.equal(place.resource, "uhd textures");
-    await new Promise((done) => setTimeout(done, 60));
-    materials.update();
+    // The pictures come in one by one: as long as that takes, but not forever.
+    for (let i = 0; i < 200 && !(cells(materials.lookupData, 1, 3)[0] < 0); i++) { await new Promise((done) => setTimeout(done, 20)); materials.update(); }
     assert.ok(cells(materials.lookupData, 1, 3)[0] < 0);
     const once = written.length;
     materials.update();

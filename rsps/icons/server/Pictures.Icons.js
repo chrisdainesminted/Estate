@@ -19,14 +19,16 @@ function wings(frame, width, fill, gap = 0) {
   return { frame, width: width + gap, height, shape: WINGS.map((points) => ({ fill, points: points.map(([x, y]) => [near(x * size), near(height - (SHEET.height - y) * size)]) })) };
 }
 
+/** As `wideAt` of icons/crisp.ts, by which the game page makes a picture smaller. */
+const wideAt = (shape, height) => 2 * Math.round((height * shape - 1) / 2) + 1;
 /** A PNG of `icons/art`, which the game page has too, by its shape (width for each height): `height` high, with `gap` free after it. */
-const painted = (frame, name, shape, height, gap = 0) => ({ frame, width: Math.ceil(height * shape) + gap, height, picture: `/icons/${name}.png` });
+const painted = (frame, name, shape, height, gap = 0) => ({ frame, width: wideAt(shape, height) + gap, height, picture: `/icons/${name}.png` });
 const NARROW = 274 / 320, WIDE = 320 / 307, WINGS_WIDE = 100 / 66;
 /** A prestige has a pair of wings for each time: the fewer, the wider for its height. */
 const PRESTIGES = [293 / 320, 284 / 320, NARROW];
 
-/** Before a name an icon is as tall as a capital letter, and a dot more. */
-const NAME = 11;
+/** Before a name an icon is as tall as a capital letter, and a dot more above and below. */
+const NAME = 12;
 
 const SHUT = "#4f473d";
 /** Darker before a name, where they lie on the pale chat, than on the dark page. */

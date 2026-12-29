@@ -13,6 +13,7 @@ const RESOLVER = `        const inlineImageResolver = (imgId: number) => {
 const FINE = RESOLVER.replace("(imgId: number) => {\n", "(imgId: number) => {\n            const fine = getFineModIcon(imgId, rootScaleX);\n            if (fine) return fine;\n");
 export const ICON_EDITS = [
   [STORE, [
+    ['import { GearVisualRegistry } from "../../custom/items/GearVisualRegistry";\n', 'import { GearVisualRegistry } from "../../custom/items/GearVisualRegistry";\nimport { shrink as shrinkPicture, wideAt } from "../../game/plugins/icons2010/crisp";\n'],
     ["    height: number;\n    rgba: string;\n};\n", "    height: number;\n    rgba: string;\n    /** Filled outlines, in the icon's own dots, in place of `rgba`. */\n    shape?: CustomModIconPart[];\n    /** The address of a larger PNG of the game page's own, in place of `rgba`. It stands at the bottom left. */\n    picture?: string;\n};\n\ntype CustomModIconPart = { fill: string; points: Array<[number, number]> };\n"],
     ["pixels: Uint8ClampedArray; canvas?: HTMLCanvasElement };\n", `pixels: Uint8ClampedArray; canvas?: HTMLCanvasElement; shape?: CustomModIconPart[]; picture?: HTMLImageElement; drawn?: Map<number, HTMLCanvasElement> };
 const isModIconShape = (shape: unknown): shape is CustomModIconPart[] => Array.isArray(shape) && shape.length > 0 && shape.length <= 64 && shape.every((part) =>
@@ -35,10 +36,17 @@ function drawModIconShape(entry: CustomModIconEntry, scale: number): HTMLCanvasE
     const ctx = canvas.getContext("2d");
     if (!ctx) return undefined;
     if (entry.picture) {
-        ctx.imageSmoothingQuality = "high";
-        const { naturalWidth, naturalHeight } = entry.picture;
-        const fit = Math.min(canvas.width / naturalWidth, canvas.height / naturalHeight);
-        ctx.drawImage(entry.picture, 0, canvas.height - naturalHeight * fit, naturalWidth * fit, naturalHeight * fit);
+        const { naturalWidth: width, naturalHeight: height } = entry.picture;
+        const large = document.createElement("canvas");
+        large.width = width;
+        large.height = height;
+        const pen = large.getContext("2d");
+        if (!pen) return undefined;
+        pen.drawImage(entry.picture, 0, 0);
+        const wide = Math.min(canvas.width, wideAt(width, height, canvas.height));
+        const small = ctx.createImageData(wide, canvas.height);
+        small.data.set(shrinkPicture(pen.getImageData(0, 0, width, height).data, width, height, wide, canvas.height));
+        ctx.putImageData(small, 0, 0);
         drawn.set(size, canvas);
         return canvas;
     }

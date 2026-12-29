@@ -188,3 +188,15 @@ test("the page stays inside the journal", () => {
   const { api } = world();
   for (const { rawX: x = 0, rawY: y = 0, rawWidth: width, rawHeight: height } of api.widgets) assert.ok(y >= 0 && x + width <= 184 && y + height <= 233, `${x},${y} ${width}x${height}`);
 });
+
+test("a picture made smaller keeps its middle on one dot, with whole edges and nothing smeared", async () => {
+  const { shrink, wideAt } = await import("../icons/crisp.ts");
+  for (const { width, height, picture } of ROWS) if (picture && height === 12) assert.equal((width - 2) % 2, 1, picture);
+  assert.deepEqual([wideAt(293, 320, 12), wideAt(320, 212, 12)], [11, 19]);
+  // A red bar in the middle of nothing: 6 of 30 wide is one dot of five.
+  const from = new Uint8ClampedArray(30 * 30 * 4);
+  for (let y = 0; y < 30; y++) for (let x = 12; x < 18; x++) from.set([200, 20, 20, 255], (y * 30 + x) * 4);
+  const small = shrink(from, 30, 30, 5, 5), solid = Array.from({ length: 5 }, (_, x) => small[(2 * 5 + x) * 4 + 3]);
+  assert.deepEqual(solid, [0, 0, 255, 0, 0]);
+  assert.ok(small[(2 * 5 + 2) * 4] > 190 && small[(2 * 5 + 2) * 4 + 1] < 40);
+});

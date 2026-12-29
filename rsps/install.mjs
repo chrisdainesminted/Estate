@@ -433,6 +433,7 @@ export function install(tsps) {
   for (const [file, edits] of STORE_EDITS) edit(tsps, file, "the player stores", edits);
   for (const [file, edits] of RELIC_EDITS) edit(tsps, file, "relics and achievements", edits);
   for (const [file, edits] of ICON_EDITS) edit(tsps, file, "the icons before names", edits);
+  copy("icons/crisp.ts", join(tsps, "client/game/plugins/icons2010/crisp.ts"));
   for (const [file, edits] of COMPLETIONIST_EDITS) edit(tsps, file, "a player's shadow", edits);
   done.push("home, its teleports, Summoning, the game modes, prestige, upgrading, the player stores, achievements, relics and chat icons");
 
