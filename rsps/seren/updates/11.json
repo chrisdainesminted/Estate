@@ -1,4 +1,6 @@
 {
+ "side": "world",
+ "line": "Sell your items while you're away.",
  "title": "Player Stores",
  "kind": "Grand Exchange",
  "new": [

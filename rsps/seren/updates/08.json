@@ -1,4 +1,6 @@
 {
+ "side": "boss",
+ "line": "Every boss in one window. The Wilderness ones have a red warning.",
  "title": "Teleports",
  "kind": "New window",
  "new": [

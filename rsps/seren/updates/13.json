@@ -1,4 +1,6 @@
 {
+ "side": "boss",
+ "line": "Your weapon grows with every boss you kill.",
  "title": "Soul Steal",
  "kind": "The last relic",
  "new": [

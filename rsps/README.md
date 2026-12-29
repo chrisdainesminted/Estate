@@ -444,7 +444,7 @@ it only answers on its own computer, unless `WEBSOCKET_BIND_HOST` says otherwise
 
 | Page | What it does |
 |---|---|
-| Home | Scrolling flies past Solgrim and Skarn, who move in 3D (a click makes one attack), through the eclipse and down to the islands of home. Then a crack of lava burns down the page, past the top five of both sides and what players do right now |
+| Home | One picture of Solgrim and Skarn. On the way down a crack in gold and red breaks it in two, and behind it are the newest updates of both sides. Then the best five of every game mode, and what players do right now |
 | Leaderboard | Levels, one skill or achievements on the left; all bosses, one boss, raids or world bosses on the right. By game mode and XP speed |
 | A player | Skills, relics, bosses, achievements and ranks, and two players side by side |
 | Sign up | Makes the account, with the game mode and XP speed. The character itself is made as it first logs in |
@@ -455,11 +455,10 @@ Signing up takes an invite code. The server writes it in its window as it starts
 (`::invite new` makes another one, and the old one stops working). `::discord https://discord.gg/...` sets where the Discord button goes.
 Staff are in no list. The lists read the saves every 15 seconds and never write them.
 
-`website/server` is the server's part, `website/page` the pages and `website/make` puts both in the game's folder as it is installed. The
-moving shapes come out of the game's own files (`shapes.ts`): they are made on the computer that plays and are never kept in here.
-`website/make/preview.mjs` makes a copy to look at without the game, with made-up players and without those shapes:
-`film.cjs` films the scene for it and `pack.py` packs the pictures. The flight home (`website/page/film`) is made of our own models only, by
-`title/scene.py flight` and `flight-tall`, and packed the same way.
+`website/server` is the server's part, `website/page` the pages and `website/make` puts both in the game's folder as it is installed.
+An update with `"side": "world"` or `"side": "boss"` and a short `line` (`seren/updates`) also stands on its side of the home page, the newest six.
+The picture shows bosses of RuneScape in colours of our own; only the finished picture is in here, never their shapes.
+`website/make/preview.mjs` makes a copy to look at without the game, with made-up players.
 The letters are Cinzel Decorative and Barlow, both free under the SIL Open Font License.
 
 ## Chat icons

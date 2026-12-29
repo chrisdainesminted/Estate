@@ -1,4 +1,6 @@
 {
+ "side": "world",
+ "line": "78 familiars that fight, carry and heal.",
  "title": "Summoning",
  "kind": "New skill",
  "new": [

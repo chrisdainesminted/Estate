@@ -2,7 +2,6 @@
 
     pip install bpy pillow
     python rsps/title/scene.py login|islands|ring|square <out.jpg> [width] [samples]
-    python rsps/title/scene.py flight|flight-tall <folder> <width> <samples> [first] [last] [every]   the website's flight home
 
 The islands, bridges, halls, rune ring and portal are the very shapes that rsps/home/ puts in the game (home.mjs writes them
 down). What the game brings itself (trees, flowers, the fountain) is modelled here anew, and so is the hooded mage.
@@ -25,14 +24,13 @@ from PIL import Image, ImageFilter
 SHOT, OUT = sys.argv[1], sys.argv[2]
 WIDTH = int(sys.argv[3]) if len(sys.argv) > 3 else 2178
 SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 64
-FLIGHT = SHOT.startswith("flight")
-HEIGHT = round(WIDTH * (2 if SHOT == "flight-tall" else 0.5625 if FLIGHT else 503 / 1089))
+HEIGHT = round(WIDTH * 503 / 1089)
 #: For each picture: the haze, the light where the clouds end, how bright it is, and then saturation, contrast and glow.
 FOG, FAR, EXPOSURE, GRADE = {
     "islands": ((0.85, 0.46, 0.42), (1.0, 0.52, 0.32), -0.12, (1.35, 0.55, 0.35)),
     "ring": ((0.16, 0.075, 0.33), (0.26, 0.10, 0.42), 0.7, (1.3, 0.4, 0.75)),
     "square": ((0.50, 0.30, 0.38), (0.95, 0.52, 0.38), 0.55, (1.3, 0.45, 0.6)),
-}["islands" if SHOT == "login" or FLIGHT else SHOT]
+}["islands" if SHOT == "login" else SHOT]
 VIOLET, GOLD, TEAL = (0.42, 0.06, 1.0), (1.0, 0.55, 0.14), (0.10, 0.75, 0.85)
 random.seed(7)
 
@@ -444,7 +442,7 @@ def home(night=False, fog=1.0, violet=2.4, golden=4):
     mesh("grass", points, faces, leaves[2])
 
 
-def cloud_sea(base, high, tone, warm, power, round_=1.9):
+def cloud_sea(base, high, tone, warm, power):
     """Clouds as far as one can see, in front of the camera only."""
     mat = bpy.data.materials.new("clouds")
     mat.use_nodes = True
@@ -457,11 +455,11 @@ def cloud_sea(base, high, tone, warm, power, round_=1.9):
     links.new(seen.outputs["View Z Depth"], far.inputs["Value"]); links.new(far.outputs[0], blend.inputs[0])
     links.new(shader.outputs[0], blend.inputs[1]); links.new(light.outputs[0], blend.inputs[2]); links.new(blend.outputs[0], nodes["Material Output"].inputs[0])
     eye, ahead = scene.camera.location, scene.camera.rotation_euler.to_matrix() @ Vector((0, 0, -1))
-    middle, wide, deep, points = math.atan2(ahead.y, ahead.x), round(340 * round_ / 1.9), 240, []
+    middle, wide, deep, points = math.atan2(ahead.y, ahead.x), 340, 240, []
     for row in range(deep):
         away = 12 + 700 * (row / deep) ** 2
         for i in range(wide):
-            angle = middle + (i / (wide - 1) - 0.5) * round_
+            angle = middle + (i / (wide - 1) - 0.5) * 1.9
             x, y = eye.x + away * math.cos(angle), eye.y + away * math.sin(angle)
             at, up = Vector((x * 0.0085, y * 0.0085, 2)), 0
             for o in range(5):
@@ -512,10 +510,10 @@ def bowls():
         fire_bowl(x, y, z)
 
 
-def islands(at=(86, 62, 37), look=(157, 141, 5), lens=25, round_=1.9):
-    camera(at, look, lens)
+def islands():
+    camera((86, 62, 37), (157, 141, 5), 25)
     home(fog=0.34)
-    cloud_sea(-38, 24, (0.80, 0.66, 0.70), (0.42, 0.20, 0.34), 0.22, round_)
+    cloud_sea(-38, 24, (0.80, 0.66, 0.70), (0.42, 0.20, 0.34), 0.22)
     sun((0.55, -0.62, -0.34), (1, 0.56, 0.26), 8.5, 0.04)
     sun((-0.1, 0.8, -0.6), (0.55, 0.50, 0.85), 1.5, 0.5)
     lamp_light((*PORTAL, 3), GOLD, 700, 0.8)
@@ -524,28 +522,6 @@ def islands(at=(86, 62, 37), look=(157, 141, 5), lens=25, round_=1.9):
     ravens([(120, 80, 26, 0.9), (124, 81, 28, 0.7), (116, 81, 29, 0.7), (175, 90, 30, 0.8)])
     sky([(0, (1.0, 0.50, 0.24)), (0.05, (0.95, 0.42, 0.27)), (0.15, (0.62, 0.28, 0.36)), (0.33, (0.22, 0.17, 0.42)), (0.7, (0.06, 0.08, 0.26))],
         (1.0, 0.58, 0.40), (0.42, 0.25, 0.46), cover=(0.46, 0.72), flat=7, scale=1.5, stars=0.33)
-
-
-#: The flight home: [when, from 0 to 1, where the camera is, what it looks at].
-WAY = [(0, (22, -20, 88), (150, 128, 0)), (0.35, (78, 48, 44), (157, 141, 2)), (0.7, (138, 86, 17), (158, 141, 4)), (1, (163.2, 111, 6.2), (157, 137.5, 4.4))]
-FRAMES = 60
-
-
-def on_the_way(part):
-    """The camera goes by all of its stops in one smooth line."""
-    i = max(k for k in range(len(WAY) - 1) if WAY[k][0] <= part)
-    (t0, *a), (t1, *b) = WAY[i], WAY[i + 1]
-    t, long = (part - t0) / (t1 - t0), t1 - t0
-    def slope(j, one, k):
-        if j == len(WAY) - 1: return 0
-        before, after = WAY[max(0, j - 1)], WAY[j + 1]
-        return (after[1 + one][k] - before[1 + one][k]) / (after[0] - before[0])
-    return [Vector([(2*t**3 - 3*t*t + 1) * a[o][k] + (t**3 - 2*t*t + t) * long * slope(i, o, k) + (3*t*t - 2*t**3) * b[o][k] + (t**3 - t*t) * long * slope(i + 1, o, k) for k in range(3)]) for o in (0, 1)]
-
-
-def flight():
-    # What is near the end of it gets the most grass, and there are clouds all the way round.
-    islands(WAY[-1][1], WAY[-1][2], 25 if SHOT == "flight" else 34, 6.4)
 
 
 def login():
@@ -599,7 +575,7 @@ def develop(raw, out):
     Image.fromarray((numpy.clip(a, 0, 1) * 255).astype("uint8")).save(out, quality=88, optimize=True, progressive=True)
 
 
-{"login": login, "islands": islands, "ring": ring, "square": square, "flight": flight, "flight-tall": flight}[SHOT]()
+{"login": login, "islands": islands, "ring": ring, "square": square}[SHOT]()
 scene.render.engine = "CYCLES"
 scene.cycles.samples, scene.cycles.use_denoising = SAMPLES, True
 scene.cycles.max_bounces, scene.cycles.transparent_max_bounces, scene.cycles.sample_clamp_indirect = 5, 16, 3
@@ -608,15 +584,5 @@ scene.view_settings.view_transform, scene.view_settings.look, scene.view_setting
 scene.render.image_settings.file_format = "PNG"
 with tempfile.TemporaryDirectory() as folder:
     scene.render.filepath = f"{folder}/raw.png"
-    if FLIGHT:
-        scene.render.use_persistent_data = True
-        first, last, every = (int(sys.argv[k]) if len(sys.argv) > k else other for k, other in ((5, 0), (6, FRAMES - 1), (7, 1)))
-        Path(OUT).mkdir(parents=True, exist_ok=True)
-        for frame in range(first, last + 1, every):
-            scene.camera.location, look = on_the_way(frame / (FRAMES - 1))
-            scene.camera.rotation_euler = (look - scene.camera.location).to_track_quat("-Z", "Y").to_euler()
-            bpy.ops.render.render(write_still=True)
-            develop(scene.render.filepath, f"{OUT}/{frame:02d}.jpg")
-    else:
-        bpy.ops.render.render(write_still=True)
-        develop(scene.render.filepath, OUT)
+    bpy.ops.render.render(write_still=True)
+    develop(scene.render.filepath, OUT)

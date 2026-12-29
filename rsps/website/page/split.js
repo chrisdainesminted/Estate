@@ -29,7 +29,7 @@ function burn() {
   lights.forEach((spark, i) => { if (i >= burning.length) spark.hidden = true; });
 }
 function draw() {
-  const wide = document.body.clientWidth, high = document.body.scrollHeight, narrow = wide <= NARROW, from = document.getElementById("from")?.offsetTop ?? 0, halves = [...document.querySelectorAll("main .g,main .r")].filter((one) => one.offsetParent && !one.closest(".time"));
+  const wide = document.body.clientWidth, high = document.body.scrollHeight, narrow = wide <= NARROW, from = document.getElementById("from")?.offsetTop ?? 0, halves = [...document.querySelectorAll("main .g,main .r")].filter((one) => one.offsetParent && !one.closest(".time,.hero,.fight"));
   const now = [wide, high, from, narrow && halves.map((one) => one.offsetTop + one.className).join()].join();
   if (now === was) return;
   was = now;
