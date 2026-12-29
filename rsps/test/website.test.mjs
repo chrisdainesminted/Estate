@@ -90,6 +90,14 @@ test("an account needs the invite code, is made once, and keeps only a hash", as
   assert.equal((await signUp({ ...FORM, name: "Too many", code }, "b")).status, 429);
 });
 
+test("while accounts are shut nobody can sign up, whatever is sent", async () => {
+  let made = 0;
+  const signUp = async () => { made++; return { status: 201 }; };
+  assert.equal((await Signup.gate(false, signUp)(FORM, "a")).status, 403);
+  assert.equal(made, 0);
+  assert.equal((await Signup.gate(true, signUp)(FORM, "a")).status, 201);
+});
+
 test("a limit forgets after a while, and counts each address alone", () => {
   const two = limit(2, 100);
   two.count("a", 0); two.count("a", 50);

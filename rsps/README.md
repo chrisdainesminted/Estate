@@ -447,7 +447,7 @@ it only answers on its own computer, unless `WEBSOCKET_BIND_HOST` says otherwise
 | Home | One picture of Solgrim and Skarn. Under it the ground cracks open as you scroll, and behind it are the newest updates of both sides, gold and red. Then the best five of every game mode, and what players do right now |
 | Leaderboard | Levels, one skill or achievements on the left; all bosses, one boss, raids or world bosses on the right. By game mode and XP speed |
 | A player | Skills, relics, bosses, achievements and ranks, and two players side by side |
-| Sign up | Makes the account, with the game mode and XP speed. The character itself is made as it first logs in |
+| Sign up | For now it says that early access goes through the Discord, and nobody can make an account. With `WEBSITE_ACCOUNTS=1` in `.env` it makes the account, with the game mode and XP speed. The character itself is made as it first logs in |
 | News | The updates posted in the Discord (`seren/updates`) |
 | Guides | A relic planner with a link to share, how many logs or fish to a level, and the upgrade wheel with its real chances |
 

@@ -8,6 +8,8 @@ const Saves = require("./Saves.Website"), Signup = require("./Signup.Website"), 
 
 const HOME = path.join(process.cwd(), "data", "website"), PORT = Number(process.env.WEBSITE_PORT) || 8080, HOST = process.env.WEBSOCKET_BIND_HOST || "127.0.0.1";
 const PAGES = /^\/(leaderboard|player\/[^/]+|signup|guides|news|rules)?$/;
+/** Nobody can make an account on the website until this is set: early access goes through the Discord. */
+const ACCOUNTS = process.env.WEBSITE_ACCOUNTS === "1";
 let api, core, book, saves, site, signup, facts;
 
 const isReal = (player) => Boolean(player?.isPlayer?.()) && !player.isPlayerBot?.();
@@ -35,7 +37,7 @@ function open() {
   if (!at) return void console.warn("[website] It needs the players kept in SQLite.");
   book = Book.open(path.join(path.dirname(at), "website.json"));
   saves = Saves.open(at);
-  facts = Facts.make(core);
+  facts = { ...Facts.make(core), accounts: ACCOUNTS };
   signup = Signup.make(core, book, (name) => Boolean(api.getPlayerPunishment?.()?.banned(name)));
   const names = limit(60, 60_000);
   site = Http.make({
@@ -45,7 +47,7 @@ function open() {
       board: (question) => Boards.board(saves.players(), question, facts.skills),
       free: ({ name = "" }, address) => { if (names.full(address)) return { no: null }; names.count(address); return { no: signup.taken(name) }; },
     },
-    take: { signup: (form, address) => signup.signUp(form, address) },
+    take: { signup: Signup.gate(ACCOUNTS, (form, address) => signup.signUp(form, address)) },
   });
   site.server.on("error", (error) => console.error(`[website] It can't open: ${error.message}`));
   site.server.listen(PORT, HOST, () => console.log(`[website] http://${HOST === "127.0.0.1" ? "localhost" : HOST}:${PORT} — invite code for new players: ${book.code()}`));

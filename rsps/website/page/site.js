@@ -18,7 +18,7 @@ const ask = async (what, query = {}) => {
   return answer.json();
 };
 let facts;
-const factsNow = async () => (facts ??= await ask("facts"));
+const factsNow = async () => { if (!facts) { facts = await ask("facts"); document.querySelector("nav .go").hidden = !facts.accounts; } return facts; };
 function say(text) { note.textContent = text; note.classList.add("on"); clearTimeout(say.done); say.done = setTimeout(() => note.classList.remove("on"), 4500); }
 
 const MODES = { none: "Normal", ironman: "Ironman", hardcore: "Hardcore Ironman", ultimate: "Ultimate Ironman", group: "Group Ironman", "group-hardcore": "Hardcore Group" };
@@ -41,6 +41,8 @@ const hero = (online, news) => h`<header class="hero"><div class="picture" role=
 <div class="open"><div class="goldside"></div><svg class="seam" fill="none" stroke-linejoin="bevel" aria-hidden="true"></svg>
 <div class="sides"><section class="g"><h2>Skilling and the world</h2><ul>${updates(news, "world")}</ul></section><section class="r"><h2>Bossing and the Wilderness</h2><ul>${updates(news, "boss")}</ul></section></div>
 <svg class="cover" fill="none" stroke-linejoin="bevel" aria-hidden="true"></svg></div>`;
+/** Until accounts can be made, early access goes through the Discord. */
+const EARLY = (head) => h`<div class="box early"><${new Html(head)}>Sign up for early access</${new Html(head)}><p>You can't make an account yet. Join the Discord, and you'll hear first when you can.</p><a class="dis big" href="/discord" data-out>${new Html(document.getElementById("discord-mark").outerHTML.replace(/ id="[^"]*"/, ""))}Join the Discord</a></div>`;
 /** The best five of every game mode, by levels or by bosses. */
 const boards = (all) => Object.entries(MODES).map(([mode, name], i) => h`<div class="board"><h3>${name}</h3>${all[i].rows.length ? list(all[i].rows.slice(0, 5)) : h`<p class="none">Nobody yet. The first name here can be yours.</p>`}<a class="more" href="/leaderboard?mode=${mode}">Full list</a></div>`);
 const boardsOf = (side) => Promise.all(Object.keys(MODES).map((mode) => ask("board", { side, mode })));
@@ -48,11 +50,11 @@ const moment = (one, fresh) => h`<li class="${one.side === "boss" ? "r" : "g"}${
 const playing = (online) => (online ? h`<span class="dot"></span>${online} playing now` : "");
 
 async function home() {
-  const [now, news, all] = await Promise.all([ask("now"), newsNow(), boardsOf("skill")]);
+  const [now, news, all] = await Promise.all([ask("now"), newsNow(), boardsOf("skill"), factsNow()]);
   return { title: "DominionPS", html: h`${hero(now.online, news)}
 <div id="from"><section class="fight g"><h2>Fight for your spot on the leaderboard</h2><div class="tabs"><button data-by="skill" aria-pressed="true">Highest level</button><button data-by="boss" aria-pressed="false">Most bosses</button></div><div class="boards" tabindex="0" role="group" aria-label="The best five of every game mode">${boards(all)}</div></section>
 <section id="lately" ${now.moments.length ? "" : "hidden"}><div class="mid"><h2>Happening now</h2></div><ol class="time">${now.moments.slice(0, 10).map((one) => moment(one))}</ol></section>
-<section class="end"><div class="box"><h2>Ready to play?</h2><a class="go big" href="/signup">Make your character</a></div></section></div>`,
+<section class="end">${facts.accounts ? h`<div class="box"><h2>Ready to play?</h2><a class="go big" href="/signup">Make your character</a></div>` : EARLY("h2")}</section></div>`,
   after() {
     openGround(page.querySelector(".open"));
     const fight = page.querySelector(".fight"), tabs = [...fight.querySelectorAll("[data-by]")];
@@ -160,6 +162,7 @@ async function profile(query, name) {
 
 /** Signing up makes a real account in the game. */
 async function signup(query) {
+  if (!(await factsNow()).accounts) return { title: "Early access", html: h`<div class="plain">${EARLY("h1")}</div>` };
   await factsNow();
   const choice = (name, one, on, inside) => h`<label><input type="radio" name="${name}" value="${one.id}"${on && new Html(" checked")}>${inside}</label>`;
   const field = (name, label, type, more, hint) => h`<label class="f" id="f-${name}">${label}<input name="${name}" type="${type}" ${new Html(more)} aria-describedby="h-${name}"><small id="h-${name}">${hint}</small></label>`;

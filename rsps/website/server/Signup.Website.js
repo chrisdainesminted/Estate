@@ -66,4 +66,7 @@ function make(core, book, punished = () => false) {
   }
   return { signUp, taken: (name) => wrong({ name, password: "-".repeat(SHORTEST), again: "-".repeat(SHORTEST), mode: MODES[0].id, rate: RATES[0].id })?.error ?? (taken(Misc.formatDisplayName(name)) ? "Somebody already has that name." : null) };
 }
-module.exports = { make, wrong, plain };
+/** Lets nobody sign up while accounts are shut, whatever is sent. */
+const gate = (open, signUp) => (open ? signUp : async () => ({ status: 403, error: "Accounts aren't open yet. Join the Discord for early access." }));
+
+module.exports = { gate, make, wrong, plain };

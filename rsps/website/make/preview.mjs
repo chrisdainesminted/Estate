@@ -58,13 +58,13 @@ writeFileSync(join(out, "hero.js"), read("hero.js"));
 writeFileSync(join(out, "site.js"), changed(read("site.js"), [
   ["import { split } from \"/split.js\";", "import { split } from \"./split.js\";\nimport { place, fetch, EventSource } from \"./world.js\";"],
   ["import(\"/guides.js\")", "import(\"./guides.js\")"], ["fetch(\"/news.json\")", "fetch(\"news.json\")"], ["fetch(\"/rules.json\")", "fetch(\"rules.json\")"], ["src=\"/img/", "src=\"img/"],
-  ["\"/hero.js\"", "\"./hero.js\""], ["=\"/img/bosses", "=\"img/bosses"], ["`/api/${what}`, location", "`/api/${what}`, place.home"],
-  ["history.pushState(null, \"\", ", "place.push("], ["addEventListener(\"popstate\", ", "place.onBack("], ["type=\"${type}\" ${new Html(more)}", "type=\"${type}\" ${type === \"password\" && \"disabled\"} ${new Html(more)}"],
-  ["At least 6 characters. Don't use one you have elsewhere.", "Not needed in this preview."], ["<h1>Who are you?</h1>", "<h1>Who are you?</h1><p>This is a preview, so it doesn't make a real character.</p>"], ...PLACE,
+  ["href=\"/discord\" data-out", `href="${discord || "#"}" target="_blank" rel="noopener" data-out`], ["\"/hero.js\"", "\"./hero.js\""], ["=\"/img/bosses", "=\"img/bosses"], ["`/api/${what}`, location", "`/api/${what}`, place.home"],
+  ["history.pushState(null, \"\", ", "place.push("], ["addEventListener(\"popstate\", ", "place.onBack("],
+  ...PLACE,
 ]));
 writeFileSync(join(out, "site.css"), changed(read("site.css"), [["url(/f/", "url(f/"]]));
 writeFileSync(join(out, "index.html"), changed(read("index.html"), [
-  ["<title>DominionPS</title>", "<title>DominionPS website preview</title>\n<meta name=\"claude:search\" content=\"A preview of the website of DominionPS, a private fan game server, with made-up players. It has a leaderboard, player pages, sign-up, news, guides with an upgrade wheel, and rules. Dark, split between gold for skilling and red for bossing by a glowing lava crack.\">"],
+  ["<title>DominionPS</title>", "<title>DominionPS website preview</title>\n<meta name=\"claude:search\" content=\"A preview of the website of DominionPS, a private fan game server, with made-up players. It has a leaderboard, player pages, news, guides with an upgrade wheel, and rules. Dark, split between gold for skilling and red for bossing by a glowing lava crack.\">"],
   ["\"/img/", "\"img/"], ["\"/f/", "\"f/"], ["\"/site.", "\"site."], ["href=\"/discord\" data-out", `href="${discord || "#"}" target="_blank" rel="noopener" data-out`],
   ["It isn't made or approved by Jagex.</span>", "It isn't made or approved by Jagex. This is a preview with made-up players.</span>"],
 ]));
