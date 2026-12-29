@@ -444,7 +444,7 @@ none. An Ironman's helmet and a staff member's crown always show, before it. The
 | Icon | What it counts | Steps |
 |---|---|---|
 | Veteran: a pair of wings | All hours online, as the journal's Time Played | Silver at 1,000, gold at 2,500 |
-| Prestige: a gem between black and gold wings | Times prestiged | A wing on each side for each time. The gem is blue on Easy, red on Normal and gold on Hard |
+| Prestige: a gem between black wings | Times prestiged | A wing on each side for each time. The gem is blue on Easy, red on Normal and gold on Hard |
 | Boss Slayer: a horned skull with a ruby | Bosses killed, as the achievements count them | 5,000 |
 | Achiever: a star in a wreath | Achievements done | All 379 |
 

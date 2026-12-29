@@ -1,4 +1,4 @@
-"""Draws the chat icons of soft black and gold metal, from scratch, in Blender:
+"""Draws the chat icons of soft black and gold metal, from scratch, in Blender. Black parts have no rim, only a gem has:
 python icons/draw.py boss-slayer|achiever|prestige-<1|2|3>-<blue|red|gold>|veteran-<silver|gold> [size of the picture] [samples]   (needs bpy, shapely and pillow)
 Leaves icons/art/<name>.png for the game page and icons/art/<name>-not-yet.png for who doesn't have it (prestige has one for all of its).
 The Veteran's has a darker one for the pale chat instead, icons/art/<name>-chat.png."""
@@ -90,12 +90,9 @@ def plate(loops, y, depth, bevel, m):
         for i, (a, b) in enumerate(points): l.points[i].co = (a, b, 0, 1)
     o = add(c, m); o.rotation_euler.x = math.pi / 2; o.location.y = y
 
-# A thin gold rim around everything; the star's leaves lie close, so theirs is smoothed less.
-near = .5 if which == "achiever" else .8
-rim = unary_union([g.buffer(1.7) for g in black + gold] + ([STONE.buffer(2.4, join_style=2)] if pointed else [])).buffer(near).buffer(-2 * near).buffer(near)
-a, b, c, d = unary_union([rim, *black, *gold]).bounds; k = 8.9 / max(c - a, d - b)
+a, b, c, d = unary_union([*black, *gold]).bounds; k = 8.9 / max(c - a, d - b)
 at = lambda x, y: ((x - (a + c) / 2) * k, ((b + d) / 2 - y) * k)
-for shapes, m, y, bevel in (([] if plain else [rim], GOLD, .05, .04), (black, ONYX, -.3, .08), (gold, GOLD, -.42, .09)):
+for shapes, m, y, bevel in ((black, ONYX, -.3, .08), (gold, GOLD, -.42, .09)):
     for nth, shape in enumerate(shapes):
         shape = shape.simplify(.08)
         for g in getattr(shape, "geoms", [shape]):
@@ -134,7 +131,7 @@ image = Image.open(raw).convert("RGBA"); image = image.crop(image.getbbox()); al
 # Chat pictures are at most 32 high, and no screen draws them more than ten times larger.
 def save(colours, name): colours.putalpha(alpha); colours.thumbnail((320, 320), 3); colours.save(os.path.join(HERE, "art", name + ".png"), optimize=True)
 save(ImageEnhance.Brightness(image.convert("RGB")).enhance(1.12), which)
-if which in ("boss-slayer", "achiever", "prestige-3-gold"): save(ImageOps.colorize(ImageOps.grayscale(image.convert("RGB")), "#2b251f", "#6b6155"), ("prestige" if pointed else which) + "-not-yet")
+if which in ("boss-slayer", "achiever", "prestige-3-gold"): save(ImageOps.colorize(ImageOps.grayscale(image.convert("RGB")), "#4a4138", "#6b6155"), ("prestige" if pointed else which) + "-not-yet")
 if plain:
     darker = (.48, .53, .61) if which == "veteran-silver" else (.88, .72, .1)
     save(Image.merge("RGB", [band.point(lambda v, by=by: round(v * by * 1.12)) for band, by in zip(image.convert("RGB").split(), darker)]), which + "-chat")
