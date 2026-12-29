@@ -435,6 +435,28 @@ name and picture and lists the channels. The bot's key is never kept in here: it
 `seren/server.mjs` makes the channels and roles: `link` gives the address that adds Seren to a server, `look` lists what a server has and what
 is missing, and `make SERVER` adds only that. It never changes or deletes what is there. Seren herself is our own drawing (`seren/draw.py`), and so is the server's icon (`title/seal.py`).
 
+## The website
+
+The server brings its own website, at `http://localhost:8080` while the game runs (`WEBSITE_PORT` changes the number). Like the game
+it only answers on its own computer, unless `WEBSOCKET_BIND_HOST` says otherwise. Skilling is the gold half and bossing the red one.
+
+| Page | What it does |
+|---|---|
+| Home | Solgrim and Skarn move in 3D (a click makes one attack), with the top five of both sides and what players do right now |
+| Leaderboard | Levels, one skill or achievements on the left; all bosses, one boss, raids or world bosses on the right. By game mode and XP speed |
+| A player | Skills, relics, bosses, achievements and ranks, and two players side by side |
+| Sign up | Makes the account, with the game mode and XP speed. The character itself is made as it first logs in |
+| News | The updates posted in the Discord (`seren/updates`) |
+| Guides | A relic planner with a link to share, how many logs or fish to a level, and the upgrade wheel with its real chances |
+
+Signing up takes an invite code. The server writes it in its window as it starts, and staff see it in the game with `::invite`
+(`::invite new` makes another one, and the old one stops working). `::discord https://discord.gg/...` sets where the Discord button goes.
+Staff are in no list. The lists read the saves every 15 seconds and never write them.
+
+`website/server` is the server's part, `website/page` the pages and `website/make` puts both in the game's folder as it is installed. The
+moving shapes come out of the game's own files (`shapes.ts`): they are made on the computer that plays and are never kept in here.
+The letters are Cinzel Decorative and Barlow, both free under the SIL Open Font License.
+
 ## Chat icons
 
 Players earn icons for their name in the chat and choose one of them in the journal, under the orange star and then Icons, or

@@ -59,6 +59,7 @@ function tell() {
   for (const [player, done] of news) {
     news.delete(player);
     if (!player.isRegistered()) continue;
+    api.emitCustomEvent("relics2010:finished", { player, done });
     const gained = done.reduce((sum, one) => sum + one.points, 0), now = pointsOf(player);
     if (done.length > FEW) player.sendMessage(`<col=a05a00>You finished ${done.length} achievements, for ${gained.toLocaleString("en-US")} points!</col>`);
     else for (const one of done) player.sendMessage(`<col=a05a00>Achievement done: ${one.name}.</col> ${one.words}: ${one.points} points.`);

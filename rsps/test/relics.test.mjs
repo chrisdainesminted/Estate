@@ -217,8 +217,11 @@ test("picking takes points, swapping takes a Royal seal, and other files can ask
   for (const one of Progress.ACHIEVEMENTS.slice(0, 60)) for (const [kind, facts, amount] of deeds(one)) w.api.emitCustomEvent("relics2010:did", { player: me, kind, ...facts, amount });
   w.api.emitCustomEvent("relics2010:did", { player: other, kind: "level", skill: "Attack", amount: 99 });
   assert.deepEqual(other.attributes, {});
+  const finished = [];
+  w.api.onCustomEvent("relics2010:finished", ({ player, done }) => finished.push(player === me, done.length > 0));
   w.tasks[0].execute();
   assert.match(me.said[0], /You finished \d+ achievements/);
+  assert.deepEqual(finished, [true, true]);
   assert.match(me.said[1], /pick a new relic/);
   assert.equal(has("light-feet"), false);
   plugin.pick(me, "light-feet");

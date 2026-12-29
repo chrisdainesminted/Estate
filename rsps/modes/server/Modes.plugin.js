@@ -69,7 +69,12 @@ function offer(player) {
   if (gone.has(player) || !player.isRegistered() || chosen(player) || player.getInterfaceId() >= 0) return;
   const creation = { player, pending: false };
   api.emitCustomEvent("account:creation-pending", creation);
-  if (!creation.pending) window.open(player);
+  if (creation.pending) return;
+  // Somebody who signed up on the website chose there already.
+  const asked = { player, wanted: null };
+  api.emitCustomEvent("modes2010:wanted", asked);
+  if (asked.wanted) choose(player, asked.wanted);
+  if (!chosen(player)) window.open(player);
 }
 function soon(player) {
   if (chosen(player) || opening.has(player)) return;

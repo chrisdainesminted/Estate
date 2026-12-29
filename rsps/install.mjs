@@ -25,6 +25,7 @@ import { RUNE_MODELS } from "./completionist/runes.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
 import { holdSword, WORN } from "./prestige/sword.mjs";
 import { Store } from "./cache/store.mjs";
+import { buildPages, buildShapes } from "./website/make/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** Our own scripts on the game page. */
@@ -397,7 +398,7 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"], ["worldboss", "worldboss/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"], ["worldboss", "worldboss/server"], ["website", "website/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
@@ -477,6 +478,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log("Building the dungeons into a copy of the game's files. This takes a few minutes the first time.");
     await installStore(tsps);
     installSword(tsps);
+    console.log("Making the website.");
+    buildShapes(tsps);
+    buildPages(tsps);
     console.log("Done.");
   } catch (error) {
     console.error(error.message);
