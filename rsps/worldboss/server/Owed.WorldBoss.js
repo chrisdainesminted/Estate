@@ -19,7 +19,6 @@ class Owed {
     this.all.owed[name] = [...this.of(name), ...things];
     this.keep();
   }
-  first(name, kind) { return this.of(name).find((one) => one.kind === kind); }
   /** Takes these off the list, and answers those that were still on it: what isn't, has been handed out already. */
   take(name, wanted = () => true) {
     const mine = this.of(name), out = mine.filter(wanted);

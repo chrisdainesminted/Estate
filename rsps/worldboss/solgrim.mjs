@@ -6,10 +6,11 @@ import { Reader } from "../cache/store.mjs";
 import { hsl, random, Shape } from "../home/shape.mjs";
 
 const Place = createRequire(import.meta.url)("./server/Place.WorldBoss.js");
-const { SOLGRIM, SOLGRIM_SIZE, EFFECTS, FLIGHT } = Place;
-const { PET } = createRequire(import.meta.url)("./server/Rules.WorldBoss.js");
+const { NPC, SIZE, EFFECTS, FLIGHT } = Place;
+const { SOLGRIM: { name: NAME, pet: PET } } = createRequire(import.meta.url)("./server/Rules.WorldBoss.js");
 const SETTINGS = 2, MODELS = 7, MONSTER = 9, SEQUENCE = 12, EFFECT = 13;
-const same = (one) => one, IDS = { model: same, animation: same, frames: same };
+const same = (one) => one;
+export const IDS = { model: same, animation: same, frames: same };
 
 const GALVEK = { model: 35_014, stand: 7902, scale: 227 }, LITTLE = 26, GOLD = (light) => hsl(7, 6, light);
 /** His red becomes black, his black gold, and what glows in him a brighter gold. */
@@ -57,7 +58,8 @@ function star() {
 /** The first and last numbers of the models that are ours. */
 const FIRST = 1_714_101;
 /** Still ones last as long as the movement they are given, which has no hold on them. */
-const STILL = 7880, FIRE = [[960, GOLD(84)], [6080, hsl(8, 7, 98)], [7104, hsl(7, 7, 60)]];
+export const STILL = 7880;
+const FIRE = [[960, GOLD(84)], [6080, hsl(8, 7, 98)], [7104, hsl(7, 7, 60)]];
 const LIGHTS = {
   burst: { model: 3116, animation: 693, recolours: FIRE, ambient: 60 },
   blaze: { model: 3116, animation: 693, recolours: FIRE, ambient: 60, width: 300, height: 260 },
@@ -83,21 +85,27 @@ export function flight(up, down, wait) {
   return { frames: poses.map(({ pose }) => pose), lengths: poses.map(({ length }) => length), priority: 10, loops: 1, whileMoving: 0, stops: 0 };
 }
 
+/** Puts the lights of a fight in the game's files: `numbers` are their own, and the shapes made here are kept from `first` on. */
+export function addLights(store, lights, numbers, first) {
+  const effects = store.files(SETTINGS, EFFECT);
+  Object.entries(lights).forEach(([name, { own, ...light }], i) => {
+    if (own) store.put(MODELS, first + i, new Map([[0, writeModel(own())]]));
+    effects.set(numbers[name], writeEffect({ ...light, ...(own && { model: first + i }) }, IDS));
+  });
+  store.put(SETTINGS, EFFECT, effects);
+}
+
 export function addSolgrim(store) {
-  const monsters = store.files(SETTINGS, MONSTER), effects = store.files(SETTINGS, EFFECT), sequences = store.files(SETTINGS, SEQUENCE);
-  monsters.set(SOLGRIM, writeMonster({
-    models: [GALVEK.model], name: "Solgrim", size: SOLGRIM_SIZE, options: [null, "Attack"], level: 1250, drawnFirst: true, width: GALVEK.scale, height: GALVEK.scale, recolours: COLOURS, ambient: 12, contrast: 20, turn: 24,
+  const monsters = store.files(SETTINGS, MONSTER), sequences = store.files(SETTINGS, SEQUENCE);
+  monsters.set(NPC, writeMonster({
+    models: [GALVEK.model], name: NAME, size: SIZE, options: [null, "Attack"], level: 1250, drawnFirst: true, width: GALVEK.scale, height: GALVEK.scale, recolours: COLOURS, ambient: 12, contrast: 20, turn: 24,
   }, { stand: GALVEK.stand, walk: GALVEK.stand }, IDS));
   // His little one fits on a tile, and isn't on the map.
   monsters.set(PET.npc, writeMonster({
     models: [GALVEK.model], name: PET.name, size: 1, options: [null, null, "Pick-up"], level: 0, hidden: true, width: LITTLE, height: LITTLE, recolours: COLOURS, ambient: 12, contrast: 20,
   }, { stand: GALVEK.stand, walk: GALVEK.stand }, IDS));
   store.put(SETTINGS, MONSTER, monsters);
-  Object.entries(LIGHTS).forEach(([name, { own, ...light }], i) => {
-    if (own) store.put(MODELS, FIRST + i, new Map([[0, writeModel(own())]]));
-    effects.set(EFFECTS[name], writeEffect({ ...light, ...(own && { model: FIRST + i }) }, IDS));
-  });
-  store.put(SETTINGS, EFFECT, effects);
+  addLights(store, LIGHTS, EFFECTS, FIRST);
   sequences.set(FLIGHT.id, writeAnimation(flight(posesOf(sequences.get(FLIGHT.up)), posesOf(sequences.get(FLIGHT.down)), FLIGHT.wait), IDS));
   store.put(SETTINGS, SEQUENCE, sequences);
 }

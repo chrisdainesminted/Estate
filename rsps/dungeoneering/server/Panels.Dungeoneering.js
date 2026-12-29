@@ -22,6 +22,8 @@ const LOOKS = {
   gold: { window: 31193, corners: [], rim: 0xe9c46a, colours: { [PALE]: 0xf3ead2, [DIM]: 0x9c917a, [GOLD]: 0xe9c46a, [RED]: 0xff6a5c, [GREEN]: 0x5fe096, [WELL]: 0x0c0906, [DARK]: 0x15130f, [EDGE]: 0x3a2d14, [BUTTON]: 0xc08a2c, [LIT]: 0x8a5a17, [EMBER]: 0xd9a441, [CHOSEN]: 0x5e4a22, [FAINT]: 0x6e6650 } },
   // A world boss's casket: black, in a gold frame.
   casket: { window: 31242, corners: [], rim: 0xe9c46a, colours: {} },
+  // And one in a frame of blood red.
+  blood: { window: 31250, corners: [], rim: 0xc83a2c, colours: {} },
   // The player stores, as the exchange looked in 2010: names that change, so they are words and no drawing, and round buttons in a few sizes.
   exchange: {
     window: 30176, corners: [], rim: 0x776c5e, press: 0xe8a838, plates: { "36x23": 30183, "20x18": 30184, "60x18": 30185, "102x18": 30186, "89x20": 30187, "62x23": 30188, "160x32": 30189, "110x28": 30190, "180x20": 31191 },
@@ -30,12 +32,13 @@ const LOOKS = {
   royal: { window: 30151, corners: [30156, 30157, 30158, 30159], rim: 0xe8b85a, colours: { [PALE]: 0xfbeedd, [DIM]: 0xd0aa96, [GOLD]: 0xffd36b, [WELL]: 0x140405, [DARK]: 0x2a090c, [EDGE]: 0x6b3a1a, [BUTTON]: 0x701c22, [LIT]: 0xb5821f, [EMBER]: 0xd9a441, [CHOSEN]: 0x6b3a1a } },
 };
 LOOKS.casket.colours = LOOKS.gold.colours;
+LOOKS.blood.colours = { ...LOOKS.gold.colours, [GOLD]: 0xff7a5c, [EDGE]: 0x3a1614, [BUTTON]: 0xa02a20, [LIT]: 0x7a1a14, [EMBER]: 0xd9483a, [CHOSEN]: 0x5e2622 };
 /** Relics and achievements: the same, a little darker. */
 LOOKS.relics = { ...LOOKS.exchange, window: 31165 };
 /** The same in a tab of the journal, which has its own ground and nothing around it. */
 LOOKS.journal = { ...LOOKS.relics, bare: { width: 184, height: 233 } };
 /** Every window's name is a drawing too. */
-const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Completionist Cape": 31192, "Choose your weapon": 30149, "Pet's Tools": 30168, "Pet's Bag": 30169, "Slayer Gem": 30166, "Choose your reward": 30167, "Upgrading Station": 30175, "Solgrim's Casket": 31243 };
+const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Completionist Cape": 31192, "Choose your weapon": 30149, "Pet's Tools": 30168, "Pet's Bag": 30169, "Slayer Gem": 30166, "Choose your reward": 30167, "Upgrading Station": 30175, "Solgrim's Casket": 31243, "Skarn's Casket": 31251 };
 const CORNER = 5;
 
 /**

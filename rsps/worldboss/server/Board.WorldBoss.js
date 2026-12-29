@@ -62,9 +62,9 @@ function show(player, boss) {
   if (!seen) {
     told.set(player, (seen = {}));
     player.getPacketSender().sendSubInterface(SLOT, GROUP, 1);
-    // The game's own bar for whatever one fights leaves a boss alone that it has heard of here.
-    api.emitCustomEvent("boss-hud:update", { player, npcId: boss.npc });
   }
+  // The game's own bar for whatever one fights leaves a boss alone that it has heard of here.
+  put(player, seen, "npc", boss.npc, (_, npcId) => api.emitCustomEvent("boss-hud:update", { player, npcId }));
   const say = (key, uid, words) => put(player, seen, key, words, (send) => send.sendString(words, uid));
   const slide = (key, uid, x) => put(player, seen, key, x, (send) => send.sendInterfacePosition(uid, x, 0));
   const now = Math.max(0, boss.now);

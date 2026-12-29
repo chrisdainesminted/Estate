@@ -8,6 +8,7 @@ import { column } from "./throne.mjs";
 
 const Place = createRequire(import.meta.url)("./server/Place.WorldBoss.js");
 const { VAULT, MIDDLE, ROOM, STAIRS_AT, TORCHES, THINGS, WIDE, LID, inVault, outward } = Place;
+const { WINDOWS } = createRequire(import.meta.url)("./server/Casket.WorldBoss.js");
 const MODELS = 7, FIRST = { model: 1_714_201, object: 133_100 }, GROUND = 100, FULL = Math.PI * 2;
 const GOLD = (light) => hsl(7, 6, light), stone = (r, light = 16) => hsl(45, 1, light + r * 7), UP = [0, 900, 0];
 /** Half of the hole in the floor. */
@@ -133,36 +134,41 @@ export function gilded(colour) {
   if (light >= 68) return hsl(8, 6, 20 + part((light - 50) / 28) * 46);
   return hsl(45, 1, 6 + part(light / 62) * 22);
 }
-const painted = (model, size = 1, up = 0, turn = 0, paint = gilded) => ({
+export const painted = (model, size = 1, up = 0, turn = 0, paint = gilded) => ({
   ...model, faces: model.faces.map((face) => ({ ...face, colour: paint(face.colour) })),
   points: model.points.map(({ at: [x, y, z] }) => ({ group: 0, at: [Math.cos(turn) * x + Math.sin(turn) * z, y, Math.cos(turn) * z - Math.sin(turn) * x].map((n, i) => Math.round(n * size) - (i === 1 ? up : 0)) })),
 });
 /** The casket players keep: the game's own monumental chest, black with gold. `shut` still has its first owner's sign on the front. */
 export const CHEST = { shut: 35_425, open: 42_281 };
 const SIGN = 55_219, SIGN_HALF = 0.3;
+/** Which part of it a colour is: its metal, the wood or its foot, and how bright from 0 to 1. */
+export function partOf(colour) {
+  const hue = colour >> 10, rich = (colour >> 7) & 7, light = colour & 127;
+  if (colour === SIGN) return ["metal", 0.62];
+  if (colour === 7_260) return ["metal", 1];
+  if ([6, 7, 10].includes(hue) && (rich >= 5 || colour === 10_270 || colour === 10_283)) return ["metal", light / 78];
+  return hue === 5 ? ["foot", light / 80] : ["wood", light / 40];
+}
 export function chested(colour) {
-  const hue = colour >> 10, rich = (colour >> 7) & 7, light = colour & 127, gold = (value) => hsl(8, 6, 20 + Math.min(1.05, value) * 46);
-  if (colour === SIGN) return gold(0.62);
-  if (colour === 7_260) return gold(1);
-  if ([6, 7, 10].includes(hue) && (rich >= 5 || colour === 10_270 || colour === 10_283)) return gold(light / 78);
-  return hue === 5 ? hsl(45, 1, 11 + Math.min(1.05, light / 80) * 25) : hsl(45, 1, 6 + Math.min(1.05, light / 40) * 22);
+  const [part, value] = partOf(colour), bright = Math.min(1.05, value);
+  return part === "metal" ? hsl(8, 6, 20 + bright * 46) : part === "foot" ? hsl(45, 1, 11 + bright * 25) : hsl(45, 1, 6 + bright * 22);
 }
 /** Without that sign, and without what is all but clear. */
-function plain(model) {
+export function plain(model) {
   const across = model.points.map(({ at: [x] }) => x), low = Math.min(...across), high = Math.max(...across), near = (n) => Math.abs(across[n] - (low + high) / 2) < (high - low) * SIGN_HALF;
   return { ...model, faces: model.faces.filter(({ colour, corners, clear }) => !(clear >= 200) && !(colour === SIGN && corners.every(near))) };
 }
 /** Light out of its throat. */
-function beams(from, to) {
+export function beams(from, to, colour = hsl(8, 7, 96)) {
   const shape = new Shape(), next = random(215), all = 9;
   for (let i = 0; i < all; i++) {
     const t = i / (all - 1) - 0.5, wide = 0.075, end = (turn) => [to[0] + Math.sin(turn * 2.6) * 330, to[1] - Math.cos(turn * 2.6) * 210, to[2] - 60 * next()];
-    shape.both(shape.point(from[0] + t * 60, from[1], from[2]), shape.point(...end(t - wide / 2)), shape.point(...end(t + wide / 2)), hsl(8, 7, 96), { clear: 165 + (i % 2) * 34 });
+    shape.both(shape.point(from[0] + t * 60, from[1], from[2]), shape.point(...end(t - wide / 2)), shape.point(...end(t + wide / 2)), colour, { clear: 165 + (i % 2) * 34 });
   }
-  veil(shape, [[26, -10], [74, -110], [120, -240]].map(([r, y]) => Array.from({ length: 10 }, (_, i) => shape.point(from[0] + Math.cos((i / 10) * FULL) * r, from[1] + y, from[2] + Math.sin((i / 10) * FULL) * r))), hsl(8, 7, 104), (k) => [188, 224][k]);
+  veil(shape, [[26, -10], [74, -110], [120, -240]].map(([r, y]) => Array.from({ length: 10 }, (_, i) => shape.point(from[0] + Math.cos((i / 10) * FULL) * r, from[1] + y, from[2] + Math.sin((i / 10) * FULL) * r))), colour, (k) => [188, 224][k]);
   return shape.model();
 }
-const together = (a, b) => ({ ...a, points: [...a.points, ...b.points], faces: [...a.faces, ...b.faces.map((face) => ({ ...face, corners: face.corners.map((n) => n + a.points.length) }))] });
+export const together = (a, b) => ({ ...a, points: [...a.points, ...b.points], faces: [...a.faces, ...b.faces.map((face) => ({ ...face, corners: face.corners.map((n) => n + a.points.length) }))] });
 
 /** How large the casket stands in the vault, on the two steps, and which way it looks. */
 const STANDS = { size: 1.3, up: 34, turn: 0 };
@@ -194,16 +200,15 @@ export function makeVault(number) {
   return { tiles, places };
 }
 
-/** The two caskets by themselves, for the pack and their window. The game wants an item's model below a million. */
-export const CASKET_MODELS = { jaws: { shut: 65_403, open: 65_404 }, chest: { shut: 65_405, open: 65_406 } };
 /** Puts the vault in the game's files. Answers the number of the lid, which lies on the island. */
 export function addVault(store) {
   const read = (id) => readTodays([...store.files(MODELS, id).values()][0]), head = { shut: read(HEAD.shut), open: read(HEAD.open) };
   const numbers = addPieces(store, vaultPieces(head), FIRST, USABLE, LIGHT);
-  const keep = (id, model) => store.put(MODELS, id, new Map([[0, writeModel(model)]]));
-  for (const [which, id] of Object.entries(CASKET_MODELS.jaws)) keep(id, painted(head[which]));
+  // By themselves, for the pack and their window.
+  const keep = (id, model) => store.put(MODELS, id, new Map([[0, writeModel(model)]])), { vault, chest } = WINDOWS.solgrim.models;
+  for (const [which, id] of Object.entries(vault)) keep(id, painted(head[which]));
   // In the same window the chest looks a little to the left.
-  for (const [which, id] of Object.entries(CASKET_MODELS.chest)) keep(id, painted(plain(read(CHEST[which])), 1, 0, CHEST_TURN, chested));
+  for (const [which, id] of Object.entries(chest)) keep(id, painted(plain(read(CHEST[which])), 1, 0, CHEST_TURN, chested));
   addMap(store, VAULT, makeVault((name) => numbers.get(name)));
   return numbers.get("lid");
 }

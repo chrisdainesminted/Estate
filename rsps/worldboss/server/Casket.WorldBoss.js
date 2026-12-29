@@ -1,12 +1,18 @@
 /** The window of a world boss's casket: it shakes, bursts open, and everything that was in it shows at once. */
 const path = require("path");
 
-const GROUP = 30133;
-const ART = { rays: 31244, flash: 31245, place: 31246, large: 31247, special: 31248, take: 31249 };
+/**
+ * Each boss's own: the window's number and name, its drawings (windows/casket.mjs), and the models of both caskets, shut and open (vault.mjs, crypt.mjs):
+ * the one underground, and the chest that players keep.
+ */
+const WINDOWS = {
+  solgrim: { group: 30133, title: "Solgrim's Casket", look: "casket", art: { rays: 31244, flash: 31245, place: 31246, large: 31247, special: 31248, take: 31249 }, models: { vault: { shut: 65_403, open: 65_404 }, chest: { shut: 65_405, open: 65_406 } } },
+  skarn: { group: 30134, title: "Skarn's Casket", look: "blood", art: { rays: 31252, flash: 31253, place: 31254, large: 31255, special: 31256, take: 31257 }, models: { vault: { shut: 65_407, open: 65_408 }, chest: { shut: 65_409, open: 65_410 } } },
+};
 /** In the frame's inside, 494 by 316: the middle of the casket, and of the row above it. */
 const CASKET = [247, 214], ROW = 88, RAYS = 560, GLOW = 320, SLOT = 56, BIG = 92, GAP = 8, MOST = 6;
-/** Both caskets, shut and open (worldboss/vault.mjs): the one underground, and the chest that players keep. And how the window looks at them. */
-const MODELS = { jaws: { shut: 65_403, open: 65_404 }, chest: { shut: 65_405, open: 65_406 } }, LOOK = { rotationX: 130, rotationY: 1750, modelZoom: 860 };
+/** How the window looks at it. */
+const LOOK = { rotationX: 130, rotationY: 1750, modelZoom: 860 };
 /** By then all of it shows, in ticks: also for somebody whose game page doesn't play the burst. */
 const SHOWN = 5;
 
@@ -22,15 +28,16 @@ function rowOf(count) {
 /** 2.3M, 171K, 28. */
 const short = (count) => (count >= 1e6 ? `${Math.floor(count / 1e5) / 10}M` : count >= 1e4 ? `${Math.floor(count / 1e3)}K` : `${count}`);
 
-/** `take(player)`: they are done looking. */
-function make(take) {
+/** The window of the boss `key`. `take(player)`: they are done looking. */
+function make(key, take) {
+  const { group, title, look, art: ART, models: MODELS } = WINDOWS[key];
   const Common = require("../dungeoneering/Common.Dungeoneering"), { Panel, GOLD, DIM } = require(path.join(__dirname, "../dungeoneering/Panels.Dungeoneering"));
   const around = ([x, y], width, height = width) => [Math.round(x - width / 2), Math.round(y - height / 2), width, height];
   const looking = new Map();
-  const panel = new Panel(GROUP, "Solgrim's Casket", (p) => {
+  const panel = new Panel(group, title, (p) => {
     const hidden = { isHidden: true, hidden: true }, view = p.put(0, [0, 30, 494, 278]), inside = ([x, y]) => [x, y - 30];
     const rays = p.picture(around(inside(CASKET), RAYS), ART.rays, view, hidden);
-    const casket = p.put(6, around(inside(CASKET), 360, 200), { modelType: 1, modelId: MODELS.jaws.shut, sequenceId: -1, animationId: -1, ...LOOK }, view);
+    const casket = p.put(6, around(inside(CASKET), 360, 200), { modelType: 1, modelId: MODELS.vault.shut, sequenceId: -1, animationId: -1, ...LOOK }, view);
     const flash = p.picture(around(inside(CASKET), GLOW), ART.flash, view, hidden);
     const top = ROW - BIG / 2, low = ROW - SLOT / 2 + 8;
     const large = { place: p.picture([0, top, BIG, BIG], ART.large, undefined, hidden), special: p.picture([0, top, BIG, BIG], ART.special, undefined, hidden), icon: p.icon([0, top + 4, 81, 72], undefined, true), amount: p.text([0, top + BIG - 22, BIG, 18], "", { xTextAlignment: 1, textColor: GOLD, fontId: 494, ...hidden }) };
@@ -39,10 +46,10 @@ function make(take) {
     const at = around([CASKET[0], 298], 180, 30), press = p.box(at, { opacity: 255, actions: ["Take all"], flags: 2, ...hidden }), button = p.picture(at, ART.take, undefined, hidden);
     p.presses.set(press, (player) => { take(player); p.close(player); });
     return { rays, casket, flash, large, small, name, note, end: [name, press, button] };
-  }, "casket");
+  }, look);
 
   /** `things`: [{ id, count }…], the best one first; `special` is its name if it is something rare, `kind` which casket. Everything rises out of the casket by itself. */
-  function show(player, things, special = "", kind = "jaws") {
+  function show(player, things, special = "", kind = "vault") {
     const { rays, casket, flash, large, small, name, note, end } = panel.parts, sender = player.getPacketSender(), [best, ...rest] = things.slice(0, MOST), row = rowOf(Math.min(MOST, things.length));
     panel.open(player);
     const frame = special ? large.special : large.place, top = ROW - BIG / 2, low = ROW - SLOT / 2 + 8;
@@ -69,4 +76,4 @@ function make(take) {
   return { panel, show, watch, forget: (player) => looking.delete(player) };
 }
 
-module.exports = { make, rowOf, GROUP, MOST };
+module.exports = { make, rowOf, WINDOWS, MOST };

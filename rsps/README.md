@@ -454,17 +454,28 @@ not in channel or clan chat.
 
 ## World bosses
 
-Solgrim is the first (`worldboss/`): a dragon of our own colours on an island of his own, the Fallen throne, under World bosses in the B
+There are two (`worldboss/`). What they share is in `Fight.WorldBoss.js`, `Vault.WorldBoss.js` and `Loot.WorldBoss.js`, and
+`WorldBoss.plugin.js` says what makes each different. Solgrim is a dragon of our own colours on an island of his own, the Fallen throne, under World bosses in the B
 teleports. All players' boss kills together wake him: 100, and more when many are online. The bar at the top shows his health, and the list
 beside it the five who did the most damage.
 
 When he dies, a staircase opens under him for five minutes. It leads down to a vault with a casket like a dragon's jaws, which everybody who
 did 500 damage can open once: coins and supplies, and with 1 in 100 "Solgrim's casket", a chest to keep, sell or open. That one holds a big
 pile of coins and supplies, and with 1 in 10 a piece of his gear. His pet comes by itself, with 1 in 2,500. What nobody fetched goes to the bank. All
-numbers stand in `worldboss/server/Rules.WorldBoss.js`; `vault.mjs` builds the vault and paints both caskets.
+numbers of both bosses stand in `worldboss/server/Rules.WorldBoss.js`; `vault.mjs` builds the vault and paints both caskets.
 
 The best three get the kill counted, and at 100 the title Sunbreaker: "Chris the Sunbreaker", behind the name in the chat and nowhere
-else. Only the title has a colour. It is switched off in the journal, under Icons. The letters on the casket's window are Cinzel (SIL Open Font License).
+else. Only the title has a colour. It is switched off in the journal, under Icons, and whoever has two titles picks one there.
+
+Skarn is a beast of bone and blood under the Wilderness, twice the size of the largest in the game. Only bosses killed in the Wilderness wake him. The mouth
+of his cave then opens at one of twelve places there (`MOUTHS` in `Den.WorldBoss.js`), never the same one twice in a row, and everybody reads a hint such as "The ground
+shakes near old graves". Every mouth leads to the same cave. Players can't attack each other in it, and outside they can; nobody can teleport out of it. He comes three
+minutes later. He drags whoever is furthest away to him, breaks the floor open along cracks, marks one player whose blood bursts over
+all who stand near, and below a quarter of his health he turns red and is faster and harder. The stairs under him lead to a chained crypt with a
+skull casket, and all the rest goes as with Solgrim: his own chest to keep, five pieces of ranged armour, a bow that needs no arrows, and Little Skarn.
+His title has no name yet (`title` in the rules), so his kills are only counted.
+
+`den.mjs` builds the cave and its mouth, `crypt.mjs` the crypt and both caskets, `skarn.mjs` his colours and the lights of his fight, and `items.mjs` the gear of both. The letters on the casket's window are Cinzel (SIL Open Font License).
 
 Every player's name stands over their head in bold (`names/`), except in films.
 

@@ -1,16 +1,35 @@
-/** What Solgrim leaves behind and who gets it. Nothing here touches the game, so it can be tested alone. */
-const GEAR = [
-  { item: 51040, name: "Solgrim's helm", examine: "Horns from the black dragon himself." },
-  { item: 51041, name: "Solgrim's platebody", examine: "Black scales, with the last of the sun in them." },
-  { item: 51042, name: "Solgrim's platelegs", examine: "Black scales, down to the knee." },
-  { item: 51043, name: "Solgrim's boots", examine: "They leave no footprints in the dark." },
-  { item: 51044, name: "Solgrim's gauntlets", examine: "His claws, or near enough." },
-  { item: 51045, name: "Solgrim's spear", examine: "A spear and a shield, and half a sun on each." },
-];
-const PET = { item: 51046, npc: 40_003, name: "Little Solgrim", examine: "He sleeps most of the day as well." };
-
-/** What the casket underneath his throne sometimes has in it: one to keep, to open or to sell. */
-const CASKET = { item: 51047, name: "Solgrim's casket", examine: "A black and gold chest from under his throne. Something in it shines." };
+/** What the world bosses leave behind and who gets it. Nothing here touches the game, so it can be tested alone. */
+const SOLGRIM = {
+  key: "solgrim", name: "Solgrim", under: "Solgrim's throne", found: "in the sun vault", colour: "b08000",
+  gear: [
+    { item: 51040, name: "Solgrim's helm", examine: "Horns from the black dragon himself." },
+    { item: 51041, name: "Solgrim's platebody", examine: "Black scales, with the last of the sun in them." },
+    { item: 51042, name: "Solgrim's platelegs", examine: "Black scales, down to the knee." },
+    { item: 51043, name: "Solgrim's boots", examine: "They leave no footprints in the dark." },
+    { item: 51044, name: "Solgrim's gauntlets", examine: "His claws, or near enough." },
+    { item: 51045, name: "Solgrim's spear", examine: "A spear and a shield, and half a sun on each." },
+  ],
+  pet: { item: 51046, npc: 40_003, name: "Little Solgrim", examine: "He sleeps most of the day as well.", called: "DOMINION_SOLGRIM" },
+  // What the casket underneath sometimes has in it: one to keep, to open or to sell.
+  casket: { item: 51047, name: "Solgrim's casket", examine: "A black and gold chest from under his throne. Something in it shines." },
+  title: { name: "Sunbreaker", kills: 100 },
+};
+/** The beast of the Wilderness. His title has no name yet: until it has, only his kills are counted. */
+const SKARN = {
+  key: "skarn", name: "Skarn", under: "Skarn's cave", found: "in the chained crypt", colour: "a01010",
+  gear: [
+    { item: 51048, name: "Skarn's mask", examine: "Horned like the beast, with eyes that never close." },
+    { item: 51049, name: "Skarn's body", examine: "Bone plates over cloth that was once another colour." },
+    { item: 51050, name: "Skarn's chaps", examine: "Bone and leather, both from somebody else." },
+    { item: 51051, name: "Skarn's boots", examine: "Made to run a long way after somebody." },
+    { item: 51052, name: "Skarn's vambraces", examine: "They keep the string off. The blood was there already." },
+    { item: 51053, name: "Skarn's bow", examine: "It makes its own arrows. Best not to ask out of what." },
+  ],
+  pet: { item: 51054, npc: 40_006, name: "Little Skarn", examine: "He has only a very small chain.", called: "DOMINION_SKARN" },
+  casket: { item: 51055, name: "Skarn's casket", examine: "A chest of bone and blood from under his cave. Something in it rattles." },
+  title: { name: null, kills: 100 },
+};
+const BOSSES = [SOLGRIM, SKARN], bossOf = (key) => BOSSES.find((boss) => boss.key === key);
 
 /** So much damage lets somebody open the casket underground. */
 const NEED = 500;
@@ -19,8 +38,8 @@ const NEED = 500;
  * those; and his pet, which comes by itself as he dies.
  */
 const ODDS = { casket: 100, gear: 10, pet: 2500 };
-/** The best three get the kill, and so many kills the title. */
-const BEST = 3, TITLE = { name: "Sunbreaker", kills: 100 };
+/** The best three get the kill: enough of those make the title. */
+const BEST = 3;
 const COINS = 995;
 /** By name: [what, least, most]. As bank notes where there is one. */
 const SUPPLIES = [
@@ -40,8 +59,8 @@ function lying({ coins, kinds, times }, random) {
 }
 /** What somebody finds underground: { coins, things: [[name, count]…], casket }. `random` answers from 0 up to 1. */
 const chest = (random = Math.random) => ({ casket: luck(ODDS.casket, random), ...lying(CHEST, random) });
-/** What is in a casket to keep: { coins, things, gear }, with the number of a piece of his gear or null. Any of his gear can be in it. */
-const hoard = (random = Math.random) => ({ gear: luck(ODDS.gear, random) ? GEAR[Math.floor(random() * GEAR.length)].item : null, ...lying(HOARD, random) });
+/** What is in a boss's casket to keep: { coins, things, gear }, with the number of a piece of his gear or null. Any of his gear can be in it. */
+const hoard = ({ gear }, random = Math.random) => ({ gear: luck(ODDS.gear, random) ? gear[Math.floor(random() * gear.length)].item : null, ...lying(HOARD, random) });
 const petDrops = (random = Math.random) => luck(ODDS.pet, random);
 
 /** The five who did the most, for the list on the screen: [{ name, damage, part, beside }]: `part` of all damage, and `beside` the best. */
@@ -51,4 +70,4 @@ function top(damage) {
   return all.slice(0, SHOWN).map(([name, done]) => ({ name, damage: done, part: done / sum, beside: done / (all[0][1] || 1) }));
 }
 
-module.exports = { SHOWN, top, GEAR, PET, CASKET, NEED, ODDS, BEST, TITLE, COINS, SUPPLIES, CHEST, HOARD, helpers, chest, hoard, petDrops };
+module.exports = { SHOWN, top, SOLGRIM, SKARN, BOSSES, bossOf, NEED, ODDS, BEST, COINS, SUPPLIES, CHEST, HOARD, helpers, chest, hoard, petDrops };

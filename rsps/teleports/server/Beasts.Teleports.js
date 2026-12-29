@@ -2,7 +2,7 @@
 
 /** What you meet there. The window writes its combat level under the name. */
 const BEASTS = {
-  Solgrim: 40002, obor: 7416, bryophyta: 8195, scurrius: 7221, "giant-mole": 5779, "royal-titans": 12596, sarachnis: 8713, Brutus: 15626, "Deranged Archaeologist": 7806,
+  Solgrim: 40002, Skarn: 40004, obor: 7416, bryophyta: 8195, scurrius: 7221, "giant-mole": 5779, "royal-titans": 12596, sarachnis: 8713, Brutus: 15626, "Deranged Archaeologist": 7806,
   "the-mimic": 8633, skotizo: 7286, amoxliatl: 13685, hueycoatl: 14009,
   "dagannoth-kings": 2267, "kalphite-queen": 963, "corporeal-beast": 319, zulrah: 2042, vorkath: 8061, "phantom-muspah": 12077, nightmare: 9425, "phosanis-nightmare": 9416, "tormented-demons": 13599, "mad-angel": 16305,
   Zalcano: 9049, "Maggot King": 15742,

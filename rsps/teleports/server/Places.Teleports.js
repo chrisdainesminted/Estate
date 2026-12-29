@@ -11,6 +11,8 @@ const level = (n) => `Level ${n}`;
 const BOSSES = [
   "# World bosses",
   own("Solgrim", [5280, 3859, 0], 51046, "Woken by all players"),
+  // His cave is somewhere else each time: this is as far as a teleport goes.
+  own("Skarn", [3087, 3518, 0], 51054, "Find his hidden cave"),
   "# Raids",
   "chambers-of-xeric", "theatre-of-blood", "tombs-of-amascut", "fractured-archive",
   "# Bosses to start with",
