@@ -146,6 +146,7 @@ has to be drawn again:
 ```
 pip install bpy pillow
 python rsps/title/logo.py Dominion <CinzelDecorative-Black.ttf> rsps/title/art/logo.png 960 48
+node rsps/title/mark.mjs   # the dragon's head: art/mark.svg (black) and art/mark-gold.svg (on gold)
 python rsps/title/banner.py
 ```
 
