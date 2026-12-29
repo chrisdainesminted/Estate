@@ -46,7 +46,7 @@ test("Seren adds what a server lacks, once, and leaves the rest alone", async (t
   await make("1", () => {});
   assert.deepEqual(server.roles.slice(1).map(({ name }) => name), ROLES.map(({ name }) => name));
   const texts = server.channels.filter(({ type }) => type === 0), voices = server.channels.filter(({ type }) => type === 2);
-  assert.deepEqual([texts.length, voices.length], [20, 5]);
+  assert.deepEqual([texts.length, voices.length], [21, 5]);
   assert.equal(server.channels.filter(({ name, type }) => name === "general" && type === 0).length, 1);
   assert.ok(calls.every(([method]) => method !== "DELETE"));
   assert.ok(calls.some(([method, path]) => method === "PUT" && path.startsWith("/guilds/1/members/9/roles/")));
