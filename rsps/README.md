@@ -444,7 +444,7 @@ it only answers on its own computer, unless `WEBSOCKET_BIND_HOST` says otherwise
 
 | Page | What it does |
 |---|---|
-| Home | Solgrim and Skarn move in 3D (a click makes one attack), with the top five of both sides and what players do right now |
+| Home | Scrolling flies past Solgrim and Skarn, who move in 3D (a click makes one attack), through the eclipse and down to the islands of home. Then a crack of lava burns down the page, past the top five of both sides and what players do right now |
 | Leaderboard | Levels, one skill or achievements on the left; all bosses, one boss, raids or world bosses on the right. By game mode and XP speed |
 | A player | Skills, relics, bosses, achievements and ranks, and two players side by side |
 | Sign up | Makes the account, with the game mode and XP speed. The character itself is made as it first logs in |
@@ -457,7 +457,9 @@ Staff are in no list. The lists read the saves every 15 seconds and never write 
 
 `website/server` is the server's part, `website/page` the pages and `website/make` puts both in the game's folder as it is installed. The
 moving shapes come out of the game's own files (`shapes.ts`): they are made on the computer that plays and are never kept in here.
-`website/make/preview.mjs` makes a copy to look at without the game, with made-up players and without those shapes.
+`website/make/preview.mjs` makes a copy to look at without the game, with made-up players and without those shapes:
+`film.cjs` films the scene for it and `pack.py` packs the pictures. The flight home (`website/page/film`) is made of our own models only, by
+`title/scene.py flight` and `flight-tall`, and packed the same way.
 The letters are Cinzel Decorative and Barlow, both free under the SIL Open Font License.
 
 ## Chat icons

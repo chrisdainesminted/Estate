@@ -1,16 +1,16 @@
 /**
  * Makes a copy of the website to look at without the game: the same pages with made-up players, no 3D shapes of the game
- * (a picture stands there) and nothing that saves. It runs from any folder, and which page shows stands after the #.
+ * (a film of the scene stands there: `film.cjs` makes it and `pack.py` packs it, as tall-0.json ... wide-7.json) and nothing that saves. It runs from any folder, and which page shows stands after the #.
  *
- *   node website/make/preview.mjs <tsps> <folder> <wide.jpg> <tall.jpg> [Discord invite]
+ *   node website/make/preview.mjs <tsps> <folder> <films> [Discord invite]
  */
 import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const [tsps, out, wide, tall, discord = ""] = process.argv.slice(2);
-if (!tall) { console.error("Usage: node website/make/preview.mjs <tsps> <folder> <wide.jpg> <tall.jpg> [Discord invite]"); process.exit(1); }
+const [tsps, out, films, discord = ""] = process.argv.slice(2);
+if (!films) { console.error("Usage: node website/make/preview.mjs <tsps> <folder> <films> [Discord invite]"); process.exit(1); }
 const require = createRequire(import.meta.url), ours = (name) => require(resolve(tsps, "server/plugins/imported", name)), here = (name) => fileURLToPath(new URL(name, import.meta.url));
 const Boards = ours("website/Boards.Website.js"), Facts = ours("website/Facts.Website.js"), Progress = ours("relics/Progress.Relics.js");
 
@@ -38,9 +38,9 @@ function madeUp(name, i) {
 
 const page = resolve(tsps, "server/data/website/page");
 mkdirSync(out, { recursive: true });
-for (const name of ["f", "img", "news.json", "rules.json", "split.js"]) cpSync(join(page, name), join(out, name), { recursive: true });
-copyFileSync(wide, join(out, "img/wide.jpg"));
-copyFileSync(tall, join(out, "img/tall.jpg"));
+for (const name of ["f", "img", "film", "news.json", "rules.json"]) cpSync(join(page, name), join(out, name), { recursive: true });
+cpSync(films, join(out, "film"), { recursive: true });
+copyFileSync(here("preview-scene.js"), join(out, "scene.js"));
 copyFileSync(here("preview-world.js"), join(out, "world.js"));
 writeFileSync(join(out, "data.json"), JSON.stringify({ facts, players: NAMES.map(madeUp), discord }));
 
@@ -56,14 +56,17 @@ writeFileSync(join(out, "boards.js"), [line("const RAIDS"), line("const sum"), l
 
 const PLACE = [["location.pathname", "place.pathname"], ["location.search", "place.search"], ["location.hash", "place.hash"], ["history.replaceState(null, \"\", ", "place.replace("]];
 writeFileSync(join(out, "guides.js"), `import { place } from "./world.js";\n${changed(read("guides.js"), [["location.hash", "place.hash"], ["history.replaceState(null, \"\", ", "place.replace("], ["navigator.clipboard.writeText(location.href)", "Promise.reject()"], ["Copy the address at the top of your browser.", "Sharing a plan works on the real website."]])}`);
+writeFileSync(join(out, "frames.js"), read("frames.js"));
+writeFileSync(join(out, "split.js"), read("split.js"));
+writeFileSync(join(out, "story.js"), changed(read("story.js"), [["\"/frames.js\"", "\"./frames.js\""], ["\"/split.js\"", "\"./split.js\""], ["import(\"/scene.js\")", "import(\"./scene.js\")"], ["`/film/", "`film/"]]));
 writeFileSync(join(out, "site.js"), changed(read("site.js"), [
-  ["import { split } from \"/split.js\";", "import { split } from \"./split.js\";\nimport { place, fetch, EventSource, picture } from \"./world.js\";"],
+  ["import { split } from \"/split.js\";", "import { split } from \"./split.js\";\nimport { place, fetch, EventSource } from \"./world.js\";"],
   ["import(\"/guides.js\")", "import(\"./guides.js\")"], ["fetch(\"/news.json\")", "fetch(\"news.json\")"], ["fetch(\"/rules.json\")", "fetch(\"rules.json\")"], ["src=\"/img/", "src=\"img/"],
-  ["openStage(page.querySelector(\".hero\"))", "picture(page.querySelector(\".hero\"))"], ["\"Click a boss.\"", "\"\""], ["`/api/${what}`, location", "`/api/${what}`, place.home"],
+  ["\"/story.js\"", "\"./story.js\""], ["\"Click or tap a boss.\"", "\"\""], ["`/api/${what}`, location", "`/api/${what}`, place.home"],
   ["history.pushState(null, \"\", ", "place.push("], ["addEventListener(\"popstate\", ", "place.onBack("], ["type=\"${type}\" ${new Html(more)}", "type=\"${type}\" ${type === \"password\" && \"disabled\"} ${new Html(more)}"],
   ["At least 6 characters. Don't use one you have elsewhere.", "Not needed in this preview."], ["<h1>Who are you?</h1>", "<h1>Who are you?</h1><p>This is a preview, so it doesn't make a real character.</p>"], ...PLACE,
 ]));
-writeFileSync(join(out, "site.css"), `${changed(read("site.css"), [["url(/f/", "url(f/"]])}\n.hero picture{position:absolute;inset:0}.hero picture img{width:100%;height:100%;object-fit:cover;object-position:50% 40%}\n`);
+writeFileSync(join(out, "site.css"), changed(read("site.css"), [["url(/f/", "url(f/"], ["url(/img/", "url(img/"]]));
 writeFileSync(join(out, "index.html"), changed(read("index.html"), [
   ["<title>DominionPS</title>", "<title>DominionPS website preview</title>\n<meta name=\"claude:search\" content=\"A preview of the website of DominionPS, a private fan game server, with made-up players. It has a leaderboard, player pages, sign-up, news, guides with an upgrade wheel, and rules. Dark, split between gold for skilling and red for bossing by a glowing lava crack.\">"],
   ["\"/img/", "\"img/"], ["\"/f/", "\"f/"], ["\"/site.", "\"site."], ["href=\"/discord\" data-out", `href="${discord || "#"}" target="_blank" rel="noopener" data-out`],

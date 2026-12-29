@@ -1,5 +1,6 @@
 /** The website: which page shows at which address, and how each is made from what the world answers. */
 import { split } from "/split.js";
+import { CHAPTERS, openStory } from "/story.js";
 
 const page = document.getElementById("page"), note = document.getElementById("note"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches, narrow = matchMedia("(max-width:820px)");
 /** Text for a page: what is put in is always plain text, unless it's already one of ours. */
@@ -32,43 +33,32 @@ function ago(at) {
 }
 const list = (rows, wide) => h`<table class="row"><tbody>${rows.map((one) => h`<tr data-to="/player/${encodeURIComponent(one.name)}"><td>${one.rank}</td><td>${player(one)}</td>${wide && h`<td class="soft w">${MODES[one.mode]}</td><td class="soft">${speed(one.rate)}</td>`}<td class="num">${n(one.value)}</td></tr>`)}</tbody></table>`;
 
-/** Home. The scene is made once and kept, so coming back to it is quick. */
-let stage;
-async function openStage(hero) {
-  if (!stage) {
-    const canvas = document.createElement("canvas");
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", "Solgrim the black and gold dragon and Skarn the beast of bone and blood, back to back under an eclipse");
-    stage = { canvas };
-    hero.prepend(canvas);
-    try {
-      const { begin } = await import("/scene.js");
-      stage.scene = await begin(canvas, { from: "/shapes", still: calm, onMove: (who, move) => { if (/smash|chain/.test(move)) setTimeout(() => split.flare(), 900); } });
-      canvas.classList.add("on");
-      canvas.parentElement?.classList.add("live");
-    } catch (error) { console.warn("The live picture can't be shown.", error); canvas.remove(); stage = { none: true }; return; }
-    canvas.addEventListener("pointermove", (event) => { const box = canvas.getBoundingClientRect(), x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height; if (event.pointerType === "mouse") stage.scene.look(x * 2 - 1, y * 2 - 1); canvas.style.cursor = stage.scene.under(x, y) ? "pointer" : ""; });
-    canvas.addEventListener("click", (event) => { const box = canvas.getBoundingClientRect(), who = stage.scene.under((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height); if (who) stage.scene.provoke(who); });
-    addEventListener("scroll", () => { if (canvas.isConnected) stage.scene.scroll(Math.min(1, scrollY / innerHeight)); }, { passive: true });
-  } else if (!stage.none) { hero.prepend(stage.canvas); if (stage.scene) hero.classList.add("live"); }
-}
+/** What is said on the way down from the bosses to the square at home. The texts are in the order of the chapters. */
+const story = (online) => h`<header class="story"><div class="film"><div class="shade"></div>
+<div class="say" data-say="both"><h1>Your legend starts here</h1><p>25 skills, three raids and a home above the clouds.</p><p class="now" id="online">${playing(online)}</p><i class="cue" aria-hidden="true"></i></div>
+<div class="say g" data-say="solgrim"><h2>Solgrim</h2><p>The dragon on the fallen throne. He has golden fire, falling stars and an eclipse for you.</p></div>
+<div class="say r" data-say="skarn"><h2>Skarn</h2><p>The chained beast under the Wilderness. His cave is never in the same place twice.</p></div>
+<div class="say" data-say="fight"><h2>Two world bosses</h2><p>Coming in a future update. Everyone who does enough damage has the same chance at the loot.</p></div>
+<div class="say" data-say="above"><h2>This is home</h2><p>Islands above the clouds, joined by a ring of bridges.</p></div>
+<div class="say" data-say="square"><h2>All within a few steps</h2><p>Shops, training, the upgrading station and the king's temple.</p><a class="go big" href="/signup">Make your character</a></div>
+<div class="dots" role="group" aria-label="Parts of the film">${CHAPTERS.map(({ name }) => h`<button><span>${name}</span></button>`)}</div></div></header>`;
 const moment = (one, fresh) => h`<li class="${one.side === "boss" ? "r" : "g"}${fresh ? " new" : ""}"><p><b><a href="/player/${encodeURIComponent(one.name)}">${one.name}</a></b> ${one.text}</p><small>${ago(one.at)}</small></li>`;
-const playing = (online) => (online ? h`<span class="dot"></span>${online} playing now` : "Click a boss.");
+const playing = (online) => (online ? h`<span class="dot"></span>${online} playing now` : "Click or tap a boss.");
 
 async function home() {
   const [now, skill, boss] = await Promise.all([ask("now"), ask("board", { side: "skill" }), ask("board", { side: "boss" }), factsNow()]);
   const top = (board, none) => (board.rows.length ? h`${list(board.rows.slice(0, 5))}<a class="nm more" href="/leaderboard">See the leaderboard</a>` : h`<p class="none">${none}</p>`);
   return { title: "DominionPS", html: h`
-<header class="hero"><div class="say"><h1>Your legend starts here</h1><p>25 skills, three raids and a home above the clouds.</p><p class="now" id="online">${playing(now.online)}</p></div></header>
+${story(now.online)}
 <div id="from"><div class="edge"></div><section class="two">
 <div class="g"><h2>Skilling</h2><p>Train at home on the islands, at your own speed.</p><dl><dt>25 skills</dt><dd>With Dungeoneering and Summoning, at 150x, 50x or 15x.</dd><dt>Relaxed training</dt><dd>The eternal tree, flame and rift keep going until you stop.</dd><dt>The upgrading station</dt><dd>Spin the wheel to take your gear from I to V.</dd><dt>Your own store</dt><dd>Sell what you make. Everybody can search it.</dd></dl></div>
 <div class="r"><h2>Bossing</h2><p>Fight alone or with friends, for the best gear in the game.</p><dl><dt>Three raids</dt><dd>And the Gauntlet, when you're feeling sure of yourself.</dd><dt>Daemonheim</dt><dd>Every floor, with 30 bosses behind its doors.</dd><dt>The Wilderness</dt><dd>Bosses where other players can attack you too.</dd><dt>World bosses</dt><dd>Solgrim and Skarn are coming in a future update.</dd></dl></div></section>
-<section class="pics"><a href="/news#7"><img src="/img/islands.jpg" alt="" loading="lazy"><span><b>Islands in the sky</b>Home, with everything a few steps apart.</span></a><a href="/guides#wheel"><img src="/img/ring.jpg" alt="" loading="lazy"><span><b>The Wheel</b>Try your luck at an upgrade, right here.</span></a></section>
+<section class="wheel-on" data-turn><div class="back"></div><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="#1a0e08"/><circle r="70" fill="none" stroke="#a5140f" stroke-width="44"/><path d="M0 -70A70 70 0 1 1 -66.6 -21.6" fill="none" stroke="#2f9e4a" stroke-width="44"/>${Array.from({ length: 12 }, (_, i) => h`<path d="M0 -48V-92" stroke="#0006" stroke-width="1.5" transform="rotate(${i * 30})"/>`)}<circle r="94" fill="none" stroke="#c9952f" stroke-width="7"/><circle r="47" fill="#120906" stroke="#c9952f" stroke-width="4"/></svg><div class="box"><h2>Green or red?</h2><p>The wheel at home decides if your upgrade works. Try it here first.</p><a class="go big" href="/guides#wheel">Spin the wheel</a></div></section>
 <section class="two"><div class="g"><h2>Top skillers</h2>${top(skill, "Nobody yet. The first name here can be yours.")}</div><div class="r"><h2>Top bossers</h2>${top(boss, "No boss has fallen yet. Somebody has to go first.")}</div></section>
 <section id="lately" ${now.moments.length ? "" : "hidden"}><div class="mid"><h2>Happening now</h2></div><ol class="time">${now.moments.slice(0, 10).map((one) => moment(one))}</ol></section>
 <section class="end"><div class="box"><h2>Ready to play?</h2><a class="go big" href="/signup">Make your character</a></div></section></div>`,
   after() {
-    openStage(page.querySelector(".hero"));
+    openStory(page.querySelector(".story"));
     heard = {
       online: ({ online }) => { page.querySelector("#online").innerHTML = show(playing(online)); },
       moment: (one) => { const there = page.querySelector(".time"); page.querySelector("#lately").hidden = false; there.insertAdjacentHTML("afterbegin", moment(one, true)); while (there.children.length > 10) there.lastElementChild.remove(); split.draw(); },
@@ -214,6 +204,24 @@ async function rules() {
   const named = (part) => { const [first, ...rest] = part.split("\n"); return h`<article class="post"><h2>${first.replace(/\*\*/g, "")}</h2>${prose(rest.join("\n"))}</article>`; };
   return { title: "Rules", html: h`<section class="two top"><div class="g">${named(parts[0])}</div><div class="r">${named(parts[1])}${parts.slice(2).map(named)}</div></section>` };
 }
+/** What comes into view opens out from the crack, once. The wheel turns as far as the page is scrolled. */
+const watch = new IntersectionObserver((some) => { for (const { target, isIntersecting } of some) if (isIntersecting) { target.classList.add("in"); watch.unobserve(target); } }, { rootMargin: "0px 0px -14% 0px" });
+function wake() {
+  watch.disconnect();
+  if (calm) return;
+  for (const one of page.querySelectorAll(".two:not(.top)>*,.wheel-on .box,.end .box,.time li")) { if (one.getBoundingClientRect().top > innerHeight * 0.9) { one.classList.add("shut"); watch.observe(one); } }
+}
+let turning = 0, last = 0;
+const nav = document.querySelector("nav");
+function scrolled() {
+  turning = 0;
+  for (const one of page.querySelectorAll("[data-turn]")) { const { top, height } = one.getBoundingClientRect(); if (top < innerHeight && top > -height) one.style.setProperty("--turn", ((innerHeight - top) / (innerHeight + height)).toFixed(4)); }
+  // The menu makes room on the way down and is back at the first move up.
+  if (Math.abs(scrollY - last) > 6) { nav.classList.toggle("away", scrollY > last && scrollY > 120); last = scrollY; }
+  nav.classList.toggle("over", scrollY > 40);
+}
+addEventListener("scroll", () => { turning ||= requestAnimationFrame(scrolled); }, { passive: true });
+nav.addEventListener("focusin", () => nav.classList.remove("away"));
 const lost = (title, text, to, button) => ({ title, status: 404, html: h`<div class="plain"><div class="box"><h1>${title}</h1><p>${text}</p><a class="go" href="${to}">${button}</a></div></div>` });
 
 const ROUTES = [
@@ -234,6 +242,7 @@ async function open({ keep = false } = {}) {
     for (const link of document.querySelectorAll("nav .links a")) link.toggleAttribute("aria-current", link.pathname === location.pathname);
     made.after?.();
     split.draw();
+    wake(); nav.classList.remove("away"); last = 0; scrolled();
     const spot = location.hash.length > 1 && !location.hash.includes("=") ? document.getElementById(location.hash.slice(1)) : null;
     if (spot) spot.scrollIntoView(); else if (!keep) scrollTo(0, 0);
   };

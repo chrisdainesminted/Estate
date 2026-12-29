@@ -191,7 +191,7 @@ test("only the big things are told, and of nobody who isn't shown", async () => 
 });
 
 test("the pages say whose game it is, and load nothing from anywhere else", () => {
-  const read = (file) => readFileSync(new URL(`../website/page/${file}`, import.meta.url), "utf8"), files = ["index.html", "site.css", "site.js", "guides.js", "scene.js", "split.js"].map(read);
+  const read = (file) => readFileSync(new URL(`../website/page/${file}`, import.meta.url), "utf8"), files = ["index.html", "site.css", "site.js", "guides.js", "scene.js", "split.js", "story.js", "frames.js"].map(read);
   assert.match(files[0], /fan project. It isn.t made or approved by Jagex/);
   for (const one of files) assert.doesNotMatch(one.replace(/http:\/\/www\.w3\.org\S*/g, ""), /(?:src|href|url|import|fetch)\s*[=(]?\s*["'(]*https?:/);
 });

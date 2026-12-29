@@ -72,7 +72,3 @@ export class EventSource {
     const timer = setInterval(() => { const next = NEXT[turn++]; if (!next) return clearInterval(timer); const one = ago(0, ...next); moments.unshift(one); tell({ data: JSON.stringify(one) }); }, 15_000);
   }
 }
-export function picture(hero) {
-  hero.classList.add("live");
-  hero.insertAdjacentHTML("afterbegin", `<picture><source media="(max-width:820px)" srcset="img/tall.jpg"><img src="img/wide.jpg" alt="Solgrim the black and gold dragon and Skarn the beast of bone and blood, back to back under an eclipse"></picture>`);
-}
