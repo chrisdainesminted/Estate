@@ -30,7 +30,7 @@ nav .logo img{width:clamp(170px,18vw,250px);height:auto}
 nav .links a{text-decoration:none;padding:8px 0;border-bottom:3px solid #0000}nav .links a:hover{border-color:#fff8}nav .links [aria-current]{border-color:var(--gold)}
 .dis,.go{text-decoration:none;font-weight:600;white-space:nowrap;display:inline-flex;gap:10px;align-items:center;justify-content:center;padding:11px 20px;color:#fff}
 .dis{background:#5865f2}.dis:hover{background:#6d78ff}
-.go{background:linear-gradient(90deg,#f3b53c 50%,#d3201d 50%) 50%/100%;text-shadow:0 1px 3px #000c,0 0 2px #0008;transition:background-size .25s}.go:hover{background-size:130%}
+.go{background:linear-gradient(#ffd987,#e9a92f);color:#1c0f03;box-shadow:inset 0 1px 0 #fff3cf,inset 0 -2px 0 #a86f12;transition:filter .2s}.go:hover{filter:brightness(1.1)}
 .big{font-size:22px;padding:18px 46px}.go:disabled{filter:grayscale(.8);cursor:default}
 
 /* The film at the top: it stays in view while the page goes by behind it. */
