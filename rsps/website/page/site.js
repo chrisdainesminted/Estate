@@ -1,6 +1,6 @@
 /** The website: which page shows at which address, and how each is made from what the world answers. */
 import { split } from "/split.js";
-import { openHero } from "/hero.js";
+import { openGround } from "/hero.js";
 
 const page = document.getElementById("page"), note = document.getElementById("note"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches, narrow = matchMedia("(max-width:820px)");
 /** Text for a page: what is put in is always plain text, unless it's already one of ours. */
@@ -36,13 +36,11 @@ const list = (rows, wide) => h`<table class="row"><tbody>${rows.map((one) => h`<
 const PICTURE = h`<picture><source media="(max-aspect-ratio:4/5)" srcset="/img/bosses-tall.webp"><source media="(max-width:1100px)" srcset="/img/bosses-wide-small.webp"><img src="/img/bosses-wide.webp" alt="" decoding="async" fetchpriority="high"></picture>`;
 /** The newest updates of one side of the world. An update says itself which side it is on. */
 const updates = (news, side) => news.filter((one) => one.side === side).slice(0, 6).map((one) => h`<li><a href="/news#${one.id}"><b>${one.title}</b><span>${one.line}</span></a></li>`);
-const half = (side) => h`<div class="half ${side}">${PICTURE}<svg fill="none" stroke-linejoin="bevel"></svg></div>`;
-const hero = (online, news) => h`<header class="hero"><div class="pin">
-<div class="redside"></div><div class="goldside"></div>
+const hero = (online, news) => h`<header class="hero"><div class="picture" role="img" aria-label="Solgrim the black and gold dragon and Skarn the beast of bone and blood, back to back under an eclipse">${PICTURE}</div>
+<div class="say"><h1>Your legend starts here</h1><p>25 skills, three raids and a home above the clouds.</p><p class="now" id="online">${playing(online)}</p><i class="cue" aria-hidden="true"></i></div></header>
+<div class="open"><div class="goldside"></div><svg class="seam" fill="none" stroke-linejoin="bevel" aria-hidden="true"></svg>
 <div class="sides"><section class="g"><h2>Skilling and the world</h2><ul>${updates(news, "world")}</ul></section><section class="r"><h2>Bossing and the Wilderness</h2><ul>${updates(news, "boss")}</ul></section></div>
-<svg class="seam" fill="none" stroke-linejoin="bevel" aria-hidden="true"></svg>
-<div class="picture" role="img" aria-label="Solgrim the black and gold dragon and Skarn the beast of bone and blood, back to back under an eclipse">${half("left")}${half("right")}</div>
-<div class="say"><h1>Your legend starts here</h1><p>25 skills, three raids and a home above the clouds.</p><p class="now" id="online">${playing(online)}</p><i class="cue" aria-hidden="true"></i></div></div></header>`;
+<svg class="cover" fill="none" stroke-linejoin="bevel" aria-hidden="true"></svg></div>`;
 /** The best five of every game mode, by levels or by bosses. */
 const boards = (all) => Object.entries(MODES).map(([mode, name], i) => h`<div class="board"><h3>${name}</h3>${all[i].rows.length ? list(all[i].rows.slice(0, 5)) : h`<p class="none">Nobody yet. The first name here can be yours.</p>`}<a class="more" href="/leaderboard?mode=${mode}">Full list</a></div>`);
 const boardsOf = (side) => Promise.all(Object.keys(MODES).map((mode) => ask("board", { side, mode })));
@@ -56,7 +54,7 @@ async function home() {
 <section id="lately" ${now.moments.length ? "" : "hidden"}><div class="mid"><h2>Happening now</h2></div><ol class="time">${now.moments.slice(0, 10).map((one) => moment(one))}</ol></section>
 <section class="end"><div class="box"><h2>Ready to play?</h2><a class="go big" href="/signup">Make your character</a></div></section></div>`,
   after() {
-    openHero(page.querySelector(".hero"));
+    openGround(page.querySelector(".open"));
     const fight = page.querySelector(".fight"), tabs = [...fight.querySelectorAll("[data-by]")];
     for (const tab of tabs) tab.onclick = async () => {
       for (const one of tabs) one.setAttribute("aria-pressed", one === tab);

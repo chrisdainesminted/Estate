@@ -444,7 +444,7 @@ it only answers on its own computer, unless `WEBSOCKET_BIND_HOST` says otherwise
 
 | Page | What it does |
 |---|---|
-| Home | One picture of Solgrim and Skarn. On the way down a crack in gold and red breaks it in two, and behind it are the newest updates of both sides. Then the best five of every game mode, and what players do right now |
+| Home | One picture of Solgrim and Skarn. Under it the ground cracks open as you scroll, and behind it are the newest updates of both sides, gold and red. Then the best five of every game mode, and what players do right now |
 | Leaderboard | Levels, one skill or achievements on the left; all bosses, one boss, raids or world bosses on the right. By game mode and XP speed |
 | A player | Skills, relics, bosses, achievements and ranks, and two players side by side |
 | Sign up | Makes the account, with the game mode and XP speed. The character itself is made as it first logs in |
