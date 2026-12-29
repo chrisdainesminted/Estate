@@ -144,9 +144,9 @@ the login, loading and welcome screens and the list of worlds. The logo is a pic
 has to be drawn again:
 
 ```
-pip install bpy pillow
+pip install bpy pillow numpy scipy
 python rsps/title/logo.py Dominion <CinzelDecorative-Black.ttf> rsps/title/art/logo.png 960 48
-node rsps/title/mark.mjs   # the dragon's head: art/mark.svg (black) and art/mark-gold.svg (on gold)
+node rsps/title/mark.mjs && python rsps/title/dragon.py   # the dragon's head: art/mark.svg, and art/dragon.png in black metal
 python rsps/title/banner.py
 ```
 

@@ -3,7 +3,7 @@
  *
  *     node rsps/title/mark.mjs
  *
- * It writes `art/mark.svg`, black on nothing, and `art/mark-gold.svg`, the same on a round gold ground for dark places.
+ * It writes `art/mark.svg`, black on nothing. `dragon.py` makes a solid thing of it.
  */
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -51,9 +51,7 @@ export function mark(ink = "#000") {
 
 const file = (box, inside) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${inside}</svg>\n`;
 export const plain = () => file("-300 186 600 600", mark());
-export const gold = () => file("-410 66 820 820", `<defs><radialGradient id="g" cx=".5" cy=".38" r=".62"><stop stop-color="#ffd873"/><stop offset=".58" stop-color="#e2a02a"/><stop offset="1" stop-color="#94580d"/></radialGradient></defs><circle cy="476" r="410" fill="url(#g)"/>${mark()}`);
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   writeFileSync(new URL("art/mark.svg", import.meta.url), plain());
-  writeFileSync(new URL("art/mark-gold.svg", import.meta.url), gold());
 }
