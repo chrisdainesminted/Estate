@@ -4,6 +4,7 @@ import { BARK, BLADE } from "./staff.mjs";
 import { WAX } from "./seal.mjs";
 import { CAPES } from "../completionist/cape.mjs";
 import { RUNE_MODELS } from "../completionist/runes.mjs";
+import { WORLD_ITEMS } from "../worldboss/items.mjs";
 const { PETS, BOONS, SEAL, WEAPONS, tierName } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
 const { TOKEN, SHARD } = createRequire(import.meta.url)("../upgrade/server/Rules.Upgrade.js");
 const { RUNES, LANTERN } = createRequire(import.meta.url)("../completionist/server/Rules.Completionist.js");
@@ -86,6 +87,7 @@ const LANTERN_SHAPE = 4550;
 export const ITEMS = [
   ...RUNES.map((rune, i) => { const { id, file } = RUNE_MODELS[i]; return lying(rune, id, { [id]: file }); }),
   ...CAPES,
+  ...WORLD_ITEMS,
   make(LANTERN.item, LANTERN.name, LANTERN.examine, LANTERN_SHAPE, { inventoryActions: ["Look", null, null, null, "Drop"] }),
   ...Object.entries(PETS).map(([rate, { item, name, examine }]) => make(item, tierName(name, rate), examine, PET_ITEM, { ...PET_LOOKS[rate], offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"] })),
   lying(SEAL, Object.keys(SEAL_MODELS)[0], SEAL_MODELS, recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [7, 6, 68]]])),
@@ -107,7 +109,7 @@ export function addItems(text) {
   // Ours once had other names: all began with Dominion but the imp's.
   const ours = new Set(ITEMS.map(({ id }) => id)), names = new Set(ITEMS.map(({ objType }) => objType.name)), known = (name) => names.has(name) || /'s rune$/.test(name) || name === "Imp" || name?.startsWith("Dominion ");
   if (JSON.parse(text).some(({ id, objType }) => ours.has(id) && !known(objType?.name))) throw new Error("The game has items of its own with the prestige items' numbers.");
-  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1\d|2\d|3\d),/.test(line)).join("\n").replace(/,$/, "");
+  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1\d|2\d|3\d|4\d),/.test(line)).join("\n").replace(/,$/, "");
   const out = `${rest},\n${ITEMS.map((item) => `  ${JSON.stringify(item)}`).join(",\n")}\n]\n`;
   JSON.parse(out);
   return out;

@@ -1,5 +1,5 @@
 // Every kind of ground there is on land of ours. A new kind is one line here, and nothing else.
-import { grass, rock, sand, slabs } from "./pictures.mjs";
+import { ash, dusk, grass, rock, sand, slabs } from "./pictures.mjs";
 
 /** Grass as it comes out in Lumbridge, where the game blends several greens and browns: mostly the first, in places greener or browner. */
 export const GRASS = [0x5e6c0b, 0x506c0b, 0x6c6a0b];
@@ -19,6 +19,8 @@ export const GROUNDS = {
   slabs: { picture: slabs, across: 2 },
   stone: { colour: 0xc4b48c },
   water: { overlay: 5 },
+  ash: { picture: ash, across: 2, hd: "ROCK" },
+  dusk: { picture: dusk, across: 2 },
 };
 
 /** The numbers that the game files them under. Each is there twice: to lie under another ground, and on one. */

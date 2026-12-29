@@ -30,6 +30,14 @@ export const home = {
     mirrored: [0xeca478, 0x90688c, 0x805830].map(shown),
 };
 
+/** The Fallen throne floats in the night (worldboss/sky.mjs): a high, cold moon. */
+export const throne = {
+    land: [5248, 3840, 5311, 3903],
+    sun: [58, 150] as [number, number],
+    light: { ambient: 4, ambientColor: [0.62, 0.56, 0.86] as Colour, lightStrength: 4.5, directionalColor: [0.86, 0.8, 1] as Colour, fogDepth: 7 },
+};
+const within = ([west, south, east, north]: number[], [x, y]: readonly [number, number]): boolean => x >= west && x <= east && y >= south && y <= north;
+
 /** The light that HD ends up showing as this colour, once it has made the bright parts of its picture softer. */
 export function shown(colour: number): [number, number, number] {
     return [16, 8, 0].map((by) => {
@@ -48,9 +56,9 @@ export function goldenHour(hd: any): void {
     /** HD tells one place from the next by its area, so each gets one golden copy, not one for every frame. */
     let copies = new WeakMap<object, Area>(), last = "";
     sky.update = (options, light, frame) => {
-        const [x, y] = frame.position ?? [0, 0], [west, south, east, north] = home.land;
-        home.here = x >= west && x <= east && y >= south && y <= north;
-        const { sun, light: ours } = home.here ? home : golden;
+        const at = frame.position ?? [0, 0];
+        home.here = within(home.land, at);
+        const { sun, light: ours } = home.here ? home : within(throne.land, at) ? throne : golden;
         const { area } = frame, profile = area?.profile as { sunAngles?: unknown } | string | undefined;
         if (!golden.on || !area?.hasSky || (typeof profile === "object" ? profile.sunAngles : profile && profile !== "GIELINOR")) return update(options, light, frame);
         if (last !== sun.join()) { last = sun.join(); copies = new WeakMap(); }

@@ -16,6 +16,8 @@ const PEOPLE = [
 const POOL = Islands.POOL.id;
 /** From how many tiles away the people of home are seen. Elsewhere it is 15, and the square is wider than that. */
 const SEEN = 45;
+/** Whose sky somebody is under. The next place may put up its own before this one takes its down (worldboss/server/WorldBoss.plugin.js). */
+const SKY = "sky2010:over";
 const STARTED = "home2010:started";
 const COINS = 995;
 /** By name, or by number where several things share a name: [what, how many]. */
@@ -86,12 +88,15 @@ function furnish() {
 
 /** The sky of home is only over home. */
 function arrive({ player }) {
+  player.setAttribute(SKY, "home");
   player.getPacketSender().sendCameraSkybox(Islands.SKY);
   player.setNpcViewDistance(SEEN);
 }
 function depart({ player }) {
-  player.getPacketSender().sendCameraSkybox(-1);
-  player.setNpcViewDistance(null);
+  if (player.getAttribute(SKY) === "home") {
+    player.getPacketSender().sendCameraSkybox(-1);
+    player.setNpcViewDistance(null);
+  }
 }
 
 function clickPerson(event) {

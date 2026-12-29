@@ -52,7 +52,7 @@ const GROWN = [
 
 /** Groups by name. What isn't here and counts is in the first. */
 const BY_NAME = [
-  [4, ["twisted bow", "scythe of vitur", "tumeken's shadow"]],
+  [4, ["twisted bow", "scythe of vitur", "tumeken's shadow", /^solgrim's/]],
   [3, [/^torva/, /^inquisitor's/, /^oathplate/, "kodai wand", "elysian spirit shield", "zaryte crossbow", "soulreaper axe", "ascension crossbows", "avernic treads", "confliction gauntlets", "necklace of rupture", "amulet of rancour", "obligator"]],
   [2, [
     /^masori (mask|body|chaps)/, /^justiciar/, /^ancestral/, /^virtus/, /^chaotic /, /^(eagle-eye|farseer) kiteshield/, /^(ultor|venator|magus|bellator) ring/, "osmumten's fang", "ghrazi rapier", "dragon hunter lance", "dragon hunter crossbow",

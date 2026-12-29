@@ -12,12 +12,14 @@ import { addHome } from "../home/store.mjs";
 import { addCape } from "../completionist/cape.mjs";
 import { addCave } from "../completionist/cave.mjs";
 import { addCourt } from "../completionist/court.mjs";
+import { addSolgrim } from "../worldboss/solgrim.mjs";
+import { addThrone } from "../worldboss/throne.mjs";
 import { content } from "./content.mjs";
 import { changeShop } from "../skills/shop.mjs";
 import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 31;
+export const VERSION = 35;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 /** Where the store keeps its items. */
@@ -58,7 +60,7 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   const note = existsSync(noted) ? JSON.parse(readFileSync(noted, "utf8")) : null;
   const from = stock(tsps, note, fetchStock);
   // The client tells one store from the next by its date, so ours is dated to when the dungeons are from.
-  const name = from.replace(/_.*$/, "_2010-12-") + String(VERSION).padStart(2, "0");
+  const name = from.replace(/_.*$/, "_") + new Date(Date.UTC(2010, 11, VERSION)).toISOString().slice(0, 10);
   if (note?.name === name && note.from === from && existsSync(join(caches, name, "info.json"))) return false;
 
   const to = join(caches, name);
@@ -78,6 +80,8 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   await addCape(store, old);
   addCave(store);
   addCourt(store);
+  addThrone(store);
+  addSolgrim(store);
   changeShop(store);
   store.save();
   store.close();

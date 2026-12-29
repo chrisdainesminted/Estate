@@ -19,8 +19,8 @@ export function inside(island, x, y) {
 /** A tile's corners that lie on the island: south-west, south-east, north-east, north-west. */
 export const cornersOn = (island, x, y) => [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(([a, b]) => inside(island, a, b));
 
-/** The rock that hangs under an island, from its own coast. Four models, one for each quarter, as one would be too large. */
-export function underside(island) {
+/** The rock that hangs under an island, from its own coast. Four models, one for each quarter, as one would be too large. `colours`: its own rock and vines. */
+export function underside(island, colours = { rock, vine, top: -6 }) {
   const next = random(island.seed + 2), size = Math.ceil(island.r * 1.15) + 1, key = (x, y) => x * 999 + y;
   const land = [];
   for (let x = island.x - size; x <= island.x + size; x++) for (let y = island.y - size; y <= island.y + size; y++) if (inside(island, x, y)) land.push([x, y]);
@@ -43,7 +43,7 @@ export function underside(island) {
       if (!quarter.points.has(key(x, y))) quarter.points.set(key(x, y), quarter.shape.point(...place(x, y)));
       return quarter.points.get(key(x, y));
     });
-    quarter.shape.away(...points, rock(next(), depth), [0, -400, 0]);
+    quarter.shape.away(...points, colours.rock(next(), depth), [0, -400, 0]);
   };
   for (let x = island.x - size; x <= island.x + size; x++) for (let y = island.y - size; y <= island.y + size; y++) {
     const corners = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], there = cornersOn(island, x, y), quarter = quarterOf(x, y);
@@ -57,7 +57,7 @@ export function underside(island) {
   for (const [x, y] of coast) {
     if (next() < 0.45) continue;
     const angle = Math.atan2(y - island.y, x - island.x), [px, , pz] = place(x, y);
-    quarterOf(x, y).shape.strand(px + Math.cos(angle) * 14, -6, pz + Math.sin(angle) * 14, [-Math.sin(angle), Math.cos(angle)], (1.5 + next() * 5.5) * TILE, 12 + next() * 17, () => vine(next()), next);
+    quarterOf(x, y).shape.strand(px + Math.cos(angle) * 14, colours.top, pz + Math.sin(angle) * 14, [-Math.sin(angle), Math.cos(angle)], (1.5 + next() * 5.5) * TILE, 12 + next() * 17, () => colours.vine(next()), next);
   }
   return quarters.map(({ shape }) => shape.model());
 }

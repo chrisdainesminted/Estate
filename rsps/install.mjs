@@ -162,23 +162,25 @@ export const LOOK_EDITS = [
 ];
 
 const { SKY, SQUARES } = createRequire(import.meta.url)("./home/server/Islands.Home.js");
-const HOME_LAND = [SQUARES.x * 64, SQUARES.y * 64, (SQUARES.x + SQUARES.size) * 64 - 1, (SQUARES.y + SQUARES.size) * 64 - 1, 0, 3];
+const { ZONE: THRONE, SKY: NIGHT, ECLIPSE } = createRequire(import.meta.url)("./worldboss/server/Place.WorldBoss.js");
+/** What of ours lies in the open air: home, and the island of the world boss. */
+const LANDS = [[SQUARES.x * 64, SQUARES.y * 64, (SQUARES.x + SQUARES.size) * 64 - 1, (SQUARES.y + SQUARES.size) * 64 - 1, 0, 3], [THRONE.minX, THRONE.minY, THRONE.maxX, THRONE.maxY, 0, 3]];
 
 // 117 HD knows where the sun shines from a list of the game's own places, and takes anything else for a room indoors:
-// no sun and no shadows. The game has that list, and the add-on has it too. That one comes as one checked file, so home
-// goes on its list after that check. A version of it without this list still works, only then home is dim again.
+// no sun and no shadows. The game has that list, and the add-on has it too. That one comes as one checked file, so our own
+// land goes on its list after that check. A version of it without this list still works, only then home is dim again.
 export const SUN_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
   'import { releaseApi } from "./releaseApi";', 'import { releaseApi } from "./releaseApi";\nimport { thicker } from "../../../game/plugins/uhd2010/grass";',
 ], [
   "        const url = URL.createObjectURL(new Blob([bytes], { type: \"text/javascript\" }));",
   `        const outside = 'name:"OVERWORLD",hasSky:!0,isOverworld:!0,bounds:[';
-        const code: BlobPart = p.id !== "hd" ? bytes : thicker(new TextDecoder().decode(bytes)).replace(outside, outside + "${JSON.stringify(HOME_LAND)},")
+        const code: BlobPart = p.id !== "hd" ? bytes : thicker(new TextDecoder().decode(bytes)).replace(outside, outside + "${JSON.stringify(LANDS).slice(1, -1)},")
             // UHD's pictures of bumps have numbers below zero (uhd/textures.ts).
             .replaceAll("metadata.z > 0.0", "metadata.z != 0.0");
         const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));`,
 ]]], ["client/game/plugins/hd/HdSkyAreas.ts", [[
   "const areas = rawAreas as unknown as readonly SkyZone[];",
-  `const areas = rawAreas as unknown as readonly SkyZone[];\nareas.find((area) => area.name === "OVERWORLD")?.bounds.push(${JSON.stringify(HOME_LAND)});`,
+  `const areas = rawAreas as unknown as readonly SkyZone[];\nareas.find((area) => area.name === "OVERWORLD")?.bounds.push(${JSON.stringify(LANDS).slice(1, -1)});`,
 ]]]];
 
 /** Ground of our own: a picture on every tile, and what HD takes it for. All of it follows rsps/ground/grounds.mjs. */
@@ -277,17 +279,17 @@ export const POSE_EDITS = [["client/render/npc/AsyncNpcPoseCache.ts", [
 /** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
 export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
   "    return data && buildSkyboxGeometry(data.light(textureLoader, 64, 768, -50, -10, -50));",
-  `    const own = modelId === ${SKY};\n    return data && buildSkyboxGeometry(data.light(textureLoader, own ? 128 : 64, own ? 1e6 : 768, -50, -10, -50));`,
+  `    const own = [${[SKY, NIGHT, ECLIPSE]}].includes(modelId);\n    return data && buildSkyboxGeometry(data.light(textureLoader, own ? 128 : 64, own ? 1e6 : 768, -50, -10, -50));`,
 ]]], ["client/render/webgpu/WebGPUSkybox.ts", [
-  // While UHD's evening is on, HD shows home's sky in the colours it was painted in.
+  // While UHD's evening is on, HD shows home's sky, and that of the Fallen throne, in the colours they were painted in.
   ['import type { Camera } from "../../game/Camera";', 'import type { Camera } from "../../game/Camera";\nimport { golden } from "../../game/plugins/uhd2010/golden";'],
   ["entries: [{ binding: 0, visibility: GPU_SHADER_STAGE.VERTEX, buffer", "entries: [{ binding: 0, visibility: GPU_SHADER_STAGE.VERTEX | GPU_SHADER_STAGE.FRAGMENT, buffer"],
-  ["        this.uniforms[18] = camera.getPosZ();", `        this.uniforms[18] = camera.getPosZ();\n        this.uniforms[19] = golden.on && this.modelId === ${SKY} ? 1 : 0;`],
+  ["        this.uniforms[18] = camera.getPosZ();", `        this.uniforms[18] = camera.getPosZ();\n        this.uniforms[19] = golden.on ? { ${SKY}: 1, ${NIGHT}: 2, ${ECLIPSE}: 2 }[this.modelId as number] ?? 0 : 0;`],
   ["    @location(0) color: vec4<f32>,\n};\n@vertex", "    @location(0) color: vec4<f32>,\n    @location(1) way: vec3<f32>,\n};\n@vertex"],
   ["    out.color = color;\n", "    out.color = color;\n    out.way = position;\n"],
   ["@fragment\nfn fs_hdrSkybox", `${SMOOTH_SKY}@fragment\nfn fs_hdrSkybox`],
   ["    return vec4<f32>(pow(max(input.color.rgb, vec3<f32>(0.0)), vec3<f32>(2.2)), input.color.a);",
-    "    if (skybox.cameraPosition.w > 0.5) {\n        let y = min(pow(homeSky(normalize(input.way)), vec3<f32>(2.2)), vec3<f32>(0.93));\n        let a = 2.51 - 2.43 * y;\n        let b = 0.03 - 0.59 * y;\n        return vec4<f32>((sqrt(b * b + 0.56 * a * y) - b) / (2.0 * a), input.color.a);\n    }\n    return vec4<f32>(pow(max(input.color.rgb, vec3<f32>(0.0)), vec3<f32>(2.2)), input.color.a);"],
+    "    if (skybox.cameraPosition.w > 0.5) {\n        let painted = select(homeSky(normalize(input.way)), max(input.color.rgb, vec3<f32>(0.0)), skybox.cameraPosition.w > 1.5);\n        let y = min(pow(painted, vec3<f32>(2.2)), vec3<f32>(0.93));\n        let a = 2.51 - 2.43 * y;\n        let b = 0.03 - 0.59 * y;\n        return vec4<f32>((sqrt(b * b + 0.56 * a * y) - b) / (2.0 * a), input.color.a);\n    }\n    return vec4<f32>(pow(max(input.color.rgb, vec3<f32>(0.0)), vec3<f32>(2.2)), input.color.a);"],
 ]]];
 
 /** The server's side of the Slayer shop (skills/shop.mjs has the screen's): what it charges is what it shows, and blocking only takes points. */
@@ -394,7 +396,7 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"], ["worldboss", "worldboss/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
