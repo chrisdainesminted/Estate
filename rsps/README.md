@@ -37,10 +37,12 @@ TSPS. TSPS has its own, so ours is not needed there.
 
 ## Running it on a PC
 
-The easy way, on Windows: open the private preview of the website on the PC, press Download, and open `DominionPS` in the zip. `play/make.mjs` makes that
-file from `play/play.ps1`. It puts everything in `%LOCALAPPDATA%\DominionPS`, fetches what is new in this branch each time it starts, keeps the players, and
-opens the game. It needs no other programs and no administrator. Its script was run from start to game on Linux with PowerShell 7, and not yet on Windows. The download stands only in the
-preview that its owner can see: the real pages have none.
+The easy way, on Windows: open the private preview of the website on the PC, press Download, and open `DominionPS` in the zip. That file (`play/make.mjs`, from
+`play/play.ps1`) fetches Electron, checks it, and opens the launcher (`launcher/`), which puts itself on the desktop. From then on the launcher does everything: it gets
+Node.js, TSPS and this branch, fetches what is new each time it starts, itself too, starts the world and opens the game in a window of its own (F11 fills the screen). It needs no
+other programs and no administrator. Everything stands in `%LOCALAPPDATA%\DominionPS`; `launcher.log` there says what happened. Closing the launcher asks the world to save
+everybody and stop (`launcher/stop.cjs`), because a world that is cut off loses what its players did since the last save, up to ten minutes. The whole way was tried on Linux, with
+PowerShell 7, and not yet on Windows. The download stands only in the preview that its owner can see: the real pages have none.
 
 By hand:
 

@@ -55,7 +55,7 @@ const boards = readFileSync(resolve(tsps, "server/plugins/imported/website/Board
 writeFileSync(join(out, "boards.js"), [line("const RAIDS"), line("const sum"), line("const raidOf"), boards.slice(boards.indexOf("/** How a list is sorted"), boards.indexOf("module.exports")), "export { board, ranks };", ""].join("\n"));
 
 /** The owner's own download stands only here, never on the real pages. */
-const PLAY = `<div class="box early play"><h2>Play on your PC</h2><p>Open this page on a Windows PC and download the game. The first start takes a while, because it gets everything it needs.</p><button class="go big" data-play>Download DominionPS</button><p class="play-line" role="status"></p></div>`;
+const PLAY = `<div class="box early play"><h2>Play on your PC</h2><p>Open this page on your Windows PC and download the launcher. The first start takes a while, because it gets the whole game.</p><button class="go big" data-play>Download DominionPS</button><p class="play-line" role="status"></p></div>`;
 const PLACE = [["location.pathname", "place.pathname"], ["location.search", "place.search"], ["location.hash", "place.hash"], ["history.replaceState(null, \"\", ", "place.replace("]];
 writeFileSync(join(out, "guides.js"), `import { place } from "./world.js";\n${changed(read("guides.js"), [["location.hash", "place.hash"], ["history.replaceState(null, \"\", ", "place.replace("], ["navigator.clipboard.writeText(location.href)", "Promise.reject()"], ["Copy the address at the top of your browser.", "Sharing a plan works on the real website."]])}`);
 writeFileSync(join(out, "split.js"), read("split.js"));
