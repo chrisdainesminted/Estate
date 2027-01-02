@@ -323,6 +323,7 @@ module.exports = {
     });
     perks = Perks.make({ api, near, nameOf, has, take, lacks, save, thingsOf, shine: (player) => player.performGraphic(new core.Graphic(TRAIL, core.GraphicHeight.HIGH)) });
     api.registerBonusProvider({ apply: Levels.strengthen });
+    api.onCustomEvent("upgrade2010:perks-worn", (query) => { query.bonuses = Levels.perksWorn(query.player); });
     Tools.register(api, chance);
     api.onCustomEvent("prestige2010:killed", ({ player, boss }) => found(player, boss));
     api.onCustomEvent("upgrade2010:open", ({ player }) => show(player));

@@ -606,6 +606,14 @@ test("only what is ascended has perks, and all three kinds can be looked at anyw
   assert.deepEqual(player.said, []);
 });
 
+test("what the perks of a worn weapon bring can be asked for, so that nothing multiplies them", () => {
+  const { player, rapier, ...world } = withPerks(), ask = () => { const query = { player, bonuses: null }; world.on["upgrade2010:perks-worn"](query); return query.bonuses; };
+  Levels.setLevel(rapier, 6); player.getEquipment().getItems()[3] = rapier;
+  assert.equal(ask(), null);
+  Levels.addPerk(rapier, "accuracy"); Levels.addPerk(rapier, "prayer");
+  assert.deepEqual(ask(), Rules.flat(Levels.perksOf(rapier)));
+});
+
 test("perks go along when a weapon is made anew, and a killer gets none", () => {
   const { core, player } = game({ pack: [new Item(RAPIER)] }), pack = player.inventory.slots, keys = (item) => Levels.perksOf(item).map(({ key }) => key);
   Levels.init(core);

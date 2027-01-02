@@ -94,7 +94,13 @@ function strengthen({ player, bonuses }) {
   more?.forEach((bonus, at) => { if (bonus) bonuses[at] = Rules.rounded(bonuses[at] + bonus, at); });
 }
 
+/** What the perks of somebody's worn weapon bring, as fourteen bonuses, or null. */
+function perksWorn(player) {
+  const perks = held(player.getEquipment()).flatMap(perksOf);
+  return perks.length ? Rules.flat(perks) : null;
+}
+
 /** Every upgraded item in a container, as [slot, item, level]. */
 const listOf = (items) => items.flatMap((item, slot) => { const level = levelOf(item); return level && item.getAmount() > 0 ? [[slot, item.getId(), level]] : []; });
 
-module.exports = { LEVEL, MARK, PERKS, levelOf, setLevel, perksOf, addPerk, clear, kindOf, plainId, look, strengthen, listOf, held, init: (given) => { core = given; kinds.clear(); } };
+module.exports = { LEVEL, MARK, PERKS, levelOf, setLevel, perksOf, addPerk, clear, kindOf, plainId, look, strengthen, perksWorn, listOf, held, init: (given) => { core = given; kinds.clear(); } };

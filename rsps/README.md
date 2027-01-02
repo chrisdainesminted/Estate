@@ -556,7 +556,7 @@ item it is level 6, `ASCENDED` in `Rules.Upgrade.js`, so all that keeps, moves o
 
 An ascended weapon has room for two different perks, small bonuses that stay forever: accuracy +10, defence +15 (all five), prayer +3, and strength +6, ranged strength +4 or
 magic damage +2% by its kind. Each takes a Perk Stone, 20 rune shards, 100 crimson charms and 20,000 dungeon tokens. The stone comes from 1 in 40 of the raids and 1 in 120 kills of the bosses
-that have cores, on a roll of its own. `::perks`, the journal and the station's own button show them all; they only go on at the station, after two questions. `Perks.Upgrade.js` and `PerkWindow.Upgrade.js` do this.
+that have cores, on a roll of its own. `::perks`, the journal and the station's own button show them all; they only go on at the station, after two questions. Tumeken's shadow triples what its wearer's gear gives, but never its own perks: those count once (`SHADOW_EDITS` in `install.mjs`). `Perks.Upgrade.js` and `PerkWindow.Upgrade.js` do this.
 On the item they are `upgrade2010:perks`, which goes wherever the level goes.
 
 ## Achievements and relics

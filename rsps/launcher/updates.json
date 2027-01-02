@@ -1,4 +1,8 @@
 [
+  { "id": 26, "date": "2027-01-02", "title": "Perks on Tumeken's shadow", "lines": [
+    "Perks on Tumeken's shadow count once now, as they do on every other weapon. Before, the staff made them three times as strong: +30 magic attack in place of +10, and +6% magic damage in place of +2%.",
+    "All that the staff itself and the rest of your gear give is the same as before."
+  ] },
   { "id": 25, "date": "2027-01-02", "title": "Two more weapons can ascend", "lines": [
     "The scorching bow and the purging staff can be ascended now, and then get perks. The bow takes the core for ranged weapons, the staff the one for magic weapons."
   ] },

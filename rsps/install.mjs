@@ -312,6 +312,12 @@ export const SHOP_EDITS = [["server/plugins/skills/slayer/Rewards.Slayer.js", [
   ["sender.sendInterfaceFlagsRange(BUY_ITEMS, 0, 5, ", "sender.sendInterfaceFlagsRange(BUY_ITEMS, 0, core.CacheDefinitions.getEnumValues(BUY_ITEMS_ENUM).size - 1, "],
 ]]];
 
+/** Tumeken's shadow multiplies what its wearer's gear gives. A perk on it counts once all the same (upgrade/server). */
+export const SHADOW_EDITS = [["server/plugins/items/TumekensShadow.plugin.js", [
+  ["  bonuses[MAGIC_ATTACK] *= multiplier;\n", "  const perks = { player, bonuses: null };\n  api.emitCustomEvent(\"upgrade2010:perks-worn\", perks);\n  const once = (at) => perks.bonuses?.[at] ?? 0;\n  bonuses[MAGIC_ATTACK] = (bonuses[MAGIC_ATTACK] - once(MAGIC_ATTACK)) * multiplier + once(MAGIC_ATTACK);\n"],
+  ["bonuses[MAGIC_DAMAGE] * multiplier);", "(bonuses[MAGIC_DAMAGE] - once(MAGIC_DAMAGE)) * multiplier + once(MAGIC_DAMAGE));"],
+]]];
+
 /** At no health left, the bar's round end was still drawn in green. */
 const ENDED = ["                    fill += pad;\n", "                    fill += fill > 0 ? pad : 0;\n"];
 export const BAR_EDITS = ["client/render/webgpu/overlays/HealthBarLayer.ts", "client/ui/devoverlay/HealthBarOverlay.ts"].map((file) => [file, [ENDED]]);
@@ -423,6 +429,7 @@ export function install(tsps) {
   for (const [file, edits] of ADDON_EDITS) edit(tsps, file, "HD from this PC", edits);
   cpSync(join(here, "addons"), join(tsps, "client/public/addons"), { recursive: true });
   for (const [file, edits] of BAR_EDITS) edit(tsps, file, "empty health bars", edits);
+  for (const [file, edits] of SHADOW_EDITS) edit(tsps, file, "perks on Tumeken's shadow", edits);
   for (const [file, edits] of LOST_EDITS) edit(tsps, file, "asking again who stands around", edits);
   for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror", "rays", "grass", "evening", "firstpose"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
   copy("uhd/textures/list.ts", join(tsps, "client/game/plugins/uhd2010/textures/list.ts"));
