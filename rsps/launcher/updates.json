@@ -1,4 +1,11 @@
 [
+  { "id": 23, "date": "2027-01-02", "title": "The Gilded Vein", "lines": [
+    "Every 2 hours, when somebody is online, a vein of gold breaks out of the ground at one of 8 mines. A hint in the chat tells everybody where.",
+    "Mine the gold, smelt it at the furnace and carve it at the table, together. No tools and no levels are needed.",
+    "It lasts 15 minutes, or until all the gold is used up. With more helpers there is more gold.",
+    "Everybody is paid for the work they did, in coins, gold ore, coal and uncut gems. 1 in 40 finds a piece of the gold miner's outfit, which is only for looks.",
+    "The owner can start one with ::gildedvein."
+  ] },
   { "id": 22, "date": "2027-01-02", "title": "Golden Rush and the Blood Moon", "lines": [
     "Every 3 hours, at 12, 3, 6 and 9 o'clock, an event of 30 minutes starts for everybody: one time Golden Rush, the next time the Blood Moon.",
     "Golden Rush: 1 in 4 ores, logs and fish comes double.",

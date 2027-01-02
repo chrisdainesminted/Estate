@@ -443,6 +443,18 @@ gold or red, and a small timer stands at the top of the screen.
 
 The owner can start one with `::goldenrush` or `::bloodmoon`. All of it is in `events/`.
 
+## The Gilded Vein
+
+Every 2 hours a vein of gold breaks out of the ground at one of eight mines where no shooting star lands. Everybody
+gets a hint, and works it together: mine the gold rocks, smelt the gold in the furnace beside them and carve it at the
+table. No level or tool is needed, and there is no experience. One click does up to 25 pieces of work. A bar at the top
+shows the gold that is left, and a list who did the most. With nobody online it waits, and there are never two.
+
+It is over after 15 minutes, or when all of it is carved. It holds 500 gold, and 250 more for each helper. Each is paid
+for their own work: coins, gold ore, coal and uncut gems, into the pack, else the bank, else it waits. 1 in 40 who did
+20 pieces or more also finds a piece of the gold miner's outfit, which is the golden prospector set for looks only.
+The owner can start one with `::gildedvein`. All of it is in `vein/`.
+
 ## Ground: how all of our land is made
 
 Everything we lay ourselves (home, the hidden cave, the sun court) goes through `ground/`, and so should anything new:

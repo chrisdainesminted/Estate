@@ -32,4 +32,4 @@ function makeOwed({ api, key, item, full, got, together = false, banked = false,
   };
 }
 
-module.exports = { makeOwed };
+module.exports = { makeOwed, lockedIn };

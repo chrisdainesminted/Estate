@@ -87,4 +87,7 @@ function hide(player) {
   player.getPacketSender().closeSubInterface(SLOT);
 }
 
-module.exports = { GROUP, makeWindow, show, hide, health };
+/** Something else has closed it: it opens again at the next `show`. */
+const forget = (player) => told.delete(player);
+
+module.exports = { GROUP, makeWindow, show, hide, forget, health };
