@@ -395,8 +395,8 @@ test("tools turn into each other, and dragon boots never come out above III", ()
 
 test("only weapons of raids and top bosses ascend, each with its own kind of core", () => {
   const ranged = [0, 0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 20, 0, 0], magic = [0, 0, 0, 35, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0];
-  for (const [name, core, bonuses] of [["Osmumten's fang (or)", "melee"], ["Holy ghrazi rapier", "melee"], ["Zaryte crossbow", "ranged", ranged], ["Kodai wand", "magic", magic], ["Twinflame staff", "magic"], ["Twisted bow", "twisted", ranged], ["Sanguine scythe of vitur", "vitur"], ["Scythe of vitur (uncharged)", "vitur"], ["Tumeken's shadow (uncharged)", "tumeken", magic], ["Solgrim's spear", "melee"]]) assert.equal(classify(name, bonuses && { bonuses }).core, core, name);
-  for (const name of ["Abyssal whip", "Armadyl godsword", "Dragon claws", "Dharok's greataxe", "Dragon scimitar", "Dragon pickaxe", "Chaotic rapier", "Arclight", "Scorching bow", "Purging staff"]) assert.equal(classify(name).core, undefined, name);
+  for (const [name, core, bonuses] of [["Osmumten's fang (or)", "melee"], ["Holy ghrazi rapier", "melee"], ["Zaryte crossbow", "ranged", ranged], ["Kodai wand", "magic", magic], ["Twinflame staff", "magic"], ["Purging staff", "magic"], ["Scorching bow", "ranged", ranged], ["Twisted bow", "twisted", ranged], ["Sanguine scythe of vitur", "vitur"], ["Scythe of vitur (uncharged)", "vitur"], ["Tumeken's shadow (uncharged)", "tumeken", magic], ["Solgrim's spear", "melee"]]) assert.equal(classify(name, bonuses && { bonuses }).core, core, name);
+  for (const name of ["Abyssal whip", "Armadyl godsword", "Dragon claws", "Dharok's greataxe", "Dragon scimitar", "Dragon pickaxe", "Chaotic rapier", "Arclight"]) assert.equal(classify(name).core, undefined, name);
   assert.equal(classify("Torva platebody", { slot: BODY }).core, undefined);
   // Only at V, for a core and what the try for V took.
   const fang = classify("Osmumten's fang");

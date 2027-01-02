@@ -17,7 +17,7 @@ const CORES = {
 const STONE = { item: 51062, name: "Perk Stone", examine: "Whatever you ask of it, it keeps. The rune ring at home can put a perk on an ascended weapon with it." };
 const OWN_CORE = { "twisted bow": "twisted", "scythe of vitur": "vitur", "tumeken's shadow": "tumeken" };
 /** A staff whose best bonus is for hitting people with it. */
-const STAFFS = new Set(["twinflame staff"]);
+const STAFFS = new Set(["twinflame staff", "purging staff"]);
 
 /** An item's level goes behind its name, Abyssal whip (II), until it is ascended: Ascended Zaryte Crossbow. */
 const NUMERALS = ["", "I", "II", "III", "IV", "V"];
@@ -106,7 +106,7 @@ const LEVEL = 70, WEAPON = 3, AMMUNITION = 13, AMULET = 2, RING = 12;
 /** The first group whose weapons can be ascended. */
 const RISES = 3;
 /** Those of them that no raid or boss has: they can't. */
-const NO_BOSS = /^(chaotic |arclight|scorching bow|purging staff)/;
+const NO_BOSS = /^(chaotic |arclight)/;
 
 const matches = (family, list) => list.some((one) => (typeof one === "string" ? one === family : one.test(family)));
 /**
