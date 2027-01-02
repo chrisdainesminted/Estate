@@ -1,4 +1,9 @@
 [
+  { "id": 14, "date": "2027-01-02", "title": "UHD on for everyone", "lines": [
+    "UHD is switched on for everybody at their next start: a golden sun, water like a mirror, and detailed ground, walls and roofs.",
+    "Ambient light starts at 50%. You find it under the wrench, in the settings of 117 HD, at Brightness.",
+    "You only get this once. Switch UHD off or move the slider, and it stays that way. If the game runs slowly, switch UHD off."
+  ] },
   { "id": 13, "date": "2027-01-02", "title": "Solgrim and Skarn wake sooner and pay better", "lines": [
     "Solgrim wakes after 25 boss kills, and 10 more for each player online. It was 100.",
     "Skarn wakes after 10 boss kills in the Wilderness, and 5 more for each player online.",

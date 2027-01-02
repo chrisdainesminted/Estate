@@ -5,6 +5,7 @@
 // world's "required add-ons" list, which applies at login, is too late for it. This file
 // runs before the game and fills in our settings where the player has none.
 // Anything a player changes in the game's settings panel stays as they set it.
+// One set is put in once more for everybody, over what they had: see `once`.
 (function (root) {
   var settings = {
     "pluginHub.hdplugin": true, // 117 HD
@@ -35,6 +36,22 @@
     "hd.seasonalFoliage": false,
   };
 
+  // For every player, new or not, at their next start and never again: UHD on, HD on for it to
+  // work with, and HD's "Ambient light" slider at 50%. What they change after that stays.
+  var once = { "pluginHub.hdplugin": "true", "runelite.uhd2010plugin": "true", "hd.ambientBrightness": "50" };
+  var done = "dominion.uhdForEveryone";
+
+  // Where the game keeps the settings of the profile the player has picked.
+  function profile(storage) {
+    try {
+      var id = JSON.parse(storage.getItem("rl.profiles")).active;
+      if (id !== "default") return "rl.profile." + id + ".";
+    } catch (error) {
+      // No list of profiles: there is only the first one.
+    }
+    return "rl.config.";
+  }
+
   // The bar down the right side starts out in view, closed: its wrench opens the list of add-ons.
   var sidebar = { key: "osrs.sidebar.v1", value: '{"open":false,"selectedId":null,"collapsed":false}' };
 
@@ -44,9 +61,12 @@
     }
     for (var name in settings) fill("rl.config." + name, String(settings[name]));
     fill(sidebar.key, sidebar.value);
+    if (storage.getItem(done) !== null) return;
+    for (var key in once) storage.setItem(profile(storage) + key, once[key]);
+    storage.setItem(done, "1");
   }
 
-  if (typeof module !== "undefined") module.exports = { settings: settings, apply: apply };
+  if (typeof module !== "undefined") module.exports = { settings: settings, once: once, apply: apply };
   else {
     try {
       apply(root.localStorage);

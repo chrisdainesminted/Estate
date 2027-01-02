@@ -184,7 +184,8 @@ test("refuses a folder that is not TSPS", (t) => {
 });
 
 test("the look never overrides a player's own choice", () => {
-  const saved = new Map([["rl.config.hd.shadowMode", "OFF"], ["rl.config.pluginHub.hdplugin", "false"]]);
+  // From a start after the one that puts in `once` (test/uhd.test.mjs).
+  const saved = new Map([["rl.config.hd.shadowMode", "OFF"], ["rl.config.pluginHub.hdplugin", "false"], ["dominion.uhdForEveryone", "1"]]);
   look.apply({ getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) });
   assert.equal(saved.get("rl.config.hd.shadowMode"), "OFF");
   assert.equal(saved.get("rl.config.pluginHub.hdplugin"), "false");

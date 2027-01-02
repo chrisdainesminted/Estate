@@ -10,10 +10,10 @@ import { sharpness } from "./sharpness";
 export class Uhd2010Plugin extends Plugin {
     static descriptor: PluginDescriptor = {
         name: "UHD",
-        description: "A golden sun, water like a mirror, thick grass, and detailed ground, walls and roofs. Needs a good graphics card.",
+        description: "A golden sun, water like a mirror, thick grass, and detailed ground, walls and roofs. Switch it off if the game runs slowly.",
         configKey: "uhd2010plugin",
         tags: ["ultra", "super", "hd", "graphics", "quality"],
-        enabledByDefault: false,
+        enabledByDefault: true,
     };
 
     private readonly settings = inject(ConfigManager);

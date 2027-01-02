@@ -125,7 +125,7 @@ Run it again whenever this folder or TSPS is updated. It:
 - puts the world's name, login screen and loading screen in place;
 - puts Summoning and Dungeoneering among the skills and takes Sailing out;
 - sets each new player's graphics to the look below, leaving alone anything a
-  player has already chosen;
+  player has already chosen (but see "every player gets it once" under the look);
 - downloads the game's files if they aren't there yet, and builds a copy of them with
   the dungeons and familiars in it, which takes a few minutes the first time;
 - lets only this computer connect, unless TSPS already has an `.env` file.
@@ -170,9 +170,12 @@ the world to snow every winter.
 - A world can't switch HD on by itself. TSPS lets a world require add-ons, but that
   applies at login and HD has to be on before the game starts drawing. That is why
   the settings load with the page.
-- **UHD** is a switch in the list of add-ons, off until a player wants it (`uhd/`). It adds detailed ground, walls
+- **UHD** is a switch in the list of add-ons, on for everyone until they switch it off (`uhd/`). It adds detailed ground, walls
   and roofs, softer shadows and richer light to HD, with blades of grass, and leaves out mist and blur. Switched off, every
-  setting goes back to what the player had. It needs a good graphics card.
+  setting goes back to what the player had. It is made for a good graphics card; on a slow one the sharpness below
+  helps, and the switch is there.
+- Every player gets it once, new or not, at their next start, with HD on and its **Ambient light** slider at 50%
+  (half the background light; `once` in `look/look.js`). After that their own choices stay.
 - UHD has pictures of its own for ground, walls, roofs, wood and leaves (`uhd/textures/`). `draw.py` and `paint.py` make
   them; `uhd/textures.ts` puts them in the place of the game's and HD's. The grain in them comes from photographs by
   [Poly Haven](https://polyhaven.com) (CC0: free for any use). Those named `fine-…` are pictures of

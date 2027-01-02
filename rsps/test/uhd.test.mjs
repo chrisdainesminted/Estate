@@ -88,3 +88,37 @@ test("the sun's rays start where the sun is on the screen, and there are none wi
   const [east, down, north] = home.painted;
   assert.ok(Math.abs(Math.atan2(east, north) - SUN.around) < 1e-9 && Math.abs(-Math.asin(down) - SUN.up) < 1e-9);
 });
+
+const browser = (start = {}) => {
+  const saved = new Map(Object.entries(start));
+  return { saved, getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)) };
+};
+
+test("everybody gets UHD and half the ambient light once, and what they change after that stays", () => {
+  // A new player, and one who had UHD and HD off and their own light.
+  for (const start of [{}, { "rl.config.runelite.uhd2010plugin": "false", "rl.config.pluginHub.hdplugin": "false", "rl.config.hd.ambientBrightness": "130", "rl.config.hd.drawDistance": "40" }]) {
+    const mine = browser(start);
+    look.apply(mine);
+    assert.equal(mine.getItem("rl.config.runelite.uhd2010plugin"), "true");
+    assert.equal(mine.getItem("rl.config.pluginHub.hdplugin"), "true");
+    assert.equal(mine.getItem("rl.config.hd.ambientBrightness"), "50");
+    assert.equal(mine.getItem("rl.config.runelite.uhd16x2010plugin"), null, "x16 stays off");
+    assert.equal(mine.getItem("rl.config.hd.drawDistance"), start["rl.config.hd.drawDistance"] ?? "80");
+    for (const key of Object.keys(look.once)) mine.setItem(`rl.config.${key}`, "theirs");
+    look.apply(mine);
+    for (const key of Object.keys(look.once)) assert.equal(mine.getItem(`rl.config.${key}`), "theirs");
+  }
+});
+
+test("a player with a settings profile of their own gets it there", () => {
+  const mine = browser({ "rl.profiles": JSON.stringify({ active: "1-2", profiles: [] }) });
+  look.apply(mine);
+  assert.equal(mine.getItem("rl.profile.1-2.runelite.uhd2010plugin"), "true");
+  assert.equal(mine.getItem("rl.profile.1-2.hd.ambientBrightness"), "50");
+});
+
+test("the UHD switch is on unless a player switched it off, and x16 is off", () => {
+  const plugin = (name) => readFileSync(new URL(`../uhd/${name}.ts`, import.meta.url), "utf8");
+  assert.match(plugin("Uhd2010Plugin"), /enabledByDefault: true/);
+  assert.match(plugin("Uhd16x2010Plugin"), /enabledByDefault: false/);
+});
