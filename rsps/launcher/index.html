@@ -36,10 +36,10 @@ const $ = (name) => document.querySelector(name), bar = $(".bar i"), go = $(".go
 const form = $("form"), box = $("textarea"), say = $(".say");
 async function ask() {
   const { key, far, here } = await launcher.kept();
-  box.value = key; say.textContent = ""; $("form [data-do=here]").hidden = !far || !here; $("[data-shut]").hidden = now.kind === "key"; form.hidden = false; box.focus();
+  box.value = key; say.textContent = ""; $("form [data-do=here]").hidden = !far || !here; $("[data-shut]").hidden = now.kind === "key"; form.hidden = false; box.focus(); box.select();
 }
 $("[data-open]").onclick = ask; $("[data-shut]").onclick = () => { form.hidden = true; };
-form.onsubmit = async (event) => { event.preventDefault(); const use = $(".use"); use.disabled = true; say.textContent = "Looking for the server…"; say.textContent = await launcher.key(box.value); use.disabled = false; if (!say.textContent) form.hidden = true; };
+form.onsubmit = async (event) => { event.preventDefault(); const use = $(".use"); use.disabled = true; say.textContent = "Looking for the server…"; say.textContent = await launcher.key(box.value); use.disabled = false; if (say.textContent) { box.focus(); box.select(); } else form.hidden = true; };
 let now = { kind: "busy", until: 0, seconds: 1 }, full = 0;
 launcher.onState((state) => {
   now = state;

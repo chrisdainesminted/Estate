@@ -68,7 +68,7 @@ writeFileSync(join(out, "site.js"), changed(read("site.js"), [
   ["history.pushState(null, \"\", ", "place.push("], ["addEventListener(\"popstate\", ", "place.onBack("],
   ...PLACE,
 ]));
-writeFileSync(join(out, "site.css"), changed(read("site.css"), [["url(/f/", "url(f/"]]) + "\n.go{border:0;cursor:pointer;font:600 inherit}.play-friend{margin:18px 0 0!important}.play-friend button{border:0;background:none;color:#ffc95a;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.play-line{min-height:1.4em;margin:18px auto 0!important;font-size:18px!important}\n");
+writeFileSync(join(out, "site.css"), changed(read("site.css"), [["url(/f/", "url(f/"]]) + "\n.go{border:0;cursor:pointer;font:600 inherit}.play-friend{margin:18px auto 0!important}.play-friend button{border:0;background:none;color:#ffc95a;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.play-line{min-height:1.4em;margin:18px auto 0!important;font-size:18px!important}\n");
 writeFileSync(join(out, "index.html"), changed(read("index.html"), [
   ["<title>DominionPS</title>", "<title>DominionPS website preview</title>\n<meta name=\"claude:search\" content=\"A preview of the website of DominionPS, a private fan game server, with made-up players. It has a leaderboard, player pages, news, guides with an upgrade wheel, and rules. Dark, split between gold for skilling and red for bossing by a glowing lava crack.\">"],
   ["\"/img/", "\"img/"], ["\"/f/", "\"f/"], ["\"/site.", "\"site."], ["href=\"/discord\" data-out", `href="${discord || "#"}" target="_blank" rel="noopener" data-out`],

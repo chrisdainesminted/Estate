@@ -44,6 +44,29 @@ other programs and no administrator. Everything stands in `%LOCALAPPDATA%\Domini
 everybody and stop (`launcher/stop.cjs`), because a world that is cut off loses what its players did since the last save, up to ten minutes. The whole way was tried on Linux, with
 PowerShell 7, and not yet on Windows. The download stands only in the preview that its owner can see: the real pages have none.
 
+### On a rented server, for invited friends
+
+`host/` turns a fresh Ubuntu server (ARM or x64, 6 GB of memory or more) into the home of a private world:
+
+```
+curl -fsSL https://raw.githubusercontent.com/chrisdainesminted/Estate/claude/inspiring-ptolemy-3cmzpg/rsps/host/install.sh | sudo bash
+```
+
+Only port 443 has to be open at the host. Behind it stands `host/door.mjs`, and whoever has no key gets no answer at all, so the game and its files go to invited people only; please
+keep it that way. A key is one line to paste. It holds the server's address, the print of its certificate (so no web address has to be bought, and nobody can stand in for the
+server) and a secret, of which the server keeps only the hash. The world, its page and its website listen to the server itself only.
+
+| On the server | |
+| --- | --- |
+| `sudo dominion key Ann` | makes a key for Ann; a second one ends the first |
+| `sudo dominion keys`, `sudo dominion remove Ann` | who has one; takes it away, also while they play |
+| `sudo dominion update` | copies the players, stops the world, gets the newest game and starts again |
+| `sudo dominion backup` | copies the players now; it also happens every day, and 14 are kept in `/opt/dominion/backups` |
+| `sudo dominion status`, `sudo dominion log` | what is on; what was said lately |
+
+A friend gets the second download of the preview. It is the same launcher, and it only joins: it asks for the key once. In the owner's launcher, `Server key` does the same. The
+launcher of an owner's key also fetches a copy of all players once a day, into `backups` next to its log.
+
 By hand:
 
 1. Install [Node.js](https://nodejs.org/en/download) 22.16 or later, and Git.
