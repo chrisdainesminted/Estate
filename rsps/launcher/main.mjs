@@ -112,7 +112,7 @@ async function closeUp() {
 async function leave() {
   if (leaving) return;
   const playing = door?.playing().size ?? 0;
-  if (playing && dialog.showMessageBoxSync(window, { type: "question", title: "DominionPS", message: playing === 1 ? "A friend is playing." : `${playing} friends are playing.`, detail: "Closing the launcher turns the game off for them too. Everybody is saved first.", buttons: ["Keep it on", "Close anyway"], defaultId: 0, cancelId: 0, noLink: true }) !== 1) return;
+  if (playing && dialog.showMessageBoxSync(game ?? window, { type: "question", title: "DominionPS", message: playing === 1 ? "A friend is playing." : `${playing} friends are playing.`, detail: "Closing the launcher turns the game off for them too. Everybody is saved first.", buttons: ["Keep it on", "Close anyway"], defaultId: 0, cancelId: 0, noLink: true }) !== 1) return;
   leaving = true;
   if (world.child && !world.over) show({ kind: "busy", until: 1, seconds: 4, words: "Saving your player" });
   shutDoor();

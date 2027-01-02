@@ -1,5 +1,5 @@
-/** The download in the preview, for the owner's own PC. The real website has none. The page may only hand over a few kinds of file, so the setup (setup/make.mjs) goes in a zip. */
-import { FILE, FRIEND } from "./play-file.js";
+/** The download in the preview, for the owner's own PC. On the real website only who comes by a friend's link gets one (launcher/door.mjs). The page may only hand over a few kinds of file, so the setup (setup/make.mjs) goes in a zip. */
+import { FILE } from "./play-file.js";
 
 const text = new TextEncoder(), NAME = "DominionSetup.exe";
 function check(bytes) {
@@ -27,8 +27,8 @@ globalThis.document?.addEventListener("click", async (event) => {
   try {
     const downloads = await globalThis.claude?.use("downloads");
     if (!downloads) throw new Error();
-    await downloads.save({ filename: button.dataset.play ? "DominionSetup for a friend.zip" : "DominionSetup.zip", data: zip(NAME, button.dataset.play ? FRIEND : FILE) });
-    say(button.dataset.play ? "Saved. Send it to your friend with their own key." : "Saved. Open the zip, then open DominionSetup inside it.");
+    await downloads.save({ filename: "DominionSetup.zip", data: zip(NAME, FILE) });
+    say("Saved. Open the zip, then open DominionSetup inside it.");
   } catch (error) { say(SAID[error?.code] ?? "This can't be saved here. Open this page in a browser on your PC."); }
   button.disabled = false;
 });

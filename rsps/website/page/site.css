@@ -81,7 +81,7 @@ dl{margin-top:26px}dt{font-weight:600;font-size:24px;line-height:1.3}dd{margin:0
 .time li.new{animation:in 1.2s}@keyframes in{from{background:#ffffff40}}
 .mid{text-align:center;position:relative;padding:40px 20px 0}.mid h2{font-size:clamp(36px,3.7vw,52px);display:inline-block;background:var(--night);padding:14px 34px}
 .end{text-align:center;padding:60px 20px 90px}.box{display:inline-block;background:#080305f0;padding:44px clamp(24px,5vw,70px)}.box h2{font-size:clamp(38px,4vw,58px);margin-bottom:26px}
-.early{max-width:720px}.early p{font-size:21px;margin:0 auto 26px;max-width:24em;text-wrap:balance}.early h2,.early h1{margin-bottom:14px}.early .dis svg{width:28px;height:28px}
+.early{max-width:720px}.early p{font-size:21px;margin:0 auto 26px;max-width:24em;text-wrap:balance}.early h2,.early h1{margin-bottom:14px}.early .warn{font-size:17px;margin:22px auto 0;color:#cdbba9}.early .dis svg{width:28px;height:28px}
 footer{margin-top:auto;background:var(--night);padding:24px clamp(20px,3.4vw,48px);color:#b3a294;display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between;font-size:16px;position:relative;z-index:1}
 
 /* Choosing what a list shows. */

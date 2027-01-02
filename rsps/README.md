@@ -45,30 +45,30 @@ launcher does everything: it gets Node.js, TSPS and this branch, fetches what is
 (`launcher/stop.cjs`), because a world that is cut off loses what its players did since the last save, up to ten minutes. The launcher was tried on Linux and the setup in Wine;
 neither yet on Windows itself. The downloads stand only in the preview that its owner can see: the real pages have none.
 
-### On a rented server, for invited friends
+### For friends
 
-`host/` turns a fresh Ubuntu server (ARM or x64, 6 GB of memory or more) into the home of a private world:
+The world stands on one PC, and friends play in it while the launcher there is open. In the launcher, **Friends** and then **Open to friends** gives one link. Who opens it sees
+the website with a download, and the setup they get there already holds the link, so they only choose a name and a password. Their accounts are saved with the world.
 
-```
-curl -fsSL https://raw.githubusercontent.com/chrisdainesminted/Estate/claude/inspiring-ptolemy-3cmzpg/rsps/host/install.sh | sudo bash
-```
-
-Only port 443 has to be open at the host. Behind it stands `host/door.mjs`, and whoever has no key gets no answer at all, so the game and its files go to invited people only; please
-keep it that way. A key is one line to paste. It holds the server's address, the print of its certificate (so no web address has to be bought, and nobody can stand in for the
-server) and a secret, of which the server keeps only the hash. The world, its page and its website listen to the server itself only.
-
-| On the server | |
+| File in `launcher/` | |
 | --- | --- |
-| `sudo dominion key Ann` | makes a key for Ann; a second one ends the first |
-| `sudo dominion keys`, `sudo dominion remove Ann` | who has one; takes it away, also while they play |
-| `sudo dominion update` | copies the players, stops the world, gets the newest game and starts again |
-| `sudo dominion backup` | copies the players now; it also happens every day, and 14 are kept in `/opt/dominion/backups` |
-| `sudo dominion status`, `sudo dominion log` | what is on; what was said lately |
+| `funnel.mjs` | The address. [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel) gives the PC one for free, without changing the router. Only the PC with the world needs Tailscale. Funnel has a speed limit of its own that isn't published |
+| `door.mjs` | The only way in, on `127.0.0.1:8433`. The link opens the website and the download. The launcher gets a secret for its own PC with the link, once, and only that secret opens the game. Everybody else gets "nothing here" |
+| `friends.mjs` | The list, `friends.json`. It holds a hash of each secret. Who is removed is out at once, and the link changes with it. Every PC has an address of its own in the world (`10.66.x.y`), so a ban meets one PC |
+| `join.mjs` | The friend's side |
 
-A friend gets the second download of the preview (`setup/make.mjs` with `friend`). It is the same launcher, and it only joins: it asks for the key once. In the owner's launcher, `Server key` does the same. The
-launcher of an owner's key also fetches a copy of all players once a day, into `backups` next to its log.
+The game uses RuneScape's files, so the link is for people you know; please don't put it where anyone can find it. The setup for friends is kept in the repository as
+`setup/DominionSetup.exe` (`node setup/make.mjs setup/DominionSetup.exe friend`), and does nothing without a link in its end. All players are copied into `backups` once a day,
+and 14 copies are kept.
 
-By hand:
+### On a rented server, later
+
+`host/install.sh` does the same on a fresh Ubuntu server (ARM or x64, 6 GB of memory or more), so that the world is always on. It uses Tailscale Funnel as well: when the server
+takes over the PC's name in Tailscale, the friends' launchers find it by themselves. Put the PC's `tsps/server/data/saves` and `friends.json` in `/opt/dominion` at the same
+places. The installer was tried before it used Tailscale, and not since. On the server, `sudo dominion` knows `link`, `new-link`, `friends`, `remove NUMBER`, `update`, `backup`,
+`status` and `log`.
+
+### By hand
 
 1. Install [Node.js](https://nodejs.org/en/download) 22.16 or later, and Git.
 2. In a terminal:
