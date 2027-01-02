@@ -6,4 +6,5 @@ contextBridge.exposeInMainWorld("launcher", {
   news: () => ipcRenderer.invoke("news"),
   onState: follow("state"),
   onFriends: follow("friends"),
+  onCount: follow("count"),
 });

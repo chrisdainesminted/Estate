@@ -24,6 +24,14 @@ let watching, closing;
 let window, game, part, busy = false, leaving = false, state = { kind: "busy", until: 0, seconds: 1, words: "Starting" };
 
 const show = (next) => { state = next; log(`\n[launcher] ${new Date().toTimeString().slice(0, 8)} ${next.words ?? next.kind}\n`); if (!window?.isDestroyed()) window?.webContents.send("state", state); };
+/** How many updates wait, for the red number on the Console button. It looks when the world is awake and every ten minutes after. */
+let count = 0, counting;
+async function look() {
+  const said = await waiting(at);
+  if (said.online) { count = said.ready.length || Number(said.more); if (!window?.isDestroyed()) window?.webContents.send("count", count); }
+  return said;
+}
+const keepLooking = () => { const quietly = () => look().catch((error) => log(`[updates] ${error.message}\n`)); clearInterval(counting); counting = setInterval(quietly, 600_000); quietly(); };
 const tell = (until, seconds, words) => show({ kind: "busy", until, seconds, words });
 
 /** Opened from the download: takes its place in `app`, puts itself on the desktop and in the Start menu, and goes on from there. */
@@ -65,6 +73,7 @@ async function ready(asked = false) {
     tell(0.97, 30, "Waking the world");
     await world.start();
     show({ kind: "ready", words: "The world is awake" });
+    keepLooking();
     if (friends.read().open) openUp();
   } catch (error) {
     if (error.off) { show({ kind: "waiting", words: error.message, far: true }); watch(); }
@@ -181,7 +190,8 @@ else {
   ipcMain.handle("state", () => state);
   ipcMain.handle("news", () => { try { return JSON.parse(readFileSync(join(here, "news.json"), "utf8")); } catch { return []; } });
   ipcMain.handle("friends", friendsNow);
-  ipcMain.handle("updates", () => waiting(at));
+  ipcMain.handle("updates", look);
+  ipcMain.handle("count", () => count);
   ipcMain.on("console-page", (_, name) => turnTo(name));
   ipcMain.on("update", () => shut(true));
   ipcMain.on("remove", (_, id) => { if (!Number.isInteger(id) || !friends.remove(id)) return; door?.look(); showFriends(); });

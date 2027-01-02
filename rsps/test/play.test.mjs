@@ -90,6 +90,10 @@ test("the console lists what is ready to go out, and every update says what it d
   writeFileSync(join(app, "updates.json"), "[]");
   assert.equal(putApp(here(".."), app), false);
   assert.deepEqual(JSON.parse(readFileSync(join(app, "updates.json"), "utf8")), list);
+  // The launcher's own window counts them too, on the Console button.
+  assert.match(read("launcher/index.html"), /data-do="console"[^>]*>Console<i hidden>[^]*launcher\.onCount/);
+  assert.match(read("launcher/preload.cjs"), /onCount: follow\("count"\)/);
+  assert.match(read("launcher/launcher.mjs"), /ipcMain\.handle\("count"/);
   assert.match(read("launcher/launcher.mjs"), /ipcMain\.on\("update", \(\) => shut\(true\)\)[^]*shut: \(\) => shut\(\)/);
 });
 

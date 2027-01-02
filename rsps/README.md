@@ -53,7 +53,7 @@ with the world; its other pages are left out, because they can stop or change th
 A Moderator has a crown but no commands of their own, an Administrator can make items, and only an Owner or Developer can kick, ban and mute.
 
 **Updates** beside Players lists what is ready to go out with what it does, and what is already in. **Update now** saves everybody, puts it in and turns the server on again; with friends playing it can wait a minute.
-Nothing new goes in before that, also not when the launcher opens. Only a first install, an update that was cut off, and **Try again** after something went wrong go on by themselves (`update` in `launcher/setup.mjs`).
+A red number on **Console** says how many wait. Nothing new goes in before that, also not when the launcher opens. Only a first install, an update that was cut off, and **Try again** after something went wrong go on by themselves (`update` in `launcher/setup.mjs`).
 A friend's launcher still keeps itself new, so it may be newer than the world: a change to it has to work with worlds from before.
 The words come from `launcher/updates.json`. **Every push gets an entry there**, newest first with the next number, in words a player understands. Without one the console only says that small things are ready.
 

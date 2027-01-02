@@ -1,4 +1,5 @@
 [
+  { "id": 10, "date": "2027-01-02", "title": "A red number on Console", "lines": ["The Console button in the launcher shows how many updates wait for you."] },
   { "id": 9, "date": "2027-01-02", "title": "Updates wait for you", "lines": [
     "Opening the launcher no longer puts updates in by itself. They wait on the Updates page of the console until you press Update now.",
     "If the world ever can't start, Try again gets the newest update, as that may be what fixes it."
