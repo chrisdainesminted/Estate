@@ -1,4 +1,10 @@
 [
+  { "id": 27, "date": "2027-01-02", "title": "The Ashen Outposts", "lines": [
+    "Three burnt ruins in the Wilderness: the Ashen Ditch (level 6), the Ashen Temple (16) and the Ashen Camp (24). They are in the Wilderness teleports, with the usual warning.",
+    "Mine gold, mithril and adamant, cut burnt yews and catch sharks. All of it comes as bank notes, so there is no need to go to a bank.",
+    "Each ruin has a chest that fills again every 10 minutes: coins, food or potions, and 1 in 5 a rune shard.",
+    "Ash skeletons of level 45, 63 and 87 guard them, and other players can attack you there as anywhere in the Wilderness."
+  ] },
   { "id": 26, "date": "2027-01-02", "title": "Perks on Tumeken's shadow", "lines": [
     "Perks on Tumeken's shadow count once now, as they do on every other weapon. Before, the staff made them three times as strong: +30 magic attack in place of +10, and +6% magic damage in place of +2%.",
     "All that the staff itself and the rest of your gear give is the same as before."

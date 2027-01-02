@@ -316,6 +316,8 @@ module.exports = {
       full: () => `You found ${aCore(id)}! You get it as soon as you have room for it.`,
       got: (count, inBank) => `<col=6a1fa0>You find ${count > 1 ? `${count} x ${name}` : aCore(id)}!</col> ${inBank ? "It's in your bank." : "The rune ring at home can ascend a weapon with it."}`,
     })]));
+    // Shards from elsewhere, such as a chest: the same ones, handed over the same way.
+    api.onCustomEvent("upgrade2010:find-shards", ({ player, count }) => { shards.add(player, count); shards.hand(player); });
     stones = makeOwed({
       api, item: Rules.STONE.item, locked, together: true, key: "upgrade2010:perk-stones",
       full: () => `You found a ${Rules.STONE.name}! You get it as soon as you have room for it.`,

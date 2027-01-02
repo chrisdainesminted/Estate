@@ -247,6 +247,10 @@ const WILDERNESS = [
   own("Bone Yard", [3238, 3754, 0], 526),
   own("Lava Maze", [3068, 3855, 0], 1601),
   own("Edgeville Ditch", [3087, 3520, 0], 1333, "Wilderness border"),
+  "# Ashen Outposts",
+  own("Ashen Ditch", [3131, 3562, 0], 450),
+  own("Ashen Temple", [3199, 3645, 0], 448),
+  own("Ashen Camp", [2998, 3706, 0], 1516),
 ];
 
 const CITIES = [

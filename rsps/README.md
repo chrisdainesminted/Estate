@@ -475,6 +475,19 @@ seals or shards. All numbers are in `oak/server/Rules.Oak.js`.
 The tree, its roots and their movements are RuneScape's own of 2010: `oak/tree.mjs` takes them from the archive while installing, paints
 them black and cuts the gold cracks out of their faces. They aren't in here.
 
+## The Ashen Outposts
+
+Three burnt ruins in the Wilderness: by the ditch (level 6), a ruined temple (16) and beside the bandit camp (24, where the game lets
+several fight at once). Each has two gold, mithril and adamantite rocks, two burnt yews, a pool with two shark spots, three ash
+skeletons (levels 45, 63 and 87) and a chest. Mining, woodcutting and fishing are the game's own, but the ore, yew logs and sharks got
+here come as bank notes, doubles too; an Ultimate Ironman gets notes like everyone. There is no runite: the Resource Area stays the
+better place. Each chest is one for the whole world and full again ten minutes after somebody emptied it: 2,000 to 6,000 coins, sharks,
+prayer potions or super restores, and 1 in 5 a rune shard. The teleports are under Wilderness.
+
+`ashen/land.mjs` paints their ash and pools onto the map that is there while installing and stands the game's own ruins on it;
+`ashen/server/Rules.Ashen.js` says where everything is. The yews are the game's dead yew, stood there by the server so that its option
+reads Chop down.
+
 ## Ground: how all of our land is made
 
 Everything we lay ourselves (home, the hidden cave, the sun court) goes through `ground/`, and so should anything new:

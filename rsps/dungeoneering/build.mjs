@@ -19,6 +19,7 @@ import { addFigures } from "../modes/figures.mjs";
 import { addPets } from "../prestige/pets.mjs";
 import { addGuide } from "../guide/store.mjs";
 import { addOak } from "../oak/tree.mjs";
+import { addAshen } from "../ashen/land.mjs";
 import { addSolgrim } from "../worldboss/solgrim.mjs";
 import { addThrone } from "../worldboss/throne.mjs";
 import { addEventSkies } from "../events/sky.mjs";
@@ -28,7 +29,7 @@ import { changeShop } from "../skills/shop.mjs";
 import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 55;
+export const VERSION = 56;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 /** Where the store keeps its items. */
@@ -100,6 +101,7 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   addPets(store);
   addGuide(store);
   await addOak(store, old);
+  addAshen(store);
   changeShop(store);
   store.save();
   store.close();

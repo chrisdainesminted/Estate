@@ -42,9 +42,12 @@ function register(api, has, { roll = Math.random, now = Date.now } = {}) {
     const chance = Math.max(relic ? 1 / 3 : 0, event.chance);
     if (!chance || roll() >= chance) return;
     const who = relic ? "Your relic" : "Golden Rush";
+    // Where something comes in another form, such as a bank note (ashen/server), so does its double.
+    const form = { player, itemId };
+    api.emitCustomEvent("relics2010:double-item", form);
     // What is found inside a game of its own stays in there.
-    const pack = player.getInventory(), more = new core.Item(itemId, amount);
-    const spot = pack.getAddableAmount(more) >= amount ? { to: pack, id: itemId } : player.getPrivateArea?.() ? null : Bank.spotFor(api, player, itemId, { any: true });
+    const pack = player.getInventory(), more = new core.Item(form.itemId, amount);
+    const spot = pack.getAddableAmount(more) >= amount ? { to: pack, id: form.itemId } : player.getPrivateArea?.() ? null : Bank.spotFor(api, player, form.itemId, { any: true });
     if (!spot) return;
     spot.to.add(new core.Item(spot.id, amount), true);
     spam(player, `${who} gives you double.${spot.to === pack ? "" : " It went to your bank."}`);

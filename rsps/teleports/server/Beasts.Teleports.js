@@ -36,6 +36,7 @@ const STAND_INS = {
   "Kruk's Dungeon": 7118, "Dorgesh-Kaan Caves": 406, "Araxyte Cave": 11176, "Lizardman Caves": 8565, Neypotzli: 13033, "Ruins of Tapoyauik": 13787, "Crypt of Tonali": 14420, "Stalker Den": 14703, "Ent Dungeon": 7234,
   "God Wars, Wilderness": 3161, "Deep Wilderness": 2101,
   "Slayer Cave": 6594, "mage-arena": 1612, "Resource Area": 6600, "Graveyard of Shadows": 63, "Bone Yard": 78, "Lava Maze": 3027, "wilderness-agility-course": 13495,
+  "Ashen Ditch": 40030, "Ashen Temple": 40031, "Ashen Camp": 40032,
   "slayer-turael": 13618, "slayer-mazchna": 13620, "slayer-vannaka": 403, "slayer-chaeldar": 404, "slayer-konar-quo-maten": 8623, "slayer-nieve": 6797, "slayer-duradel": 13622, "Master Farmers": 5730,
 };
 
