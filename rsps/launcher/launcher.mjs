@@ -3,7 +3,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, powerSaveBlocker, sessi
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openConsole } from "./console.mjs";
+import { closeConsole, openConsole, say } from "./console.mjs";
 import { openDoor } from "./door.mjs";
 import { Friends, idAt, makeLink } from "./friends.mjs";
 import { Funnel, GET } from "./funnel.mjs";
@@ -20,6 +20,7 @@ const book = join(home, "launcher.log"), log = (text) => { try { appendFileSync(
 const at = place(home, log), friends = new Friends(join(home, "friends.json")), world = new World(at, (name, address) => { const id = idAt(address); if (id !== undefined && friends.named(id, name)) showFriends(); }), server = new Server(home, { session }), ICON = join(here, "icon.ico");
 const PORT = 8433, funnel = new Funnel({ port: PORT, log });
 let door, host, awakeFor, opening = false, trouble = {};
+let watching, closing;
 let window, game, part, busy = false, leaving = false, state = { kind: "busy", until: 0, seconds: 1, words: "Starting" };
 
 const show = (next) => { state = next; log(`\n[launcher] ${next.words ?? next.kind}\n`); if (!window?.isDestroyed()) window?.webContents.send("state", state); };
@@ -46,13 +47,15 @@ async function ready() {
       if (await renew(at, tell)) return again();
       tell(0.95, 4, "Looking for DominionPS");
       part = await server.ask();
+      watch();
       show({ kind: "ready", words: "DominionPS is on", far: true });
       return void (busy = false);
     }
     if (world.child && !world.over) { show({ kind: "ready", words: "The world is awake" }); return void (busy = false); }
     shutDoor();
     await world.stop();
-    await world.clear();
+    // A newer launcher may know how to close what this one can't.
+    try { await world.clear(tell); } catch (error) { if (await renew(at, tell)) return again(); throw error; }
     if (await update(at, tell)) return again();
     await build(at, tell);
     tell(0.95, 5, "Keeping a copy of all players");
@@ -61,8 +64,48 @@ async function ready() {
     await world.start();
     show({ kind: "ready", words: "The world is awake" });
     if (friends.read().open) openUp();
-  } catch (error) { show({ kind: "wrong", words: error.message, far: server.on }); }
+  } catch (error) {
+    if (error.off) { show({ kind: "waiting", words: error.message, far: true }); watch(); }
+    else show({ kind: "wrong", words: error.message, far: server.on });
+  }
   busy = false;
+}
+/** A friend's launcher keeps asking whether the server is on. When it goes off the game closes, and when it's back Play lights up by itself. */
+function watch() {
+  clearTimeout(watching);
+  let missed = 0;
+  const look = async () => {
+    const away = state.kind === "waiting";
+    try { if (away) { part = await server.ask(); return ready(); } } catch (error) { if (!error.off) return ready(); }
+    // One bad moment of the internet doesn't end a game.
+    if (!away) missed = await server.awake(part) ? 0 : missed + 1;
+    if (missed >= 3) { game?.destroy(); return ready(); }
+    watching = setTimeout(look, 5000);
+  };
+  watching = setTimeout(look, 5000);
+}
+/** Turns the server off for everybody, and leaves the launcher open. */
+async function shut() {
+  if (busy || closing || server.on || state.kind !== "ready") return;
+  const playing = door?.playing().size ?? 0, choices = playing ? ["Keep it on", "In 1 minute", "Now"] : ["Keep it on", "Shut down"];
+  const { response } = await dialog.showMessageBox(window, { type: "question", title: "DominionPS", message: "Shut the server down?", buttons: choices, defaultId: 0, cancelId: 0, noLink: true,
+    detail: `${playing ? `${playing === 1 ? "A friend is" : `${playing} friends are`} playing. ` : ""}Everybody is saved and signed out. Your friends' launchers wait, and let them in again once you press Start.` });
+  if (!response || busy || closing || leaving || state.kind !== "ready") return;
+  closing = true;
+  if (choices[response] === "In 1 minute") {
+    show({ kind: "busy", until: 1, seconds: 25, words: "Shutting down in 1 minute. Everybody playing has been told" });
+    for (const [words, time] of [["The server shuts down in 1 minute. Please finish what you are doing.", 50_000], ["The server shuts down in 10 seconds.", 10_000]]) {
+      await say(at.game, words).catch((error) => log(`[shut] ${error.message}\n`));
+      await new Promise((done) => setTimeout(done, time));
+      if (leaving) return;
+    }
+  }
+  show({ kind: "busy", until: 1, seconds: 4, words: "Saving everybody and shutting down" });
+  closeConsole();
+  game?.destroy();
+  await world.stop();
+  closing = false;
+  show({ kind: "off", words: "The server is off. Press Start to open it again" });
 }
 function play() {
   if (state.kind !== "ready") return;
@@ -135,7 +178,7 @@ else {
   ipcMain.handle("friends", friendsNow);
   ipcMain.on("remove", (_, id) => { if (!Number.isInteger(id) || !friends.remove(id)) return; door?.look(); showFriends(); });
   const actions = { play, again: ready, small: () => window.minimize(), close: leave, log: () => shell.openPath(book), site: () => state.kind === "ready" && !server.on && shell.openExternal(SITE),
-    console: () => state.kind === "ready" && !server.on && openConsole({ BrowserWindow, game: at.game, icon: ICON })?.catch((error) => log(`[console] ${error.message}\n`)),
+    shut, console: () => state.kind === "ready" && !server.on && openConsole({ BrowserWindow, game: at.game, icon: ICON })?.catch((error) => log(`[console] ${error.message}\n`)),
     "open-friends": () => openUp(true), "close-friends": closeUp, "new-link": () => { friends.newLink(); showFriends(); }, "copy-link": () => door && clipboard.writeText(friendsNow().link), "get-tailscale": () => shell.openExternal(GET) };
   for (const [name, act] of Object.entries(actions)) ipcMain.on(name, () => act());
   // Not awaited out here: the program only gets ready once this file has run to its end.

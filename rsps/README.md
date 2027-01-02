@@ -52,6 +52,12 @@ that player, with Kick, Ban and Mute under Actions. The line at the top sends a 
 with the world; its other pages are left out, because they can stop or change the world behind the launcher's back. In the game, an Administrator or higher opens a panel with `::admin`.
 A Moderator has a crown but no commands of their own, an Administrator can make items, and only an Owner or Developer can kick, ban and mute.
 
+### Turning the server off and on
+
+**Shut down** in the launcher saves everybody, signs them out and turns the server off; the launcher stays open. With friends playing it can wait a minute, and they are told. **Start** gets what
+is new and turns it on again. A friend's launcher asks every five seconds (`watch` in `launcher/launcher.mjs`): while the server is off it waits, and Play lights up by itself when it's back. A server
+left on by a launcher that was cut off is asked to save and stop, and ended after 40 seconds if it doesn't listen (`clear` in `launcher/world.mjs`). Only programs run by the Node in our own folder are ended.
+
 ### For friends
 
 The world stands on one PC, and friends play in it while the launcher there is open. In the launcher, **Friends** and then **Open to friends** gives one link. Who opens it sees

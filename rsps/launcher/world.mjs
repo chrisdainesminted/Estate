@@ -1,23 +1,43 @@
 /** Starts and stops the world, and the page it's played on. Both listen to this PC only. */
 import { spawnSync } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
+import { readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { totalmem } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 export const GAME = "http://localhost:3000", SITE = "http://localhost:8080", LIST = "http://localhost:43594/api/world-info";
 const HERE = "127.0.0.1", wait = (time) => new Promise((done) => setTimeout(done, time));
 export const answers = async (url) => { try { await fetch(url, { signal: AbortSignal.timeout(4000) }); return true; } catch { return false; } };
 
+const ON = [GAME, SITE, LIST], WINDOWS = process.platform === "win32";
+const shell = (script, more) => spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { windowsHide: true, encoding: "utf8", timeout: 30_000, env: { ...process.env, ...more } }).stdout?.trim() ?? "";
+/** Ends every program that runs with the Node of our own folder, and nothing else. */
+export const ENDS = "Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($env:DOMINION_NODE, [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue";
+const WHO = "Get-NetTCPConnection -State Listen -LocalPort 3000,8080,43594 -ErrorAction SilentlyContinue | ForEach-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } | Sort-Object -Unique";
+export function endOurs({ node, game }) {
+  if (WINDOWS) return void shell(ENDS, { DOMINION_NODE: realpathSync.native(node) + sep });
+  for (const pid of readdirSync("/proc").filter((name) => /^\d+$/.test(name) && Number(name) !== process.pid)) {
+    try { if (/node$/.test(readlinkSync(`/proc/${pid}/exe`)) && `${readlinkSync(`/proc/${pid}/cwd`)}/`.startsWith(`${game}/`)) process.kill(Number(pid), "SIGKILL"); } catch { /* not ours, or gone */ }
+  }
+}
+
 export class World {
   /** `heard(name, address)` is told who logs in. */
   constructor(at, heard) { this.at = at; this.heard = heard; this.sign = join(at.home, "stop"); this.saved = false; this.parts = []; }
-  /** A launcher that was cut off leaves its world on. That one saves everybody and stops first, so that this launcher has one of its own. */
-  async clear() {
-    if (!await answers(GAME) && !await answers(SITE)) return;
+  /** A launcher that was cut off leaves its world on. That one is asked to save everybody and stop. What doesn't listen is ended, so nobody has to restart the PC. */
+  async clear(tell = () => {}, patience = 40_000) {
+    const on = async () => (await Promise.all(ON.map(answers))).includes(true);
+    if (!await on()) return;
+    tell(0.05, 20, "Closing the server from before. Everybody is saved first");
     writeFileSync(this.sign, "");
-    for (let i = 0; i < 40 && (await answers(GAME) || await answers(SITE)); i++) await wait(500);
+    // A world takes 30 seconds to save at most.
+    for (const end = Date.now() + patience; Date.now() < end && await on();) await wait(500);
     rmSync(this.sign, { force: true });
-    if (await answers(GAME) || await answers(SITE)) throw new Error("The game is still on from before. Restart your PC, and open the launcher again.");
+    if (!await on()) return;
+    endOurs(this.at);
+    for (let i = 0; i < 20 && await on(); i++) await wait(500);
+    if (!await on()) return;
+    const who = WINDOWS ? shell(WHO).split(/\s+/).filter(Boolean).join(", ") : "";
+    throw new Error(`Another program${who && ` (${who})`} is in the game's place. Close it, and press Try again.`);
   }
   async start() {
     rmSync(this.sign, { force: true });

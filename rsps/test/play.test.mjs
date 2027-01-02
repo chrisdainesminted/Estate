@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { keyOf, ONLY } from "../launcher/console.mjs";
 import { BASE, BRANCH, putApp, REPO } from "../launcher/setup.mjs";
+import { endOurs, ENDS } from "../launcher/world.mjs";
 import { PIECES, pieces, SIZE, SUM } from "../setup/make.mjs";
 
 const here = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url)), read = (name) => readFileSync(here(name), "utf8");
@@ -73,4 +74,23 @@ test("the console shows players only, and its button is on the launcher", () => 
   assert.match(read("launcher/index.html"), /data-do="console" data-in="ready"/);
   assert.match(read("launcher/preload.cjs"), /"console"/);
   assert.match(read("launcher/launcher.mjs"), /console: \(\) => state\.kind === "ready" && !server\.on/);
+});
+
+test("a server from before that doesn't listen is ended, and only our own", { skip: process.platform !== "linux" }, async (t) => {
+  const game = realpathSync(mkdtempSync(join(tmpdir(), "dominion-"))), file = join(game, "deaf.mjs");
+  writeFileSync(file, 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000); console.log("on");');
+  const [ours, other] = [game, tmpdir()].map((cwd) => spawn(process.execPath, [file], { cwd }));
+  t.after(() => { other.kill("SIGKILL"); rmSync(game, { recursive: true }); });
+  await Promise.all([ours, other].map((one) => new Promise((done) => one.stdout.once("data", done))));
+  const gone = new Promise((done) => ours.on("close", done));
+  endOurs({ game });
+  await gone;
+  assert.equal(other.exitCode ?? other.signalCode, null);
+  assert.match(ENDS, /Path\.StartsWith\(\$env:DOMINION_NODE/);
+});
+test("a friend's launcher waits for a server that is off, and has an end for one that's gone for good", () => {
+  const page = read("launcher/index.html"), main = read("launcher/launcher.mjs");
+  assert.match(main, /error\.off\) \{ show\(\{ kind: "waiting"/);
+  assert.match(page, /off: "Start", waiting: "Waiting"/);
+  assert.match(page, /data-do="shut" data-in="ready"/);
 });

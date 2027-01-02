@@ -8,6 +8,9 @@ export const ONLY = "#sidebar,#menu-toggle,#menu-backdrop,#server-power,#server-
 export const keyOf = (game) => readFileSync(join(game, "server/data/definitions/world-admin.token"), "utf8").trim();
 
 let window;
+export const closeConsole = () => window?.destroy();
+/** A message to everybody who plays. */
+export const say = (game, message) => fetch(`${PAGE}/api/broadcast`, { method: "POST", headers: { authorization: `Bearer ${keyOf(game)}`, "content-type": "application/json" }, body: JSON.stringify({ message }), signal: AbortSignal.timeout(4000) }).then(({ ok, status }) => { if (!ok) throw new Error(`The message wasn't sent: ${status}`); });
 export function openConsole({ BrowserWindow, game, icon }) {
   if (window) { window.show(); return window.focus(); }
   window = new BrowserWindow({ width: 1100, height: 760, minWidth: 700, minHeight: 480, title: "DominionPS console", icon, backgroundColor: "#151619" });

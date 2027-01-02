@@ -15,7 +15,7 @@ header button{width:44px;height:36px;display:grid;place-items:center}header butt
 main{position:fixed;inset:auto 30px 28px}
 .news{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin:0 300px 30px 0;list-style:none;padding:0}.news b{display:block;font:400 23px/1.15 Cinzel;color:#ffc95a;margin-bottom:5px}.news span{color:#eadccd;font-size:17px;display:block}
 .foot{display:grid;grid-template-columns:1fr 250px;gap:20px 50px;align-items:end}
-.words{display:flex;justify-content:space-between;gap:20px;margin-bottom:11px;font-size:19px;min-height:26px}.words p::before{content:"";display:none;width:10px;height:10px;border-radius:50%;background:#58e07a;margin-right:10px}.ready .words p::before{display:inline-block}
+.words{display:flex;justify-content:space-between;gap:20px;margin-bottom:11px;font-size:19px;min-height:26px}.words p::before{content:"";display:none;width:10px;height:10px;border-radius:50%;background:#58e07a;margin-right:10px}.ready .words p::before,.waiting .words p::before,.off .words p::before{display:inline-block}.waiting .words p::before{background:#ffc95a;animation:wait 1.6s ease-in-out infinite alternate}.off .words p::before{background:#8d7761}@keyframes wait{to{opacity:.25}}@media(prefers-reduced-motion:reduce){.waiting .words p::before{animation:none}}
 .words button{color:#ffc95a;text-decoration:underline;text-underline-offset:4px;margin-left:18px;white-space:nowrap}.wrong .words p{color:#ff8a78}
 .bar{height:12px;background:#000;box-shadow:0 0 0 1px #6b4309;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b4741a,#ffd987);box-shadow:0 0 16px #ffb13b}.wrong .bar i{background:#c8230f;box-shadow:none}
 .go{height:76px;margin-top:-34px;font:400 36px Cinzel;color:#1c0f03;background:linear-gradient(#ffd987,#e9a92f);box-shadow:inset 0 1px #fff3cf,inset 0 -3px #a86f12,0 8px 30px #000}.go:hover{filter:brightness(1.1)}.go:disabled{background:#2a1a10;color:#8d7761;box-shadow:inset 0 0 0 1px #5a3b1c;cursor:default;filter:none}
@@ -30,7 +30,7 @@ h1{font:400 30px Cinzel;color:#ffc95a;margin-bottom:8px}.plain{color:#ffc95a;tex
 <header><img src="logo.png" alt="Dominion"><div><button data-do="small" aria-label="Make small"><svg width="14" height="14" stroke="currentColor" stroke-width="2"><path d="M1 10h12"/></svg></button><button class="x" data-do="close" aria-label="Close"><svg width="14" height="14" stroke="currentColor" stroke-width="2"><path d="M1 1l12 12M13 1L1 13"/></svg></button></div></header>
 <main>
   <ul class="news"></ul>
-  <div class="foot"><div><div class="words"><p role="status"></p><span><button data-open data-in="ready">Friends</button><button data-do="console" data-in="ready">Console</button><button data-do="site" data-in="ready">Website</button><button data-do="log" data-in="wrong">What happened</button></span></div><div class="bar"><i></i></div></div><button class="go" disabled>Play</button></div>
+  <div class="foot"><div><div class="words"><p role="status"></p><span><button data-open data-in="ready">Friends</button><button data-do="console" data-in="ready">Console</button><button data-do="site" data-in="ready">Website</button><button data-do="shut" data-in="ready">Shut down</button><button data-do="log" data-in="wrong">What happened</button></span></div><div class="bar"><i></i></div></div><button class="go" disabled>Play</button></div>
 </main>
 <div class="over" role="dialog" aria-labelledby="friends" hidden><div><h1 id="friends">Friends</h1><p class="about"></p><p class="trouble" role="status"></p>
 <div class="shown"><div class="link"><output></output><button class="gold" data-do="copy-link">Copy link</button></div><ul class="list"></ul><p class="none">Nobody has joined yet.</p></div>
@@ -61,14 +61,15 @@ launcher.onState((state) => {
   document.body.className = state.kind;
   $(".words p").textContent = state.words ?? "";
   for (const button of document.querySelectorAll("[data-in]")) button.hidden = !button.dataset.in.split(" ").includes(state.kind) || state.far;
-  go.disabled = state.kind === "busy"; go.textContent = state.kind === "wrong" ? "Try again" : "Play"; go.style.fontSize = state.kind === "wrong" ? "28px" : "";
+  go.disabled = ["busy", "waiting"].includes(state.kind); go.textContent = { wrong: "Try again", off: "Start", waiting: "Waiting" }[state.kind] ?? "Play"; go.style.fontSize = state.kind === "wrong" ? "28px" : "";
   if (state.kind === "ready") full = 1;
+  if (["off", "waiting"].includes(state.kind)) full = 0;
   if (state.kind !== "ready") over.hidden = true;
 });
 // The bar nears the end of a step in about the time it takes, and never stands still or goes back.
 let last = performance.now();
 (function move(time) { const passed = Math.min(1, (time - last) / 1000) || 0; last = time; if (now.kind === "busy" && now.until > full) full += (now.until - full) * (1 - Math.exp(-2 * passed / now.seconds)); bar.style.width = `${full * 100}%`; requestAnimationFrame(move); })(last);
-go.onclick = () => launcher.tell(now.kind === "wrong" ? "again" : "play");
+go.onclick = () => launcher.tell(["wrong", "off"].includes(now.kind) ? "again" : "play");
 for (const button of document.querySelectorAll("[data-do]")) button.onclick ??= () => launcher.tell(button.dataset.do);
 const news = await launcher.news();
 $(".news").replaceChildren(...news.map(({ title, line }) => { const one = document.createElement("li"), head = document.createElement("b"), text = document.createElement("span"); head.textContent = title; text.textContent = line; one.append(head, text); return one; }));
