@@ -76,7 +76,10 @@ else {
   ipcMain.handle("state", () => state);
   ipcMain.handle("news", () => { try { return JSON.parse(readFileSync(join(here, "news.json"), "utf8")); } catch { return []; } });
   for (const [name, act] of Object.entries({ play, again: ready, small: () => window.minimize(), close: leave, log: () => shell.openPath(book), site: () => state.kind === "ready" && shell.openExternal(SITE) })) ipcMain.on(name, () => act());
-  await app.whenReady();
+  // Not awaited out here: the program only gets ready once this file has run to its end.
+  app.whenReady().then(open);
+}
+async function open() {
   window = new BrowserWindow({ width: 1120, height: 680, resizable: false, maximizable: false, frame: false, title: "DominionPS", icon: ICON, backgroundColor: "#080305", webPreferences: { preload: join(here, "preload.cjs") } });
   window.setMenu(null);
   window.on("close", (event) => { if (!leaving) { event.preventDefault(); leave(); } });
