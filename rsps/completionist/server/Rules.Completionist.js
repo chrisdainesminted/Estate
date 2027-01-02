@@ -15,7 +15,7 @@ const BONUSES = [4, 4, 4, 15, 18, 12, 12, 12, 15, 12, 8, 3, 2, 4];
 const SAVED = 80;
 
 /** The Dominion staff as a man and a woman hold it: the number of the shape as an item, and of the same shape in the game's files. */
-const STAFF_LOOK = { 1510002: 65403, 1510003: 65404 };
+const STAFF_LOOK = { 1510002: 65412, 1510003: 65413 };
 
 const PRESTIGES = 3;
 /** What the cape takes: [what, how much somebody has, how much it takes]. */

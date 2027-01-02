@@ -1,4 +1,11 @@
 [
+  { "id": 24, "date": "2027-01-02", "title": "The Hollow Oak", "lines": [
+    "A new skilling boss: a giant dead tree that you beat with an axe and fire. Go through the hollow trunk in the Ent Dungeon.",
+    "You need 60 Woodcutting, 50 Firemaking, an axe and a tinderbox. Go alone, or with two friends: they click Join at the trunk and type your name.",
+    "Chop its bark, burn its roots, and step out of the dark circles before a branch falls. A fight takes about 5 minutes.",
+    "It gives logs, seeds and bird nests, and 1 in 300 a little oak as a pet.",
+    "Fixed: the vault with Solgrim's casket and the Dominion staff in the shadow fight could show each other's shape."
+  ] },
   { "id": 23, "date": "2027-01-02", "title": "The Gilded Vein", "lines": [
     "Every 2 hours, when somebody is online, a vein of gold breaks out of the ground at one of 8 mines. A hint in the chat tells everybody where.",
     "Mine the gold, smelt it at the furnace and carve it at the table, together. No tools and no levels are needed.",

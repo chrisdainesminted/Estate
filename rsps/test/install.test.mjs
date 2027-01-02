@@ -135,7 +135,7 @@ test("the prestige items join the game's extra items, once however often it runs
   const first = read(dir, file);
   install(dir);
   assert.equal(read(dir, file), first);
-  assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, 51036, 51037, 51038, ...Array.from({ length: 10 }, (_, i) => 51026 + i), ...Array.from({ length: 16 }, (_, i) => 51040 + i), ...Array.from({ length: 4 }, (_, i) => 51070 + i), 51039, 51022, 51001, 51023, 51021, 51024, 51025, ...Array.from({ length: 7 }, (_, i) => 51056 + i), ...Array.from({ length: 9 }, (_, i) => 51012 + i), ...Array.from({ length: 9 }, (_, i) => 51003 + i)]);
+  assert.deepEqual(JSON.parse(first).map(({ id }) => id), [50000, 50001, 51036, 51037, 51038, ...Array.from({ length: 10 }, (_, i) => 51026 + i), ...Array.from({ length: 16 }, (_, i) => 51040 + i), ...Array.from({ length: 4 }, (_, i) => 51070 + i), 51110, 51039, 51022, 51001, 51023, 51021, 51024, 51025, ...Array.from({ length: 7 }, (_, i) => 51056 + i), ...Array.from({ length: 9 }, (_, i) => 51012 + i), ...Array.from({ length: 9 }, (_, i) => 51003 + i)]);
   const { PETS, BOONS, SEAL, WEAPONS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Ranks.Prestige.js"));
   const named = new Map(JSON.parse(first).map(({ id, objType }) => [id, objType?.name]));
   assert.deepEqual([...Object.values(PETS), SEAL].map(({ item }) => named.get(item)), ["Monkey (T1)", "Imp (T2)", "Gargoyle (T3)", "Royal seal"]);

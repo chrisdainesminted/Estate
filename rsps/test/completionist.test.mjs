@@ -156,8 +156,8 @@ test("a shadow looks like somebody and what they wear, and fights in another sty
   const items = { 10: { wearPos: 0, wearPos2: 8, wearPos3: 11, maleModel: 500, maleModel1: -1, maleModel2: -1, femaleModel: 600, femaleModel1: 601, femaleModel2: -1, recolorFrom: [1, 2], recolorTo: [3, 4] }, 20: { wearPos: 3, wearPos2: -1, wearPos3: -1, maleModel: 1510002, femaleModel: 1510003, recolorFrom: [2], recolorTo: [9] } };
   const look = (sex) => lookOf([sex, 1, 2, 3, 4, 5, 6, 7], [10, -1, 20], (id) => items[id], (id) => kits[id]);
   // The helmet hides hair (1) and beard (7); the staff's own shape has too high a number, so its twin in the game's files stands in.
-  assert.deepEqual(look(0).models, [102, 103, 104, 105, 106, 500, 65403]);
-  assert.deepEqual(look(1).models, [102, 103, 104, 105, 106, 600, 601, 65404]);
+  assert.deepEqual(look(0).models, [102, 103, 104, 105, 106, 500, 65412]);
+  assert.deepEqual(look(1).models, [102, 103, 104, 105, 106, 600, 601, 65413]);
   assert.deepEqual(look(0).recolours, [{ from: 1, to: 3 }, { from: 2, to: 4 }]);
   assert.deepEqual(["melee", "ranged", "magic"].map(other), ["magic", "magic", "ranged"]);
 });

@@ -455,6 +455,26 @@ for their own work: coins, gold ore, coal and uncut gems, into the pack, else th
 20 pieces or more also finds a piece of the gold miner's outfit, which is the golden prospector set for looks only.
 The owner can start one with `::gildedvein`. All of it is in `vein/`.
 
+## The Hollow Oak
+
+A dead giant tree that is beaten with an axe and fire by one to three players. It takes level 60 Woodcutting and 50 Firemaking, an
+axe and a tinderbox; what the pet keeps counts. The hollow trunk in the Ent Dungeon leads to a clearing that each group has to itself
+(`Area.Oak.js`, a copy of the Enchanted Valley). One player goes in, and until they wake the oak with a first chop, friends click Join at
+the trunk and type their name.
+
+A fight has five parts and takes about five minutes: chop the bark, burn the roots, and so on until the last of the bark is gone. A bar
+at the top says what to do. Where a dark circle with a gold rim shows, a branch falls 2.4 seconds later; it takes up to a fifth of
+somebody's health. Each helper brings more bark and roots, and whoever goes takes their part along. A death costs nothing. Dying,
+logging out or a restart puts somebody beside the trunk, and a teleport simply takes them away.
+
+It pays experience for every piece, and when it is down logs, a seed, with 1 in 4 a nest and with 1 in 300 the Little oak, a pet: each
+by their own work, for a quarter of a fair share or more. Somebody who had to go gets theirs when they come back. What has no room in
+the pack goes to the bank, or waits. `Owed.Oak.js` says how nothing is lost or given twice. It is no boss kill and gives no souls,
+seals or shards. All numbers are in `oak/server/Rules.Oak.js`.
+
+The tree, its roots and their movements are RuneScape's own of 2010: `oak/tree.mjs` takes them from the archive while installing, paints
+them black and cuts the gold cracks out of their faces. They aren't in here.
+
 ## Ground: how all of our land is made
 
 Everything we lay ourselves (home, the hidden cave, the sun court) goes through `ground/`, and so should anything new:
