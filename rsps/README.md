@@ -503,6 +503,11 @@ bonus. Checking the task (gem, ring, helmet or a master) says how it stands.
   picked with the gem and tasks shared with a Slayer partner have none.
 - Only your own attacks count for the style: burns, poison, thralls and familiars don't. A cannon counts as ranged.
 - Nothing impossible is asked: bosses only get the time limit, Jad and Zuk get none.
+Weapons from raids and bosses, those of group 3 and up, can be ascended at V (not chaotic ones, Arclight, the scorching bow or the purging staff: `NO_BOSS`): 8% more on all bonuses, which makes 28%, and
+the name becomes Ascended Zaryte Crossbow. It always works. It takes a core and what the try for V takes. A Melee, Ranged or Magic Core
+comes from 1 in 50 raids and 1 in 150 kills of Nex, the Nightmare, Yama or Sol Heredit. The twisted bow, the scythe and Tumeken's shadow each have a core of their own instead, 1 in 100 from
+their raid. Entry modes have none. In a team everybody has their own roll. It is for good: the Dark mage can't undo it, and an ascended weapon can't be reverted or dismantled. On the
+item it is level 6, `ASCENDED` in `Rules.Upgrade.js`, so all that keeps, moves or blocks a level does the same for it.
 
 ## Achievements and relics
 

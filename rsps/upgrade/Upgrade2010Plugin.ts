@@ -5,13 +5,13 @@ import type { ClientPlugin } from "../ClientPluginManager";
 import type { SimpleMenuEntry } from "../../../ui/menu/MenuEngine";
 import type { MenuTransformContext } from "../../../ui/menu/menuTransforms";
 import { subscribePluginMessages } from "../../../network/serverConnection/domain/pluginMessages";
-import { levelAt, setLevels, soulsAt } from "./levels";
+import { ASCENDED, ascend, levelAt, setLevels, soulsAt } from "./levels";
 import { UpgradeWheel, type WheelNews } from "./wheel";
 
 const CHANNEL = "upgrade2010:levels", WHEEL = "upgrade2010:wheel";
 const NUMERALS = ["", "I", "II", "III", "IV", "V"];
 
-/** Turns the wheel of the upgrading station, and shows how far a weapon or a piece of armour has been upgraded, behind its name: Abyssal whip (II). Dominion weapons say how many souls they hold. */
+/** Turns the wheel of the upgrading station, and shows how far a weapon or a piece of armour has been upgraded, behind its name: Abyssal whip (II), or Ascended Zaryte Crossbow. Dominion weapons say how many souls they hold. */
 export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
     static descriptor: PluginDescriptor = {
         name: "Upgrade levels",
@@ -43,6 +43,7 @@ export class Upgrade2010Plugin extends Plugin implements ClientPlugin {
         const list = this.client.widgetManager?.getWidgetByUid(context.widgetId)?.id ?? context.widgetId;
         const level = levelAt(list, context.childIndex ?? -1, context.itemId), souls = soulsAt(list, context.childIndex ?? -1, context.itemId);
         if (souls === undefined && !level) return entries;
+        if (souls === undefined && level === ASCENDED) return entries.map((entry) => (entry.target ? { ...entry, target: ascend(entry.target) } : entry));
         // A level is part of the name and has its colour; souls have one of their own.
         const words = souls !== undefined ? `<col=e0a8ff> Souls: ${souls.toLocaleString("en-US")}</col>` : ` (${NUMERALS[level]})`;
         const put = (name: string) => (name.replace(/<\/col>$/, "").endsWith(words.replace(/<\/col>$/, "")) ? name : souls !== undefined ? name + words : name.replace(/(<\/col>)?$/, `${words}$1`));

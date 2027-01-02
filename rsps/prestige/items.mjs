@@ -6,7 +6,7 @@ import { CAPES } from "../completionist/cape.mjs";
 import { RUNE_MODELS } from "../completionist/runes.mjs";
 import { WORLD_ITEMS } from "../worldboss/items.mjs";
 const { PETS, BOONS, SEAL, WEAPONS, tierName } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
-const { TOKEN, SHARD } = createRequire(import.meta.url)("../upgrade/server/Rules.Upgrade.js");
+const { TOKEN, SHARD, CORES } = createRequire(import.meta.url)("../upgrade/server/Rules.Upgrade.js");
 const { RUNES, LANTERN } = createRequire(import.meta.url)("../completionist/server/Rules.Completionist.js");
 
 const SKILLS = 25;
@@ -82,6 +82,14 @@ const make = (id, name, examine, baseItemId, objType, itemDef) => ({
 const DROP_ONLY = [null, null, null, null, "Drop"];
 /** Something of our own shape that lies on its back, seen a little from the front. */
 const lying = ({ item, name, examine }, model, models, more) => ({ ...make(item, name, examine, 4155, { model: +model, zoom2d: 1830, xan2d: 440, yan2d: 0, zan2d: 0, offsetX2d: 0, offsetY2d: 0, inventoryActions: DROP_ONLY, ...more }), models });
+/** The cores that ascend a weapon: an orb in a gold cage for each of the three kinds, and another shape of the game's for each of the raids' own. */
+const GOLD = [7, 5, 58], ORB = ([hue, strong, light]) => ({ base: 28334, paint: [[53150, GOLD], [50654, [hue, strong, light]], [50776, [hue, strong, light - 12]]] });
+const CORE_SHAPES = {
+  melee: ORB([0, 7, 42]), ranged: ORB([19, 6, 42]), magic: ORB([39, 7, 54]),
+  twisted: { base: 24514, paint: [[7108, [29, 4, 26]], [7079, [25, 7, 40]], [7087, [25, 7, 52]], [7097, [25, 6, 66]], [7075, [25, 7, 34]]] },
+  vitur: { base: 21799, paint: [[0, [7, 5, 44]], [61838, [0, 6, 26]], [63894, [0, 7, 38]], [61987, [0, 7, 54]]] },
+  tumeken: { base: 34022, paint: [[18, [7, 5, 24]], [3346, [6, 4, 22]], [3350, [6, 4, 26]], [8115, [7, 7, 70]], [6806, [6, 6, 40]], [6932, [6, 6, 36]], [6938, [6, 6, 46]], [6940, [6, 6, 50]]] },
+};
 /** The game's own bullseye lantern, lit. */
 const LANTERN_SHAPE = 4550;
 export const ITEMS = [
@@ -92,6 +100,7 @@ export const ITEMS = [
   ...Object.entries(PETS).map(([rate, { item, name, examine }]) => make(item, tierName(name, rate), examine, PET_ITEM, { ...PET_LOOKS[rate], offsetY2d: 0, inventoryActions: [null, null, null, null, "Drop"] })),
   lying(SEAL, Object.keys(SEAL_MODELS)[0], SEAL_MODELS, recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [7, 6, 68]]])),
   ...[TOKEN, SHARD].map((thing, i) => { const [model, file] = Object.entries(UPGRADE_MODELS)[i]; return lying(thing, model, { [model]: file }, { stackability: 1 }); }),
+  ...Object.entries(CORES).map(([id, { item, name, examine }]) => make(item, name, examine, CORE_SHAPES[id].base, { inventoryActions: DROP_ONLY, stackability: 1, ...recolour(CORE_SHAPES[id].paint) })),
   ...BOONS.flatMap(({ id, name, tiers, items }) => Object.entries(items).map(([rate, item]) => {
     const { baseItemId, objType, paint } = BOON_SHAPES[id];
     return make(item, tierName(name, rate), `${tiers[rate].about.replaceAll("<br>", " ")} ${TIERS[rate].says}`, baseItemId, { ...objType, ...(id === "gem" && { inventoryActions: GEM_OPTIONS[rate] }), ...recolour(paint(TIERS[rate].colour)) }, { bonuses: Array(14).fill(0) });
@@ -109,7 +118,7 @@ export function addItems(text) {
   // Ours once had other names: all began with Dominion but the imp's.
   const ours = new Set(ITEMS.map(({ id }) => id)), names = new Set(ITEMS.map(({ objType }) => objType.name)), known = (name) => names.has(name) || /'s rune$/.test(name) || name === "Imp" || name?.startsWith("Dominion ");
   if (JSON.parse(text).some(({ id, objType }) => ours.has(id) && !known(objType?.name))) throw new Error("The game has items of its own with the prestige items' numbers.");
-  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|1\d|2\d|3\d|4\d|5\d),/.test(line)).join("\n").replace(/,$/, "");
+  const rest = text.trim().replace(/\]$/, "").trimEnd().split(/\r?\n/).filter((line) => !/^ {2}\{"id":510(0[1-9]|[1-6]\d),/.test(line)).join("\n").replace(/,$/, "");
   const out = `${rest},\n${ITEMS.map((item) => `  ${JSON.stringify(item)}`).join(",\n")}\n]\n`;
   JSON.parse(out);
   return out;

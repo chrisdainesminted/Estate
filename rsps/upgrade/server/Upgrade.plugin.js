@@ -1,7 +1,7 @@
 /**
  * The rune ring at home makes weapons and armour stronger and tools faster, three or five times at most, for upgrade tokens, rune shards and
  * supplies. The Dark mage beside it gives the tokens for what players sacrifice, and most of them back for making something
- * plain again. Bosses have the shards.
+ * plain again. Bosses have the shards. Raids and top bosses have cores too: one of them ascends a weapon at (V), for good.
  */
 const Rules = require("./Rules.Upgrade");
 const Levels = require("./Levels.Upgrade");
@@ -19,7 +19,7 @@ const OWED = "upgrade2010:shards", BANKED = "upgrade2010:dungeon-shards", TOKEN 
 const ATTACK = 0, DEFENCE = 5, STRENGTH = 10, PRAYER = 13;
 const WORDS = ["Stab attack", "Slash attack", "Crush attack", "Magic attack", "Ranged attack", "Stab defence", "Slash defence", "Crush defence", "Magic defence", "Ranged defence", "Strength", "Ranged strength", "Magic damage", "Prayer"];
 const TRAIL = 199, FIZZLE = 85;
-let api, core, window, shards, banked, chance, now;
+let api, core, window, shards, banked, cores, chance, now;
 /** Which item each player has chosen, and what the game last heard of their levels. */
 const chosen = new WeakMap(), sent = new WeakMap();
 /** The tries whose wheel still turns, and those that just came to an end. */
@@ -50,7 +50,7 @@ function take(player, id, count) {
 const shown = (bonus, at) => { const tenths = Math.round(bonus * 10) / 10; return at === 12 ? `${tenths}%` : `${tenths}`; };
 /** The four bonuses that matter most: its best attack, its strengths, its best defence and prayer. Of a tool, its speed. */
 function linesOf(item, level) {
-  const kind = Levels.kindOf(item.getId()), more = level < Rules.mostFor(kind);
+  const kind = Levels.kindOf(item.getId()), more = level < Rules.mostFor(kind) || Boolean(Rules.ascensionOf(kind, level));
   if (Rules.isTool(kind)) return [["Speed", ...(more ? [level, level + 1] : [level]).map((one) => `${Math.round((Rules.speedOf(one) - 1) * 100)}%`)]];
   const bonuses = item.getDefinition().getBonuses(), now = Rules.extra(bonuses, level), then = Rules.extra(bonuses, level + 1);
   const best = (from, to) => { let at = from; for (let i = from; i < to; i++) if (bonuses[i] > bonuses[at]) at = i; return at; };
@@ -61,10 +61,10 @@ function viewOf(player) {
   const things = thingsOf(player), which = Math.max(0, things.indexOf(chosen.get(player))), item = things[which];
   const view = { things: things.map((one) => ({ id: one.getId() })), which };
   if (!item) return view;
-  const level = Levels.levelOf(item), next = Rules.tryFor(Levels.kindOf(item.getId()), level);
+  const level = Levels.levelOf(item), kind = Levels.kindOf(item.getId()), next = Rules.tryFor(kind, level), rises = Rules.ascensionOf(kind, level);
   return {
-    ...view, name: nameOf(item), level, most: Math.max(level, Rules.mostFor(Levels.kindOf(item.getId()))), full: !next, lines: linesOf(item, level), chance: next?.chance,
-    note: next ? "If it fails,<br>you keep the item." : "", costs: next?.costs.map(({ id, short, need }) => ({ id, short, need, have: has(player, id) })),
+    ...view, name: nameOf(item), level, most: Math.max(Math.min(level, Rules.MOST), Rules.mostFor(kind)), full: !next && !rises, rises: Boolean(rises), lines: linesOf(item, level), chance: next?.chance,
+    note: next ? "If it fails,<br>you keep the item." : "", costs: (next?.costs ?? rises)?.map(({ id, short, need }) => ({ id, short, need, have: has(player, id) })),
   };
 }
 function show(player) {
@@ -92,6 +92,46 @@ const did = (player, kind, amount = 1) => api.emitCustomEvent("relics2010:did", 
 function found(player, boss) {
   const some = Rules.shardsFrom(boss, chance);
   (boss ? shards : banked).add(player, some && finds(player) ? fair(some * MORE) : some);
+  const which = Rules.coreFrom(boss, chance);
+  if (!which) return;
+  cores[which].add(player, 1);
+  save(player);
+  everybody(`${player.getDisplayName()} found ${aCore(which)} at ${boss}!`);
+}
+/** So that not even a crash takes something this rare away. */
+const save = (player) => api.emitCustomEvent("persistence:save", { player, reason: "ascension" });
+const aCore = (which) => { const { name } = Rules.CORES[which]; return name.includes("'s ") ? name : `a ${name}`; };
+function everybody(text) { for (const player of core.World.getPlayers()) player?.getPacketSender().sendTypedMessage(core.ChatType.BROADCAST, text); }
+
+/** Whether something is missing for what it takes, and says what. */
+function lacks(player, costs) {
+  const missing = costs.filter(({ id, need }) => has(player, id) < need);
+  if (missing.length) player.sendMessage(`You still need ${missing.map(({ id, name, need }) => `${(need - has(player, id)).toLocaleString("en-US")} x ${name}`).join(", ")}.`);
+  return missing.length > 0;
+}
+/** An ascension always works and is for good, so it asks first. */
+function ask(player, item) {
+  const costs = Rules.ascensionOf(Levels.kindOf(item.getId()), Levels.levelOf(item));
+  if (lacks(player, costs)) return;
+  chosen.set(player, item);
+  window.panel.close(player);
+  const again = () => { if (near(player)) show(player); };
+  api.sendMultiChatboxPrompt(player, `Ascend your ${nameOf(item)}? This can't be undone.`, `Yes, use my ${costs[0].name} on it.`, () => ascend(player, item), "No, not now.", again);
+}
+function ascend(player, item) {
+  if (turning.has(player)) stop(player);
+  const costs = thingsOf(player).includes(item) && near(player) && Rules.ascensionOf(Levels.kindOf(item.getId()), Levels.levelOf(item));
+  if (!costs || lacks(player, costs)) return;
+  for (const { id, need } of costs) take(player, id, need);
+  Levels.setLevel(item, Rules.ASCENDED);
+  core.BonusManager.update(player);
+  save(player);
+  player.performGraphic(new core.Graphic(TRAIL, core.GraphicHeight.HIGH));
+  player.sendMessage(`<col=6a1fa0>The core melts into your weapon. It is ${/^[aeiou]/i.test(nameOf(item)) ? "an" : "a"} ${nameOf(item)} now, for good!</col>`);
+  show(player);
+  ended.set(player, now() + STAYS);
+  window.show(player, { ...viewOf(player), state: "risen" });
+  wheel(player, { turn: "still", won: true });
 }
 
 /** One try. What comes of it is settled at once; the wheel only shows it, and a second click makes it stand still. */
@@ -101,9 +141,8 @@ function go(player) {
   if (!item) return void player.sendMessage("Wear or carry Barrows, dragon gear, a dragon tool, or something as good as an abyssal whip.");
   if (!near(player)) return void player.sendMessage("You're too far from the rune ring.");
   const level = Levels.levelOf(item), next = Rules.tryFor(Levels.kindOf(item.getId()), level);
-  if (!next) return void player.sendMessage(`Your ${nameOf(item)} is at max level.`);
-  const missing = next.costs.filter(({ id, need }) => has(player, id) < need);
-  if (missing.length) return void player.sendMessage(`You still need ${missing.map(({ id, name, need }) => `${(need - has(player, id)).toLocaleString("en-US")} x ${name}`).join(", ")}.`);
+  if (!next) return Rules.ascensionOf(Levels.kindOf(item.getId()), level) ? ask(player, item) : void player.sendMessage(`Your ${nameOf(item)} is ${level > Rules.MOST ? "ascended already" : "at max level"}.`);
+  if (lacks(player, next.costs)) return;
   chosen.set(player, item);
   const name = item.getDefinition().getName(), before = viewOf(player), at = chance(), works = at * 100 < next.chance, less = !works && finds(player);
   for (const { id, need } of next.costs) take(player, id, less ? fair(need * (1 - SAVED)) : need);
@@ -161,8 +200,8 @@ function sacrifice(player, item, count) {
   did(player, "markTokens", each * some);
   player.sendMessage(`The Dark mage takes your ${some > 1 ? `${some} x ` : ""}${name} and gives you <col=6a1fa0>${(each * some).toLocaleString("en-US")} upgrade tokens</col>.`);
 }
-/** What he gives for making an item plain again, or 0 when it is. */
-const backFor = (item) => { const level = Levels.levelOf(item), kind = level && Levels.kindOf(item.getId()); return kind ? Rules.givesBack(kind, level) : 0; };
+/** What he gives for making an item plain again, or 0 when it is, or when it is ascended: nothing undoes that. */
+const backFor = (item) => { const level = Levels.levelOf(item), kind = level && Levels.kindOf(item.getId()); return kind && level <= Rules.MOST ? Rules.givesBack(kind, level) : 0; };
 function downgrade(player, item) {
   const pack = player.getInventory(), tokens = backFor(item), name = nameOf(item);
   if (!tokens || !pack.getItems().includes(item) || !near(player)) return;
@@ -179,6 +218,7 @@ function speak(player, ...lines) {
 }
 const WANTS = "Bring me weapons and armour, as good as an abyssal whip or better, that players can trade.";
 function offer(player, item) {
+  if (Levels.levelOf(item) > Rules.MOST) return void speak(player, "That one is ascended. Nobody can undo that, not even me.");
   const back = backFor(item);
   if (back) return void api.sendMultiChatboxPrompt(player, `Downgrade your ${nameOf(item)}? Shards and supplies stay gone.`, `Yes, make it plain for ${back.toLocaleString("en-US")} tokens.`, () => downgrade(player, item), "No.", () => {});
   const each = payFor(item), count = item.getAmount(), name = nameOf(item);
@@ -203,12 +243,21 @@ function hold(event) {
   if (item?.getId() === event.itemId) offer(event.player, item);
 }
 
-/** Somebody who kills another player gets the item, but plain. */
-function lost({ player, killer, item, kept, shouldDropItems }) {
-  if (!killer || killer === player || kept || shouldDropItems === false || !Levels.levelOf(item)) return;
+/** Somebody who kills another player gets the item, but plain. Told right as it changes hands: see `edits.mjs`. */
+function lost({ player, item }) {
+  if (!Levels.levelOf(item)) return;
   const name = nameOf(item);
   Levels.clear(player, item);
   player.sendMessage(`The runes left your ${name} as you died.`);
+}
+
+/** Some weapons can be taken apart for what's in them. An ascended one can't. */
+function spare(event) {
+  if (!(Levels.levelOf(event.item) > Rules.MOST)) return;
+  const option = `${event.option ?? ""}`.toLowerCase();
+  if (option !== "revert" && !(option === "dismantle" && /^eye of ayak/i.test(event.item.getDefinition().getName()))) return;
+  event.handled = true;
+  event.player.sendMessage("You can't take an ascended weapon apart.");
 }
 
 /** Tells a player's game which of its items have a level, for their names. */
@@ -233,6 +282,7 @@ function look() {
     Levels.look(player);
     watch(player);
     shards.hand(player);
+    for (const one of Object.values(cores)) one.hand(player);
     banked.hand(player);
     tell(player);
   }
@@ -256,6 +306,11 @@ module.exports = {
     };
     shards = makeOwed({ ...owed, key: OWED });
     banked = makeOwed({ ...owed, key: BANKED, banked: true });
+    cores = Object.fromEntries(Object.entries(Rules.CORES).map(([id, { item, name }]) => [id, makeOwed({
+      api, item, locked, together: true, key: `upgrade2010:core-${id}`,
+      full: () => `You found ${aCore(id)}! You get it as soon as you have room for it.`,
+      got: (count, inBank) => `<col=6a1fa0>You find ${count > 1 ? `${count} x ${name}` : aCore(id)}!</col> ${inBank ? "It's in your bank." : "The rune ring at home can ascend a weapon with it."}`,
+    })]));
     api.registerBonusProvider({ apply: Levels.strengthen });
     Tools.register(api, chance);
     api.onCustomEvent("prestige2010:killed", ({ player, boss }) => found(player, boss));
@@ -268,7 +323,10 @@ module.exports = {
     api.onPlayerLogout(({ player }) => { if (turning.has(player)) stop(player); });
     api.onBeforeNpcInteraction(talk);
     api.onItemOnNpc(hold);
-    api.onPlayerDeathItemDrop(lost);
+    api.onCustomEvent("upgrade2010:taken", lost);
+    api.onItemAction(spare);
+    // A save right after something was made anew has its level too.
+    api.onCustomEvent("persistence:window-items", ({ player }) => { if (!player.isPlayerBot?.()) Levels.look(player); });
     everyTick(look);
   },
 };

@@ -2,9 +2,25 @@
 const TOKEN = { item: 51024, name: "Upgrade token", short: "tokens", examine: "A stone that cracked under what was pressed into it. The rune ring at home takes these." };
 const SHARD = { item: 51025, name: "Rune shard", short: "rune shards", examine: "Crystal that grew around a boss. The rune ring at home takes these." };
 const MOST = 5, PER_LEVEL = 0.04;
-/** An item's level goes behind its name: Abyssal whip (II). */
+/** One step above V, only for the weapons of raids and top bosses: it counts as two levels more, and nothing takes it back. */
+const ASCENDED = MOST + 1, WORTH = 2;
+/** What an ascension takes besides the supplies: one of its own for the best weapon of each raid, and one of a kind for all others. */
+const CORES = {
+  melee: { item: 51056, name: "Melee Core", examine: "It beats like a heart before a fight. The rune ring at home can ascend a melee weapon with it." },
+  ranged: { item: 51057, name: "Ranged Core", examine: "Something in it always points away from you. The rune ring at home can ascend a ranged weapon with it." },
+  magic: { item: 51058, name: "Magic Core", examine: "It hums when nobody listens. The rune ring at home can ascend a magic weapon with it." },
+  twisted: { item: 51059, name: "Twisted Core", examine: "Xeric kept it closer than his bow. The rune ring at home can ascend a twisted bow with it." },
+  vitur: { item: 51060, name: "Vitur Core", examine: "Still warm, and still hungry. The rune ring at home can ascend a scythe of vitur with it." },
+  tumeken: { item: 51061, name: "Tumeken's Core", examine: "A bit of sun that the desert forgot. The rune ring at home can ascend Tumeken's shadow with it." },
+};
+const OWN_CORE = { "twisted bow": "twisted", "scythe of vitur": "vitur", "tumeken's shadow": "tumeken" };
+/** A staff whose best bonus is for hitting people with it. */
+const STAFFS = new Set(["twinflame staff"]);
+
+/** An item's level goes behind its name, Abyssal whip (II), until it is ascended: Ascended Zaryte Crossbow. */
 const NUMERALS = ["", "I", "II", "III", "IV", "V"];
-const named = (name, level) => (level ? `${name} (${NUMERALS[level]})` : name);
+const titled = (name) => name.replace(/^ascension /i, "").replace(/(^|[\s-])(?!(?:of|the) )([a-z])/g, (_, before, letter) => before + letter.toUpperCase());
+const named = (name, level) => (level > MOST ? `Ascended ${titled(name)}` : level ? `${name} (${NUMERALS[level]})` : name);
 /** For I, II and so on: how often a try works in per cent, and how many times a group's own amount it takes. */
 const CHANCES = [90, 75, 60, 45, 30], TIMES = [1, 2, 3, 4, 6], SHARDS = [1, 2, 3, 5, 8], SUPPLIES = [5, 10, 15, 20, 30];
 /**
@@ -84,11 +100,15 @@ const ALSO = new Set(["amulet of fury", "lightbearer", "ring of the gods", "trea
 const NEVER = /katagon|gorgonite|promethium|primal|celestial|sagittarian|spiritbloom|tyrannoleather|^runic |megaleather|^ecto|stegoleather|^(catalytic|doomcore|hexhunter|grave creeper|empowered|entgallow|corpsethorn)|^(saika|maoma|koriff)'s|\((beta|basic|attuned|perfected|deadman|last man standing)\)|corrupted|blighted|d'hide|^(ancient|armadyl|bandos|guthix|saradomin|zamorak) (chaps|coif|bracers)|broken|mangled| \d+\/10|^new crystal|crystal (bow|shield|halberd) full|cape\b|^slayer's staff|^dominion /i;
 /** What a minigame lends for a while has the name of the real thing, but a price of next to nothing. */
 const LENT = 100;
-const LEVEL = 70, AMMUNITION = 13, AMULET = 2, RING = 12;
+const LEVEL = 70, WEAPON = 3, AMMUNITION = 13, AMULET = 2, RING = 12;
+/** The first group whose weapons can be ascended. */
+const RISES = 3;
+/** Those of them that no raid or boss has: they can't. */
+const NO_BOSS = /^(chaotic |arclight|scorching bow|purging staff)/;
 
 const matches = (family, list) => list.some((one) => (typeof one === "string" ? one === family : one.test(family)));
 /**
- * What the ring makes of an item: null when it does nothing for it, or else its `group` and `kind`. `item` is
+ * What the ring makes of an item: null when it does nothing for it, or else its `group` and `kind`, and the `core` that ascends it, if one does. `item` is
  * { name, slot, level, bonuses, stacks, price }: the slot it is worn in, the highest level it asks for, its fourteen bonuses and what it is worth.
  */
 function classify({ name, slot, level, bonuses, stacks, price }) {
@@ -96,7 +116,8 @@ function classify({ name, slot, level, bonuses, stacks, price }) {
   const family = familyOf(name), found = BY_NAME.find(([, list]) => matches(family, list))?.[0];
   const least = found === undefined && (TOOLS.test(family) || BARROWS.test(family) || (DRAGON.test(family) && level >= DRAGON_LEVEL));
   if (least ? price <= LENT : found === undefined && !(level >= LEVEL) && !ALSO.has(family)) return null;
-  return { family, group: least ? 0 : found ?? 1, kind: kindOf(slot, bonuses) };
+  const kind = kindOf(slot, bonuses);
+  return { family, group: least ? 0 : found ?? 1, kind, ...(slot === WEAPON && found >= RISES && !NO_BOSS.test(family) && { core: OWN_CORE[family] ?? (STAFFS.has(family) ? "magic" : kind) }) };
 }
 /** Whatever it is best at. What only protects goes with melee. */
 function kindOf(slot, bonuses) {
@@ -123,8 +144,14 @@ function tryFor(thing, level) {
     ],
   };
 }
+/** What it takes to ascend something, or null for what can't be yet or ever: its core, and what the try for V took. It always works. */
+function ascensionOf(thing, level) {
+  if (!thing.core || level !== MOST) return null;
+  const { item, name } = CORES[thing.core];
+  return [{ id: item, name, short: name, need: 1 }, ...tryFor(thing, MOST - 1).costs];
+}
 /** What an upgrade adds to an item's own bonuses. What counts against its wearer stays as it is. */
-const extra = (bonuses, level) => bonuses.map((bonus) => (bonus > 0 ? bonus * PER_LEVEL * level : 0));
+const extra = (bonuses, level) => bonuses.map((bonus) => (bonus > 0 ? bonus * PER_LEVEL * (level > MOST ? MOST + WORTH : level) : 0));
 /** Worn totals are whole numbers, but for magic damage, which has tenths. */
 const MAGIC_DAMAGE = 12;
 const rounded = (bonus, at) => (at === MAGIC_DAMAGE ? Math.round(bonus * 10) / 10 : Math.round(bonus));
@@ -149,6 +176,7 @@ const givesBack = ({ group }, level) => Math.floor(spent(level > mostFor({ group
 /** The level something keeps when it turns into something of another group: never worth more tokens than went into it, nor above its highest. */
 function carried(level, from, to) {
   if (from === to) return level;
+  level = Math.min(level, MOST);
   let kept = Math.min(level, mostFor({ group: to }));
   while (kept > 0 && spent(to, kept) > spent(from, level)) kept--;
   return kept;
@@ -169,4 +197,19 @@ const SOMETIMES = 1 / 3, BELOW_DAEMONHEIM = 1 / 25;
 /** How many shards one kill of a boss brings, or of one below Daemonheim, which has no name here. `roll` answers a number from 0 up to 1. */
 const shardsFrom = (boss, roll) => (!boss ? (roll() < BELOW_DAEMONHEIM ? 1 : 0) : HARDEST.has(boss) ? 3 : HARDER.has(boss) ? 1 : roll() < SOMETIMES ? 1 : 0);
 
-module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, isTool, mostFor, tryFor, extra, rounded, speedOf, sooner, paysFor, givesBack, carried, related, shardsFrom };
+/** The raids and top bosses that have a core: how often one of the three kinds, and which of its own a raid has besides, by OWN. */
+const FROM_RAID = 1 / 50, FROM_TOP = 1 / 150, OWN = 1 / 100, SHARED = ["melee", "ranged", "magic"];
+const FROM = new Map([
+  ...[["Chambers of Xeric", "twisted"], ["Chambers of Xeric: Challenge Mode", "twisted"], ["Theatre of Blood", "vitur"], ["Theatre of Blood: Hard Mode", "vitur"], ["Tombs of Amascut", "tumeken"], ["Tombs of Amascut: Expert Mode", "tumeken"], ["Fractured Archive"]].map(([boss, own]) => [boss, { shared: FROM_RAID, own }]),
+  ...["Nex", "The Nightmare", "Phosani's Nightmare", "Yama", "Sol Heredit"].map((boss) => [boss, { shared: FROM_TOP }]),
+]);
+/** Which core a kill brings, or null. One roll decides, so never two. */
+function coreFrom(boss, roll) {
+  const from = FROM.get(boss);
+  if (!from) return null;
+  const { shared, own } = from, at = roll();
+  if (at < shared) return SHARED[Math.floor((at / shared) * SHARED.length)];
+  return own && at < shared + OWN ? own : null;
+}
+
+module.exports = { TOKEN, SHARD, CORES, MOST, ASCENDED, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, isTool, mostFor, tryFor, ascensionOf, extra, rounded, speedOf, sooner, paysFor, givesBack, carried, related, shardsFrom, coreFrom };

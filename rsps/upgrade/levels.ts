@@ -12,6 +12,12 @@ const LISTS = new Map<number, Place>([
 const WORN = [0, 1, 2, 3, 4, 5, 7, 9, 10, 12, 13];
 const WORN_AT = new Map([[387, 15], [84, 10]].flatMap(([group, first]) => WORN.map((slot, i): [number, number] => [uid(group, first + i), slot])));
 
+/** The level of an ascended weapon: one above (V). */
+export const ASCENDED = 6;
+/** The name of an ascended weapon in place of its own at the end of a menu's line, as `named` in Rules.Upgrade.js has it: "Use Coins -> Ascended Zaryte Crossbow". */
+export const ascend = (words: string): string => words.replace(/(\s*)([^<>]+?)(<\/col>)?$/, (whole, space: string, name: string, end = "") =>
+    name.startsWith("Ascended ") ? whole : `${space}Ascended ${name.replace(/^ascension /i, "").replace(/(^|[\s-])(?!(?:of|the) )([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase())}${end}`);
+
 const known = new Map<string, number>(), souls = new Map<string, number>();
 const keyOf = (place: Place, slot: number, item: number) => `${place}:${slot}:${item}`;
 

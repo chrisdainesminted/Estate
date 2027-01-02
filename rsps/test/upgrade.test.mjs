@@ -35,7 +35,7 @@ test("harder bosses have more shards", () => {
   assert.deepEqual([Rules.shardsFrom("Nex", () => 0.9), Rules.shardsFrom("Vorkath", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.1), Rules.shardsFrom(null, () => 0.039), Rules.shardsFrom(null, () => 0.04)], [3, 1, 0, 1, 1, 0]);
 });
 
-const GREATAXE = 21, PICKAXE = 22, INFERNAL = 23, SCIMITAR = 24, LENT_AXE = 25, AXE = 26;
+const GREATAXE = 21, PICKAXE = 22, INFERNAL = 23, SCIMITAR = 24, LENT_AXE = 25, AXE = 26, RAPIER = 27, HOLY = 28, BAG = 29, CORE = Rules.CORES.melee.item;
 const WHIP = 1, WHIP_NOTE = 2, MIX = 3, FURY = 4, TORTURE = 5, RANCOUR = 6, BREAD = 7, TOKEN = Rules.TOKEN.item, SHARD = Rules.SHARD.item, RUNITE = Rules.KINDS.melee.item;
 const NECK = [15, 15, 15, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 2];
 const THINGS = {
@@ -44,6 +44,8 @@ const THINGS = {
   [GREATAXE]: { name: "Dharok's greataxe", slot: WEAPON, bonuses: swing(103, 105), price: 1_243_120 }, [SCIMITAR]: { name: "Dragon scimitar", slot: WEAPON, bonuses: swing(67, 66), price: 59_576 },
   [PICKAXE]: { name: "Dragon pickaxe", slot: WEAPON, bonuses: swing(38, 42), price: 558_473 }, [INFERNAL]: { name: "Infernal pickaxe (uncharged)", slot: WEAPON, bonuses: swing(38, 42), price: 99_800 },
   [AXE]: { name: "Crystal axe", slot: WEAPON, bonuses: swing(38, 42), price: 520_000 }, [LENT_AXE]: { name: "Crystal axe", slot: WEAPON, bonuses: swing(38, 42), price: 1 },
+  [RAPIER]: { name: "Ghrazi rapier", slot: WEAPON, bonuses: [94, 55, 0, 0, 0, 0, 0, 0, 0, 0, 89, 0, 0, 0], price: 9e7 }, [HOLY]: { name: "Holy ghrazi rapier", slot: WEAPON, bonuses: [94, 55, 0, 0, 0, 0, 0, 0, 0, 0, 89, 0, 0, 0], price: 9e7 },
+  [BAG]: { name: "Looting bag" }, ...Object.fromEntries(Object.values(Rules.CORES).map(({ item, name }) => [item, { name, stacks: true }])),
   [BREAD]: { name: "Bread" }, [TOKEN]: { name: "Upgrade token", stacks: true }, [SHARD]: { name: "Rune shard", stacks: true }, [RUNITE]: { name: "Runite bar", stacks: true },
 };
 class Item {
@@ -51,6 +53,7 @@ class Item {
   getId() { return this.id; }
   setId(id) { this.id = id; return this; }
   getAmount() { return this.amount; }
+  getMeta() { return this.meta; }
   getMetaValue(key) { return this.meta[key]; }
   setMetaValue(key, value) { if (value === undefined) delete this.meta[key]; else this.meta[key] = value; return this; }
   getDefinition() { return definition(this.id); }
@@ -76,7 +79,7 @@ function game({ pack = [], worn = [] } = {}) {
     const inventory = container(28, ...pack), equipment = container(14, ...worn), bank = container(10), offer = container(28), said = [], sent = [], kept = new Map();
     const player = {
       said, sent, at, offer, inventory, equipment, bank, isRegistered: () => true, getInventory: () => inventory, getEquipment: () => equipment, getBanks: () => [bank], getBank: () => bank, sendMessage: (words) => said.push(words), getInterfaceId: () => -1,
-      getTrading: () => ({ getState: () => 0, getContainer: () => offer, getInteract: () => null }), getAttribute: (key) => kept.get(key), setAttribute: (key, value) => kept.set(key, value), performGraphic() {}, getDialogueManager: () => ({ startDialogues: ({ lines }) => said.push(...lines) }), getPrivateArea: () => null,
+      getTrading: () => ({ getState: () => 0, getContainer: () => offer, getInteract: () => null }), attributes: kept, getAttribute: (key) => kept.get(key), setAttribute: (key, value) => kept.set(key, value), performGraphic() {}, getDialogueManager: () => ({ startDialogues: ({ lines }) => said.push(...lines) }), getPrivateArea: () => null,
       getLocation: () => ({ getX: () => player.at[0], getY: () => player.at[1], getZ: () => 0 }), getSession: () => ({ sendClientPacket: (packet) => sent.push(packet) }), getDisplayName: () => "Hero",
       getPacketSender: () => new Proxy({}, { get: (_, name) => (name === "getVarp" ? () => 0 : () => player.getPacketSender()) }),
     };
@@ -145,7 +148,7 @@ function start(options, roll) {
     if (name === "../prestige/Owed.Prestige") return require("../prestige/server/Owed.Prestige.js");
     if (name === "../dungeoneering/Common.Dungeoneering") return { everyTick: (act) => looks.push(act) };
     if (name === "../prestige/Boons.Prestige") return require("../prestige/server/Boons.Prestige.js");
-    if (name === "./Window.Upgrade") return { make: (press) => { world.press = press; return { panel: { register() {}, isOpen: () => world.open }, wheel: {}, show: (_, view) => { world.view = view; } }; } };
+    if (name === "./Window.Upgrade") return { make: (press) => { world.press = press; return { panel: { register() {}, close() {}, isOpen: () => world.open }, wheel: {}, show: (_, view) => { world.view = view; } }; } };
     return usual.call(this, name, ...rest);
   };
   try {
@@ -232,12 +235,12 @@ test("shards from bosses reach the pack, and those from below Daemonheim the ban
 });
 
 test("an upgraded item never goes to somebody else", async () => {
-  const world = start({ pack: [new Item(WHIP), new Item(WHIP)] }, { now: 0 }), { player, on } = world, [first, second] = player.inventory.slots, killer = world.join();
+  const world = start({ pack: [new Item(WHIP), new Item(WHIP)] }, { now: 0 }), { player, on } = world, [first, second] = player.inventory.slots;
   Levels.setLevel(first, 5); Levels.setLevel(second, 2);
-  const die = (item, more) => { on.onPlayerDeathItemDrop({ player, killer, item, kept: false, shouldDropItems: true, ...more }); return Levels.levelOf(item); };
-  // One that's kept keeps its level, and so does one that waits in a grave.
-  assert.deepEqual([die(first, { kept: true }), die(first, { killer: null }), die(first, { shouldDropItems: false })], [5, 5, 5]);
-  assert.equal(die(first), 0);
+  // Told only as it goes to the killer: one that's kept or waits in a grave never gets here.
+  assert.equal(on.onPlayerDeathItemDrop, undefined);
+  on["upgrade2010:taken"]({ player, item: first });
+  assert.equal(Levels.levelOf(first), 0);
   assert.match(player.said.at(-1), /left your Abyssal whip \(V\)/);
   assert.equal(Levels.levelOf(second), 2);
   // Trades, stakes and the ground each ask for the level.
@@ -289,6 +292,7 @@ test("the station's window has a drawing for everything on it", async () => {
   const whip = classify("Abyssal whip");
   assert.deepEqual([0, 1, 2, 3, 4].map((level) => Rules.tryFor(whip, level).chance), CHANCES);
   for (let id = 31193; id <= 31241; id++) assert.ok(drawn.has(id), `${id}`);
+  for (let id = 31276; id <= 31279; id++) assert.ok(drawn.has(id), `${id}`);
 });
 
 const numbers = (thing) => [0, 1, 2, 3, 4].map((level) => { const next = Rules.tryFor(thing, level); return next && [next.chance, ...next.costs.map(({ need }) => need)]; });
@@ -377,4 +381,116 @@ test("tools turn into each other, and dragon boots never come out above III", ()
   for (const [before, now] of [["Dragon axe", "Infernal axe"], ["Dragon pickaxe", "Crystal pickaxe"], ["Crystal harpoon (inactive)", "Dragon harpoon"], ["Dragon felling axe", "Crystal felling axe"], ["Infernal axe", "Infernal axe (uncharged)"], ["Dragon boots", "Primordial boots"]]) assert.ok(Rules.related(before, now), `${before} ${now}`);
   assert.ok(!Rules.related("Dragon axe", "Infernal pickaxe"));
   assert.deepEqual([Rules.carried(3, 0, 0), Rules.carried(5, 0, 0), Rules.carried(3, 0, 2), Rules.carried(5, 2, 0), Rules.carried(1, 2, 0)], [3, 5, 1, 3, 1]);
+});
+
+test("only weapons of raids and top bosses ascend, each with its own kind of core", () => {
+  const ranged = [0, 0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 20, 0, 0], magic = [0, 0, 0, 35, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0];
+  for (const [name, core, bonuses] of [["Osmumten's fang (or)", "melee"], ["Holy ghrazi rapier", "melee"], ["Zaryte crossbow", "ranged", ranged], ["Kodai wand", "magic", magic], ["Twinflame staff", "magic"], ["Twisted bow", "twisted", ranged], ["Sanguine scythe of vitur", "vitur"], ["Scythe of vitur (uncharged)", "vitur"], ["Tumeken's shadow (uncharged)", "tumeken", magic], ["Solgrim's spear", "melee"]]) assert.equal(classify(name, bonuses && { bonuses }).core, core, name);
+  for (const name of ["Abyssal whip", "Armadyl godsword", "Dragon claws", "Dharok's greataxe", "Dragon scimitar", "Dragon pickaxe", "Chaotic rapier", "Arclight", "Scorching bow", "Purging staff"]) assert.equal(classify(name).core, undefined, name);
+  assert.equal(classify("Torva platebody", { slot: BODY }).core, undefined);
+  // Only at V, for a core and what the try for V took.
+  const fang = classify("Osmumten's fang");
+  assert.deepEqual([0, 1, 2, 3, 4, 6].map((level) => Rules.ascensionOf(fang, level)), [null, null, null, null, null, null]);
+  assert.deepEqual(Rules.ascensionOf(fang, 5).map(({ id, need }) => [id, need]), [[CORE, 1], [TOKEN, 720], [SHARD, 16], [RUNITE, 60]]);
+  assert.equal(Rules.ascensionOf(classify("Abyssal whip"), 5), null);
+  assert.deepEqual(["Zaryte crossbow", "Scythe of vitur (uncharged)", "Osmumten's fang (or)", "Ascension crossbows"].map((name) => Rules.named(name, Rules.ASCENDED)), ["Ascended Zaryte Crossbow", "Ascended Scythe of Vitur (uncharged)", "Ascended Osmumten's Fang (or)", "Ascended Crossbows"]);
+  assert.deepEqual(Rules.extra([100, -5], Rules.ASCENDED).map(Math.round), [28, 0]);
+  assert.deepEqual([Rules.carried(6, 3, 3), Rules.carried(6, 4, 2) <= 5], [6, true]);
+});
+
+test("raids have a core in 1 of 50 and their own in 1 of 100, top bosses one in 150", () => {
+  const share = (boss) => { const found = {}; for (let i = 0; i < 30_000; i++) { const core = Rules.coreFrom(boss, () => (i + 0.5) / 30_000); if (core) found[core] = (found[core] ?? 0) + 1; } return found; };
+  const shared = { melee: 200, ranged: 200, magic: 200 };
+  for (const [boss, own] of [["Chambers of Xeric", "twisted"], ["Theatre of Blood: Hard Mode", "vitur"], ["Tombs of Amascut: Expert Mode", "tumeken"]]) assert.deepEqual(share(boss), { ...shared, [own]: 300 });
+  assert.deepEqual(share("Fractured Archive"), shared);
+  for (const boss of ["Nex", "The Nightmare", "Yama", "Sol Heredit"]) assert.deepEqual(Object.values(share(boss)).reduce((sum, n) => sum + n), 200);
+  for (const boss of ["Zulrah", "Tombs of Amascut: Entry Mode", "Theatre of Blood: Entry Mode", "constructor", null]) assert.deepEqual(share(boss), {});
+});
+
+const readyToRise = (...more) => [new Item(RAPIER), new Item(CORE, 2), new Item(TOKEN, 1000), new Item(SHARD, 20), new Item(RUNITE, 100), ...more];
+test("ascending asks first, always works, takes its cost once and can't be undone", () => {
+  const world = start({ pack: readyToRise() }, { now: 0.999 }), { player, press, on, asked, spawned } = world, [rapier] = player.inventory.slots, saved = [];
+  const emit = world.api.emitCustomEvent;
+  world.api.emitCustomEvent = (name, what) => { if (name === "persistence:save") saved.push(what.player); else emit?.(name, what); };
+  const left = () => [CORE, TOKEN, SHARD, RUNITE].map(player.inventory.getAmount);
+  Levels.setLevel(rapier, 5);
+  on["upgrade2010:open"]({ player });
+  assert.deepEqual([world.view.rises, world.view.full, world.view.name, world.view.chance, world.view.costs.length], [true, false, "Ghrazi rapier (V)", undefined, 4]);
+  assert.deepEqual(world.view.lines[0], ["Stab attack", "112.8", "120.3"]);
+  press.go(player);
+  const [, , yes, , no] = asked.at(-1);
+  assert.deepEqual([left(), Levels.levelOf(rapier)], [[2, 1000, 20, 100], 5]);
+  no();
+  assert.equal(Levels.levelOf(rapier), 5);
+  // Not from far away, and not once it's in the bank.
+  const { at } = player; player.at = [3200, 3200]; yes(); player.at = at;
+  player.inventory.slots[0] = new Item(-1, 0); yes(); player.inventory.slots[0] = rapier;
+  assert.deepEqual([left(), Levels.levelOf(rapier), saved.length], [[2, 1000, 20, 100], 5, 0]);
+  yes(); yes();
+  assert.deepEqual([left(), Levels.levelOf(rapier), saved], [[1, 280, 4, 40], 6, [player]]);
+  assert.match(player.said.at(-1), /an Ascended Ghrazi Rapier now/);
+  assert.deepEqual([world.view.state, world.view.full, world.view.most, world.view.lines[0]], ["risen", true, 5, ["Stab attack", "120.3"]]);
+  press.go(player);
+  assert.match(player.said.at(-1), /ascended already/);
+  // The mage can do nothing with it, nor can what takes some weapons apart.
+  const count = asked.length;
+  on.onItemOnNpc({ player, target: spawned[0], slot: 0, itemId: RAPIER });
+  assert.match(player.said.at(-1), /Nobody can undo that/);
+  on.onBeforeNpcInteraction({ player, npc: spawned[0], clickType: 1 });
+  assert.deepEqual([asked.length, Levels.levelOf(rapier)], [count, 6]);
+  const revert = { player, item: rapier, option: "Revert" }, wield = { player, item: rapier, option: "Dismantle" };
+  on.onItemAction(revert); on.onItemAction(wield);
+  assert.deepEqual([revert.handled, wield.handled], [true, undefined]);
+  const all = [94, 55, 0, 0, 0, 0, 0, 0, 0, 0, 89, 0, 0, 0]; player.equipment.slots[0] = rapier; Levels.strengthen({ player, bonuses: all });
+  assert.deepEqual([all[0], all[10]], [120, 114]);
+});
+
+test("without the core nothing happens, and an abyssal whip has no more than V", () => {
+  const { player, press, on, asked } = start({ pack: [new Item(RAPIER), ...supplies(), new Item(WHIP)] }, { now: 0 }), [rapier] = player.inventory.slots;
+  Levels.setLevel(rapier, 5);
+  press.go(player);
+  assert.match(player.said.at(-1), /1 x Melee Core, 620 x Upgrade token/);
+  assert.equal(asked.length, 0);
+  Levels.setLevel(player.inventory.slots[4], 5); player.inventory.slots[0] = new Item(-1, 0);
+  press.go(player);
+  assert.match(player.said.at(-1), /Abyssal whip \(V\) is at max level/);
+});
+
+test("an ascended weapon stays one when it is made anew, and never becomes two", () => {
+  const { core, player } = game({ pack: [new Item(RAPIER), new Item(BAG)] }), pack = player.inventory.slots, tick = () => Levels.look(player);
+  Levels.init(core);
+  Levels.setLevel(pack[0], 6); tick();
+  const first = pack[0];
+  pack[0] = new Item(HOLY); tick();
+  assert.equal(Levels.levelOf(pack[0]), 6);
+  // In a bag in the pack, or in one that only the player's own attributes know of, it is still there.
+  for (const keep of [(one) => { pack[1].setMetaValue("looting-bag:items", [{ id: one.id, amount: 1, meta: { ...one.meta } }]); }, (one) => player.setAttribute("pet-bag", [{ id: one.id, amount: 1, meta: { ...one.meta } }])]) {
+    pack[0] = new Item(RAPIER, 1, first.meta); pack[1] = new Item(BAG); player.attributes.clear(); tick();
+    keep(pack[0]); pack[0] = new Item(HOLY); tick();
+    assert.equal(Levels.levelOf(pack[0]), 0);
+  }
+});
+
+test("a core from a boss reaches the pack or waits, and everybody hears of it once", () => {
+  const luck = { now: 0.001 }, world = start({ pack: Array.from({ length: 28 }, () => new Item(BREAD)) }, luck), { player, on, tick } = world, told = [];
+  world.core.ChatType = { BROADCAST: 1 };
+  player.getPacketSender = () => new Proxy({}, { get: (_, name) => (name === "sendTypedMessage" ? (_, text) => told.push(text) : () => 0) });
+  player.bank.slots.forEach((_, i) => { player.bank.slots[i] = new Item(BREAD); });
+  on["prestige2010:killed"]({ player, boss: "Theatre of Blood" });
+  luck.now = 0.025; on["prestige2010:killed"]({ player, boss: "Theatre of Blood" });
+  luck.now = 0.5; on["prestige2010:killed"]({ player, boss: "Theatre of Blood" });
+  assert.deepEqual(told, ["Hero found a Melee Core at Theatre of Blood!", "Hero found a Vitur Core at Theatre of Blood!"]);
+  tick(); tick();
+  assert.equal(player.inventory.getAmount(CORE), 0);
+  for (let i = 0; i < 3; i++) player.inventory.slots[i] = new Item(-1, 0);
+  tick(); tick();
+  assert.deepEqual([player.inventory.getAmount(CORE), player.inventory.getAmount(Rules.CORES.vitur.item)], [1, 1]);
+});
+
+test("the game's menus have the same name as the station", async () => {
+  const { ascend } = await import("../upgrade/levels.ts");
+  assert.equal(ascend("<col=ff9040>Zaryte crossbow</col>"), "<col=ff9040>Ascended Zaryte Crossbow</col>");
+  assert.equal(ascend(ascend("<col=ff9040>Scythe of vitur (uncharged)")), "<col=ff9040>Ascended Scythe of Vitur (uncharged)");
+  assert.equal(ascend("<col=ff9040>Coins</col><col=ffffff> -> <col=ff9040>Osmumten's fang</col>"), "<col=ff9040>Coins</col><col=ffffff> -> <col=ff9040>Ascended Osmumten's Fang</col>");
+  for (const name of ["Ascension crossbows", "Tonalztics of ralos", "Bow of faerdhinen (c)"]) assert.equal(ascend(name), Rules.named(name, Rules.ASCENDED));
 });

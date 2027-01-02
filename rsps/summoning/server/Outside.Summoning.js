@@ -140,6 +140,11 @@ class Follower extends Familiars.Familiar {
     if (this.player.getPrivateArea()) return "Your familiar can't take anything here.";
     return Things.isSummoning(id) || Common.core.ItemDefinition.forId(id).isTradeable() ? null : "Your familiar can't carry that for you.";
   }
+  /** It only remembers what things are and how many, so an upgrade would be gone. */
+  store(id, most) {
+    if (this.player.getInventory().getItems().some((item) => item?.getId() === id && item.getMetaValue?.("upgrade2010:level"))) return Common.message(this.player, "Your familiar can't carry upgraded items.");
+    super.store(id, most);
+  }
   giveBack(slot, all) {
     if (this.player.getPrivateArea()) return Common.message(this.player, "Your familiar can't give you anything here.");
     super.giveBack(slot, all);

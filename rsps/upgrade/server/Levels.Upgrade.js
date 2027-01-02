@@ -11,7 +11,7 @@ const kinds = new Map();
 /** What each player carried last time: every upgraded item, and how many there were of each thing that can be. */
 const last = new WeakMap();
 
-const levelOf = (item) => { const level = item?.getMetaValue?.(LEVEL); return Number.isInteger(level) ? Math.max(0, Math.min(Rules.MOST, level)) : 0; };
+const levelOf = (item) => { const level = item?.getMetaValue?.(LEVEL); return Number.isInteger(level) ? Math.max(0, Math.min(Rules.ASCENDED, level)) : 0; };
 const plainId = (id) => core.ItemDefinition.unnotedId(id);
 /** What the ring makes of an item, bank note or not: see `classify` in the rules. */
 function kindOf(id) {
@@ -34,11 +34,14 @@ function clear(player, item) {
 
 const held = (container) => (container?.getItems() ?? []).filter((item) => item && item.getId() > 0 && item.getAmount() > 0);
 const carriedBy = (player) => [player.getInventory(), player.getEquipment()];
-/** Whether an item with this mark is anywhere at all: with any player, in a bank, in a trade or on the ground. */
+const isIn = (what, mark) => { try { return Boolean(JSON.stringify(what)?.includes(mark)); } catch { return false; } };
+/** Whether an item with this mark is anywhere at all: with any player, in a bank, in a trade, on the ground, or in a bag or something else that one of these keeps. */
 function exists(mark) {
-  const has = (container) => held(container).some((item) => item.getMetaValue(MARK) === mark);
+  const has = (container) => held(container).some((item) => isIn(item.getMeta(), mark));
   for (const player of core.World.getPlayers()) if (player && [...carriedBy(player), ...player.getBanks(), player.getTrading?.()?.getContainer()].some(has)) return true;
-  return [...(core.World.getItems?.() ?? [])].some((ground) => ground?.getItem?.()?.getMetaValue?.(MARK) === mark);
+  // What a player keeps elsewhere is among their attributes.
+  if ([...core.World.getPlayers()].some((player) => player?.attributes && [...player.attributes.values()].some((value) => value && typeof value === "object" && isIn(value, mark)))) return true;
+  return [...(core.World.getItems?.() ?? [])].some((ground) => isIn(ground?.getItem?.()?.getMeta?.(), mark));
 }
 
 /** Moves the level of anything that turned into something else since the last tick. Answers whether it did. */
@@ -59,7 +62,7 @@ function look(player) {
     const name = core.ItemDefinition.forId(old.id).getName();
     const now = plain.find(({ item }) => item.getId() !== old.id && plainId(item.getId()) !== plainId(old.id) && !levelOf(item) && counts.get(item.getId()) > (before.counts.get(item.getId()) ?? 0) && Rules.related(name, core.ItemDefinition.forId(item.getId()).getName()));
     if (!now || exists(mark)) continue;
-    const level = Rules.carried(old.level, kindOf(old.id).group, kindOf(now.item.getId()).group);
+    const group = kindOf(now.item.getId()).group, level = Rules.carried(old.level, kindOf(old.id)?.group ?? group, group);
     if (!level) continue;
     now.item.setMetaValue(MARK, mark);
     setLevel(now.item, level);

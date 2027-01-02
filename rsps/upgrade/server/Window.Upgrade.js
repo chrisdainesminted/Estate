@@ -6,7 +6,7 @@ const GROUP = 30124, COLUMNS = 3, ROWS = 7, PAGE = COLUMNS * ROWS, LINES = 4;
 /** Where things stand, inside the frame: the middle of the wheel, and where the left and right sides begin. */
 const MIDDLE = [247, 126], LEFT = 3, RIGHT = 349, WIDE = 142, WHEEL = 188, BURST = WHEEL + 40, PIP = 32;
 /** The drawings of `windows/wheel.mjs`. */
-const ART = { wheels: { 90: 31194, 75: 31195, 60: 31196, 45: 31197, 30: 31198 }, full: 31199, pointer: 31200, upgrade: 31201, turning: 31202, again: 31203, max: 31204, off: 31205, on: 31210, won: 31215, lost: 31216, slot: 31217, chosen: 31218, cost: 31219, back: 31220, next: 31221, burst: 31222 };
+const ART = { wheels: { 90: 31194, 75: 31195, 60: 31196, 45: 31197, 30: 31198 }, full: 31199, pointer: 31200, upgrade: 31201, turning: 31202, again: 31203, max: 31204, off: 31205, on: 31210, won: 31215, lost: 31216, slot: 31217, chosen: 31218, cost: 31219, back: 31220, next: 31221, burst: 31222, ascend: 31276, ascended: 31277, risen: 31278, light: 31279 };
 
 /** `press.choose(player, which)`, `press.go(player)`: what the window's parts do. */
 function make(press) {
@@ -20,7 +20,7 @@ function make(press) {
   const panel = new Panel(GROUP, "Upgrading Station", (p) => {
     const small = { textColor: DIM, fontId: 494 }, middle = { xTextAlignment: 1 };
     // Drawings load when they're first drawn. These lie as single dots behind the first slot, so that none is missing when it's needed.
-    const later = [...Object.values(ART.wheels), ART.full, ART.turning, ART.again, ART.max, ART.won, ART.lost, ART.chosen, ...Array.from({ length: MOST }, (_, i) => ART.on + i), ...Array.from({ length: 20 }, (_, i) => ART.burst + i)];
+    const later = [...Object.values(ART.wheels), ART.full, ART.turning, ART.again, ART.max, ART.won, ART.lost, ART.chosen, ART.ascend, ART.ascended, ART.risen, ART.light, ...Array.from({ length: MOST }, (_, i) => ART.on + i), ...Array.from({ length: 20 }, (_, i) => ART.burst + i)];
     later.forEach((art) => p.picture([LEFT + 30, 66, 1, 1], art));
     // What they have, a page at a time.
     p.text([LEFT, 29, WIDE, 18], "Your gear", { ...middle, textColor: GOLD, fontId: 496 });
@@ -40,26 +40,30 @@ function make(press) {
     const empty = p.text([RIGHT + 6, 90, WIDE - 12, 120], "You carry and wear<br>nothing that can be<br>upgraded.<br><br>Bring Barrows, dragon<br>gear or tools, or what<br>is as good as a whip.", { ...middle, lineHeight: 15 });
     // The wheel: only the coloured part turns. What flies off it lies under the item.
     const hidden = { isHidden: true, hidden: true };
-    const wheels = Object.fromEntries([...Object.entries(ART.wheels), ["full", ART.full]].map(([chance, art]) => [chance, p.picture(around(MIDDLE, WHEEL), art, undefined, hidden)]));
+    const wheels = Object.fromEntries([...Object.entries(ART.wheels), ["full", ART.full], ["light", ART.light]].map(([chance, art]) => [chance, p.picture(around(MIDDLE, WHEEL), art, undefined, hidden)]));
     const burst = p.picture(around(MIDDLE, BURST), ART.burst, undefined, hidden);
     const icon = p.icon(around([MIDDLE[0], MIDDLE[1] + 1], 81, 72));
     const pointer = p.picture(around([MIDDLE[0], MIDDLE[1] - 96], 56), ART.pointer);
-    const signs = { won: p.picture(around([MIDDLE[0], MIDDLE[1] + 52], 196, 34), ART.won, undefined, hidden), lost: p.picture(around([MIDDLE[0], MIDDLE[1] + 52], 196, 34), ART.lost, undefined, hidden) };
+    const signs = Object.fromEntries(["won", "lost", "risen"].map((one) => [one, p.picture(around([MIDDLE[0], MIDDLE[1] + 52], 196, 34), ART[one], undefined, hidden)]));
     const chance = p.text([MIDDLE[0] - 95, 230, 190, 16], "", { ...middle, fontId: 496 });
     // One row for each highest level, so that every row stands in the middle.
     const pips = [3, 4, 5].map((most) => Array.from({ length: most }, (_, i) => [ART.off, ART.on].map((art) => p.picture(around([MIDDLE[0] + (i - (most - 1) / 2) * PIP, 260], PIP), art + i, undefined, hidden))));
     const at = around([MIDDLE[0], 293], 180, 30);
     p.presses.set(p.box(at, { opacity: 255, actions: ["Upgrade"], flags: 2 }), press.go);
-    const buttons = Object.fromEntries(["upgrade", "turning", "again", "max"].map((one) => [one, p.picture(at, ART[one], undefined, one === "upgrade" ? {} : hidden)]));
+    // Over the other one, for a weapon that can be ascended.
+    const rise = p.box(at, { opacity: 255, actions: ["Ascend"], flags: 2, ...hidden });
+    p.presses.set(rise, press.go);
+    const buttons = Object.fromEntries(["upgrade", "turning", "again", "max", "ascend", "ascended"].map((one) => [one, p.picture(at, ART[one], undefined, one === "upgrade" ? {} : hidden)]));
     // What a try brings, and what it takes.
     const name = p.text([RIGHT + 4, 30, WIDE - 8, 32], "", { ...middle, textColor: GOLD, fontId: 496, lineHeight: 15 }), step = p.text([RIGHT, 62, WIDE, 16], "", middle);
     const lines = Array.from({ length: LINES }, (_, i) => [p.text([RIGHT + 6, 82 + i * 15, 90, 15], "", small), p.text([RIGHT + 40, 82 + i * 15, WIDE - 46, 15], "", { fontId: 494, xTextAlignment: 2 })]);
-    const costs = [0, 1, 2].map((i) => {
+    // The fourth is for an ascension, which has no note.
+    const costs = [0, 1, 2, 3].map((i) => {
       const y = 148 + i * 39;
       return { all: [p.picture([RIGHT + 6, y, 130, 36], ART.cost)], icon: p.icon([RIGHT + 8, y + 2, 36, 32]), count: p.text([RIGHT + 43, y + 3, 96, 16], ""), have: p.text([RIGHT + 43, y + 18, 96, 14], "", small) };
     });
     const note = p.text([RIGHT, 268, WIDE, 34], "", { ...small, ...middle, lineHeight: 14 });
-    return { flip, slots, empty, wheels, burst, icon, pointer, signs, chance, pips, buttons, name, step, lines, costs, note };
+    return { flip, slots, empty, wheels, burst, icon, pointer, signs, chance, pips, rise, buttons, name, step, lines, costs, note };
   }, "gold");
 
   function things(player, view) {
@@ -72,27 +76,28 @@ function make(press) {
     });
   }
   /**
-   * `view`: `things` [{ id }…] to choose from, `which` is chosen, and of that one `name`, `level`, `most` (how many pips), `full`, `lines`
+   * `view`: `things` [{ id }…] to choose from, `which` is chosen, and of that one `name`, `level`, `most` (how many pips), `full`, `rises` (when the next step is an ascension), `lines`
    * [what, now, then], `costs` [{ id, short, need, have }…] and `chance` in per cent. While the wheel turns `state` is
-   * "turning", and then "won" or "lost" for a moment.
+   * "turning", and then "won" or "lost" for a moment; right after an ascension it is "risen".
    */
   function show(player, view) {
     if (!panel.isOpen(player)) { pages.delete(player); panel.open(player); }
     seen.set(player, view);
-    const { empty, wheels, burst, icon, pointer, signs, chance, pips, buttons, name, step, lines, costs, note } = panel.parts, one = view.things[view.which], { state } = view, level = view.level ?? 0;
+    const { empty, wheels, burst, icon, pointer, signs, chance, pips, rise, buttons, name, step, lines, costs, note } = panel.parts, one = view.things[view.which], { state } = view, level = view.level ?? 0, ascended = level > MOST;
     things(player, view);
     panel.show(player, empty, !view.things.length).show(player, icon, Boolean(one));
     if (one) player.getPacketSender().sendItemOnInterface(icon, one.id, 0, 1);
-    for (const [which, picture] of Object.entries(wheels)) panel.show(player, picture, which === (view.chance ? `${view.chance}` : "full"));
+    for (const [which, picture] of Object.entries(wheels)) panel.show(player, picture, which === (view.chance ? `${view.chance}` : view.rises || ascended ? "light" : "full"));
     panel.show(player, pointer, Boolean(view.chance));
-    if (state !== "won" && state !== "lost") panel.show(player, burst, false);
-    for (const which of ["won", "lost"]) panel.show(player, signs[which], state === which);
-    const shown = !one ? "upgrade" : view.full ? "max" : state === "turning" ? "turning" : state === "lost" ? "again" : "upgrade";
+    if (!(state in signs)) panel.show(player, burst, false);
+    for (const [which, sign] of Object.entries(signs)) panel.show(player, sign, state === which);
+    panel.show(player, rise, Boolean(view.rises));
+    const shown = !one ? "upgrade" : view.rises ? "ascend" : ascended ? "ascended" : view.full ? "max" : state === "turning" ? "turning" : state === "lost" ? "again" : "upgrade";
     for (const [which, picture] of Object.entries(buttons)) panel.show(player, picture, which === shown);
     for (const row of pips) { const right = row.length === (view.most ?? MOST); row.forEach(([off, on], i) => panel.show(player, off, right && i >= level).show(player, on, right && i < level)); }
-    panel.say(player, chance, view.full ? `<col=${INK.green}>Max level</col>` : view.chance ? `Success rate <col=${view.chance >= 60 ? INK.green : view.chance >= 40 ? INK.gold : INK.red}>${view.chance}%</col>` : "");
-    panel.say(player, name, view.name ?? "").say(player, step, !one || view.full || state === "won" ? "" : `${level ? `(${NUMERALS[level]})` : "Not upgraded"} <col=${INK.dim}>to</col> <col=${INK.green}>(${NUMERALS[level + 1]})</col>`);
-    lines.forEach(([what, words], i) => { const line = view.lines?.[i]; panel.say(player, what, (line?.[0] ?? "").replace("defence", "def.").replace(/ged strength/, "ged str.")).say(player, words, line ? (line[2] === undefined ? `${line[1]}` : `${line[1]} <col=${INK.dim}>to</col> <col=${INK.green}>${line[2]}</col>`) : ""); });
+    panel.say(player, chance, view.rises || ascended ? `<col=${INK.green}>${ascended ? "Ascended" : "Always works"}</col>` : view.full ? `<col=${INK.green}>Max level</col>` : view.chance ? `Success rate <col=${view.chance >= 60 ? INK.green : view.chance >= 40 ? INK.gold : INK.red}>${view.chance}%</col>` : "");
+    panel.say(player, name, view.name ?? "").say(player, step, !one || view.full || state === "won" ? "" : `${level ? `(${NUMERALS[level]})` : "Not upgraded"} <col=${INK.dim}>to</col> <col=${INK.green}>${view.rises ? "Ascended" : `(${NUMERALS[level + 1]})`}</col>`);
+    lines.forEach(([what, words], i) => { const line = view.lines?.[i]; panel.say(player, what, (line?.[0] ?? "").replace("defence", "def.").replace("Ranged attack", "Ranged att.").replace(/ged strength/, "ged str.")).say(player, words, line ? (line[2] === undefined ? `${line[1]}` : `${line[1]} <col=${INK.dim}>to</col> <col=${INK.green}>${line[2]}</col>`) : ""); });
     costs.forEach((part, i) => {
       const cost = view.costs?.[i];
       panel.show(player, [...part.all, part.icon], Boolean(cost));

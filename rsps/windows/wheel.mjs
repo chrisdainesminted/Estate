@@ -1,5 +1,5 @@
 // The drawings of the upgrading station: black stone in a gold frame, and the wheel that says whether an upgrade works.
-import { CHANCES, FRAMES, MIDDLE, PIP, SIDES, WHEEL, FIRST } from "./wheel-sizes.mjs";
+import { ASCENSION, CHANCES, FRAMES, MIDDLE, PIP, SIDES, WHEEL, FIRST } from "./wheel-sizes.mjs";
 
 const TURN = Math.PI * 2, INNER = 55, OUTER = 92;
 const spot = (r, turn) => [r * Math.sin(turn * TURN), -r * Math.cos(turn * TURN)].map((n) => n.toFixed(2)).join(" ");
@@ -10,7 +10,7 @@ function ring(from, to, start, end) {
 }
 export const DEFS = `<defs>
   <linearGradient id="gold" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".22" stop-color="#d9a441"/><stop offset=".45" stop-color="#7a4f14"/><stop offset=".6" stop-color="#f5d47c"/><stop offset=".82" stop-color="#96651b"/><stop offset="1" stop-color="#ffe9a6"/></linearGradient>
-  ${[["yes", "#0c5a30", "#23a35c", "#5fe096"], ["no", "#4d0c0f", "#a51f22", "#ee5a50"], ["full", "#5a3c10", "#c08a2c", "#ffe9a6"]].map(([id, deep, middle, light]) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${OUTER}"><stop offset=".5" stop-color="${deep}"/><stop offset=".85" stop-color="${middle}"/><stop offset="1" stop-color="${light}"/></radialGradient>`).join("")}
+  ${[["yes", "#0c5a30", "#23a35c", "#5fe096"], ["no", "#4d0c0f", "#a51f22", "#ee5a50"], ["full", "#5a3c10", "#c08a2c", "#ffe9a6"], ["light", "#2a1250", "#7a45c8", "#e0c8ff"]].map(([id, deep, middle, light]) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${OUTER}"><stop offset=".5" stop-color="${deep}"/><stop offset=".85" stop-color="${middle}"/><stop offset="1" stop-color="${light}"/></radialGradient>`).join("")}
   <radialGradient id="ground" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#2c261b"/><stop offset=".6" stop-color="#15120d"/><stop offset="1" stop-color="#080706"/></radialGradient>
   <radialGradient id="hub"><stop offset="0" stop-color="#c9a65a"/><stop offset=".55" stop-color="#4a3a1c"/><stop offset="1" stop-color="#0a0808"/></radialGradient>
   <linearGradient id="button" x2="0" y2="1"><stop offset="0" stop-color="#f7dc8c"/><stop offset=".5" stop-color="#c08a2c"/><stop offset="1" stop-color="#7a5012"/></linearGradient>
@@ -40,6 +40,8 @@ function wheel(chance) {
   return round(WHEEL, `<path d="${ring(INNER, OUTER, 0, share)}" fill="url(#yes)"/><path d="${ring(INNER, OUTER, share, 1)}" fill="url(#no)"/>${lines}${edge(0)}${edge(share)}`);
 }
 const whole = round(WHEEL, `<path d="${ring(INNER, OUTER, 0, 1)}" fill="url(#full)"/>`);
+/** The ring of an ascension: no chance on it, only light between gold points. */
+const light = round(WHEEL, `<path d="${ring(INNER, OUTER, 0, 1)}" fill="url(#light)"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${spot(INNER, (i - 0.22) / 12)}L${spot(i % 3 ? OUTER - 12 : OUTER - 2, i / 12)}L${spot(INNER, (i + 0.22) / 12)}Z" fill="url(#gold)" stroke="#1b1206"/>`).join("")}`);
 const pointer = round(56, `<path d="M-12-14H12L0 17Z" fill="#000" opacity=".5" filter="url(#near)" transform="translate(0 3)"/><path d="M-11-12H11L0 17Z" fill="#0c0906"/><path d="M-9-10.500H9L0 13Z" fill="url(#gold)"/><circle cy="-6" r="4" fill="#b01c22" stroke="#0c0906"/><circle cx="-1.200" cy="-7.200" r="1.200" fill="#fff" opacity=".75"/>`);
 const NUMERALS = ["I", "II", "III", "IV", "V"];
 const pip = (numeral, on) => round(PIP, `${on ? `<path d="M0-14L13 0L0 14L-13 0Z" fill="#e9c46a" filter="url(#near)" opacity=".7"/>` : ""}<path d="M0-13.500L12.500 0L0 13.500L-12.500 0Z" fill="${on ? "url(#button)" : "#0b0908"}" stroke="${on ? "#ffe9a6" : "#5e4a22"}"/>${words(0, 4, numeral, 11, on ? "#fff" : "#9c917a", 0)}`);
@@ -63,5 +65,6 @@ export function wheelPictures(width, height, grain) {
     ...NUMERALS.map((one, i) => [`wheel-level-${i + 1}-off`, pip(one, false)]), ...NUMERALS.map((one, i) => [`wheel-level-${i + 1}-on`, pip(one, true)]),
     ["wheel-success", banner("SUCCESS", "#46d07c")], ["wheel-failed", banner("FAILED", "#ff5f55")], ["wheel-slot", slot(false)], ["wheel-slot-chosen", slot(true)], ["wheel-cost", cost], ["wheel-back", arrow(-1)], ["wheel-on", arrow(1)],
     ...[true, false].flatMap((won) => Array.from({ length: FRAMES }, (_, i) => [`wheel-burst-${won ? "yes" : "no"}-${i}`, burst(won, i / FRAMES)]))];
-  return Object.fromEntries(all.map(([name, drawing], i) => [`${FIRST + i}-${name}`, drawing]));
+  const more = [["ascend", button("ASCEND")], ["ascended", button("ASCENDED", true)], ["ascend-done", banner("ASCENDED", "#cfa8ff")], ["ascend-light", light]];
+  return Object.fromEntries([...all.map(([name, drawing], i) => [`${FIRST + i}-${name}`, drawing]), ...more.map(([name, drawing], i) => [`${ASCENSION + i}-${name}`, drawing])]);
 }

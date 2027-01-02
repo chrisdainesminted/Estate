@@ -1,4 +1,12 @@
 [
+  { "id": 20, "date": "2027-01-02", "title": "Weapon Ascension", "lines": [
+    "A weapon from a raid or a boss that is at (V) can go one step further at the upgrading station: Ascended Zaryte Crossbow. It gets another 8% on its bonuses, for good.",
+    "It always works. It takes one core, and the same tokens, shards and supplies as the try for (V).",
+    "A Melee, Ranged or Magic Core comes from 1 in 50 raids, and from 1 in 150 kills of Nex, the Nightmare, Yama or Sol Heredit. Everybody in a team has their own chance.",
+    "The twisted bow, the scythe of vitur and Tumeken's shadow need a core of their own, 1 in 100 from the raid each comes from.",
+    "Nobody can take an ascended weapon from you. If a player kills you they get a plain one.",
+    "Familiars no longer carry upgraded items, because those lost their level."
+  ] },
   { "id": 19, "date": "2027-01-02", "title": "The characters in the windows breathe", "lines": [
     "The character in the game mode window and your pet in the prestige window now breathe and sway, slightly and slowly."
   ] },
