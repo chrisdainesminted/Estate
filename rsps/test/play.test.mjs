@@ -6,19 +6,25 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { BASE, BRANCH, putApp, REPO } from "../launcher/setup.mjs";
-import { playFile } from "../play/make.mjs";
+import { PIECES, pieces, SIZE, SUM } from "../setup/make.mjs";
 
 const here = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url)), read = (name) => readFileSync(here(name), "utf8");
-test("the file to open starts the script that stands below it", () => {
-  const file = playFile(), script = file.slice(file.lastIndexOf("#!PLAY") + 6);
-  assert.equal(script.replaceAll("\r\n", "\n").trim(), read("play/play.ps1").trim());
-  assert.ok(file.startsWith("@echo off\r\n") && !/[^\r]\n/.test(file));
-  assert.ok(file.indexOf("exit /b\r\n") < file.lastIndexOf("#!PLAY"));
+test("the setup fetches every byte of Electron once, and checks it", () => {
+  const all = pieces(), text = read("setup/setup.nsi");
+  assert.equal(all.length, PIECES);
+  all.reduce((next, [from, to, done]) => { assert.ok(from === next && to >= from && done < 100); return to + 1; }, 0);
+  assert.equal(all.at(-1)[1], SIZE - 1);
+  assert.ok(text.includes("-ne $\\'${SUM}$\\'") && /^[0-9a-f]{64}$/.test(SUM));
+  assert.match(text, /RequestExecutionLevel user/);
+});
+test("removing it never touches the players made on this PC", () => {
+  const gone = read("setup/setup.nsi").split("Section Uninstall")[1];
+  assert.doesNotMatch(gone, /(RMDir \/r|Delete) "\$INSTDIR(\\(tsps|backups)[^"]*)?"/);
 });
 test("the launcher gets the base that we build on, and never lists the world or opens it to others", () => {
   assert.ok(read("README.md").includes(BASE.slice(0, 7)));
-  for (const part of [REPO, BRANCH]) assert.ok(read("play/play.ps1").includes(part));
-  for (const name of ["play/play.ps1", ...readdirSync(here("launcher")).filter((one) => /js$/.test(one)).map((one) => `launcher/${one}`)]) assert.doesNotMatch(read(name), /WEBRTC|0\.0\.0\.0/, name);
+  for (const part of [REPO, BRANCH]) assert.ok(read("host/install.sh").includes(part));
+  for (const name of ["setup/setup.nsi", "host/install.sh", ...readdirSync(here("launcher")).filter((one) => /js$/.test(one)).map((one) => `launcher/${one}`)]) assert.doesNotMatch(read(name), /WEBRTC|0\.0\.0\.0/, name);
 });
 test("the launcher is copied whole, and says when something in it is new", (t) => {
   const app = mkdtempSync(join(tmpdir(), "launcher-")), repo = fileURLToPath(new URL("../..", import.meta.url));
@@ -43,5 +49,5 @@ test("the world saves and stops when the launcher leaves its sign", async (t) =>
   assert.deepEqual([code, said], [0, "on\nsaved\n"]);
 });
 test("the real website has no download", () => {
-  for (const name of readdirSync(here("website/page")).filter((one) => /\.(js|html|json)$/.test(one))) assert.doesNotMatch(read(`website/page/${name}`), /data-play|DominionPS\.(bat|zip)|\/play\//, name);
+  for (const name of readdirSync(here("website/page")).filter((one) => /\.(js|html|json)$/.test(one))) assert.doesNotMatch(read(`website/page/${name}`), /data-play|DominionSetup/, name);
 });

@@ -22,7 +22,6 @@ const tell = (until, seconds, words) => show({ kind: "busy", until, seconds, wor
 
 /** Opened from the download: takes its place in `app`, puts itself on the desktop and in the Start menu, and goes on from there. */
 function settle() {
-  if (process.argv.includes("--join")) server.on = true;
   putApp(resolve(here, "../.."), at.app);
   if (process.platform === "win32") {
     for (const folder of [app.getPath("desktop"), join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs")]) {

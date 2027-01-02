@@ -3,11 +3,11 @@
  *
  *   node website/make/preview.mjs <tsps> <folder> [Discord invite]
  */
-import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { playFile } from "../../play/make.mjs";
+import { makeSetup } from "../../setup/make.mjs";
 
 const [tsps, out, discord = ""] = process.argv.slice(2);
 if (!out) { console.error("Usage: node website/make/preview.mjs <tsps> <folder> [Discord invite]"); process.exit(1); }
@@ -41,7 +41,8 @@ mkdirSync(out, { recursive: true });
 for (const name of ["f", "img", "news.json", "rules.json"]) cpSync(join(page, name), join(out, name), { recursive: true });
 copyFileSync(here("preview-world.js"), join(out, "world.js"));
 copyFileSync(here("preview-play.js"), join(out, "play.js"));
-writeFileSync(join(out, "play-file.js"), `export const FILE = ${JSON.stringify(playFile())}, FRIEND = ${JSON.stringify(playFile({ friend: true }))};\n`);
+const setup = (friend) => { const file = join(out, "DominionSetup.exe"), made = makeSetup(file, { friend }).toString("base64"); rmSync(file); return made; };
+writeFileSync(join(out, "play-file.js"), `export const FILE = "${setup(false)}", FRIEND = "${setup(true)}";\n`);
 writeFileSync(join(out, "data.json"), JSON.stringify({ facts, players: NAMES.map(madeUp), discord }));
 
 /** Text of ours with some of it changed. What should change has to be there, or the pages have moved on. */
@@ -55,7 +56,7 @@ const boards = readFileSync(resolve(tsps, "server/plugins/imported/website/Board
 writeFileSync(join(out, "boards.js"), [line("const RAIDS"), line("const sum"), line("const raidOf"), boards.slice(boards.indexOf("/** How a list is sorted"), boards.indexOf("module.exports")), "export { board, ranks };", ""].join("\n"));
 
 /** The owner's own download stands only here, never on the real pages. */
-const PLAY = `<div class="box early play"><h2>Play on your PC</h2><p>Open this page on your Windows PC and download the launcher. The first start takes a while, because it gets the whole game.</p><button class="go big" data-play>Download DominionPS</button><p class="play-friend"><button data-play="friend">Download it for a friend</button></p><p class="play-line" role="status"></p></div>`;
+const PLAY = `<div class="box early play"><h2>Play on your PC</h2><p>Open this page on your Windows PC and download the setup. It puts the launcher on your desktop. The first start takes a while, because it gets the whole game.</p><button class="go big" data-play>Download the setup</button><p class="play-friend"><button data-play="friend">Download it for a friend</button></p><p class="play-line" role="status"></p></div>`;
 const PLACE = [["location.pathname", "place.pathname"], ["location.search", "place.search"], ["location.hash", "place.hash"], ["history.replaceState(null, \"\", ", "place.replace("]];
 writeFileSync(join(out, "guides.js"), `import { place } from "./world.js";\n${changed(read("guides.js"), [["location.hash", "place.hash"], ["history.replaceState(null, \"\", ", "place.replace("], ["navigator.clipboard.writeText(location.href)", "Promise.reject()"], ["Copy the address at the top of your browser.", "Sharing a plan works on the real website."]])}`);
 writeFileSync(join(out, "split.js"), read("split.js"));

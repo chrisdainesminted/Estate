@@ -37,12 +37,13 @@ TSPS. TSPS has its own, so ours is not needed there.
 
 ## Running it on a PC
 
-The easy way, on Windows: open the private preview of the website on the PC, press Download, and open `DominionPS` in the zip. That file (`play/make.mjs`, from
-`play/play.ps1`) fetches Electron, checks it, and opens the launcher (`launcher/`), which puts itself on the desktop. From then on the launcher does everything: it gets
-Node.js, TSPS and this branch, fetches what is new each time it starts, itself too, starts the world and opens the game in a window of its own (F11 fills the screen). It needs no
-other programs and no administrator. Everything stands in `%LOCALAPPDATA%\DominionPS`; `launcher.log` there says what happened. Closing the launcher asks the world to save
-everybody and stop (`launcher/stop.cjs`), because a world that is cut off loses what its players did since the last save, up to ten minutes. The whole way was tried on Linux, with
-PowerShell 7, and not yet on Windows. The download stands only in the preview that its owner can see: the real pages have none.
+The easy way, on Windows: open the private preview of the website on the PC, press Download, and open `DominionSetup.exe` in the zip. It is made by `setup/make.mjs`, which needs
+NSIS (`apt install nsis`). It carries the launcher (`launcher/`), fetches Electron, checks it, and puts the launcher on the desktop and in the Start menu; Windows' list of
+installed apps removes it again, without the players made on that PC. It needs no administrator. It isn't signed, so Windows asks once whether to run it. From then on the
+launcher does everything: it gets Node.js, TSPS and this branch, fetches what is new each time it starts, itself too, starts the world and opens the game in a window of its own
+(F11 fills the screen). Everything stands in `%LOCALAPPDATA%\DominionPS`; `launcher.log` there says what happened. Closing the launcher asks the world to save everybody and stop
+(`launcher/stop.cjs`), because a world that is cut off loses what its players did since the last save, up to ten minutes. The launcher was tried on Linux and the setup in Wine;
+neither yet on Windows itself. The downloads stand only in the preview that its owner can see: the real pages have none.
 
 ### On a rented server, for invited friends
 
@@ -64,7 +65,7 @@ server) and a secret, of which the server keeps only the hash. The world, its pa
 | `sudo dominion backup` | copies the players now; it also happens every day, and 14 are kept in `/opt/dominion/backups` |
 | `sudo dominion status`, `sudo dominion log` | what is on; what was said lately |
 
-A friend gets the second download of the preview. It is the same launcher, and it only joins: it asks for the key once. In the owner's launcher, `Server key` does the same. The
+A friend gets the second download of the preview (`setup/make.mjs` with `friend`). It is the same launcher, and it only joins: it asks for the key once. In the owner's launcher, `Server key` does the same. The
 launcher of an owner's key also fetches a copy of all players once a day, into `backups` next to its log.
 
 By hand:
