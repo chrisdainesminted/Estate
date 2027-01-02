@@ -49,8 +49,15 @@ test("the world saves and stops when the launcher leaves its sign", async (t) =>
   assert.deepEqual([code, said], [0, "on\nsaved\n"]);
 });
 test("the launcher can do all its window asks, and no more", () => {
-  const [, list] = /NAMES = \[([^\]]+)\]/.exec(read("launcher/preload.cjs")), names = JSON.parse(`[${list}]`), page = read("launcher/index.html"), main = read("launcher/main.mjs");
+  const [, list] = /NAMES = \[([^\]]+)\]/.exec(read("launcher/preload.cjs")), names = JSON.parse(`[${list}]`), page = read("launcher/index.html"), main = read("launcher/launcher.mjs");
   const [, actions] = /const actions = \{([\s\S]*?)\};\n/.exec(main);
   for (const [, name] of page.matchAll(/data-do="([\w-]+)"/g)) assert.ok(names.includes(name), name);
   for (const name of names) assert.match(actions, new RegExp(`(^|[\\s"])${name}("?:|,)`), name);
+});
+test("a launcher from before can still bring itself up to date", () => {
+  // The files it copies, whatever else there is now.
+  const old = ["main.mjs", "setup.mjs", "world.mjs", "stop.cjs", "key.mjs", "join.mjs", "preload.cjs", "index.html", "icon.ico", "package.json"], first = read("launcher/main.mjs");
+  for (const name of old) assert.ok(readdirSync(here("launcher")).includes(name), name);
+  for (const [, name] of first.matchAll(/^import .* from "\.\/([\w.]+)"/gm)) assert.ok(old.includes(name), name);
+  for (const name of readdirSync(here("launcher")).filter((one) => /js$/.test(one) && !old.includes(one))) assert.ok(first.includes(`"${name}"`), name);
 });

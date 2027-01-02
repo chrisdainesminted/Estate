@@ -45,14 +45,13 @@ async function newest() {
 }
 
 /** The launcher as it runs: a copy, because `ours` is replaced under it. True when something in it is different now. */
-const PARTS = ["main.mjs", "setup.mjs", "world.mjs", "stop.cjs", "friends.mjs", "door.mjs", "funnel.mjs", "join.mjs", "preload.cjs", "index.html", "icon.ico", "package.json"];
 const PICTURES = [["website/page/f/cinzel.woff2", "cinzel.woff2"], ["website/page/f/barlow-400.woff2", "barlow-400.woff2"], ["website/page/f/barlow-600.woff2", "barlow-600.woff2"],
   ["website/page/img/bosses-wide.webp", "back.webp"], ["title/art/logo-wide.png", "logo.png"]];
 export function putApp(ours, app) {
   const from = join(ours, "rsps"), was = (name) => (existsSync(join(app, name)) ? readFileSync(join(app, name)) : Buffer.alloc(0));
   mkdirSync(app, { recursive: true });
   let changed = false;
-  for (const [source, name] of [...PARTS.map((part) => [`launcher/${part}`, part]), ...PICTURES]) {
+  for (const [source, name] of [...readdirSync(join(from, "launcher")).map((part) => [`launcher/${part}`, part]), ...PICTURES]) {
     if (readFileSync(join(from, source)).equals(was(name))) continue;
     cpSync(join(from, source), join(app, name));
     changed = true;
