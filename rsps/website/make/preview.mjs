@@ -7,6 +7,7 @@ import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "no
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { playFile } from "../../play/make.mjs";
 
 const [tsps, out, discord = ""] = process.argv.slice(2);
 if (!out) { console.error("Usage: node website/make/preview.mjs <tsps> <folder> [Discord invite]"); process.exit(1); }
@@ -39,6 +40,8 @@ const page = resolve(tsps, "server/data/website/page");
 mkdirSync(out, { recursive: true });
 for (const name of ["f", "img", "news.json", "rules.json"]) cpSync(join(page, name), join(out, name), { recursive: true });
 copyFileSync(here("preview-world.js"), join(out, "world.js"));
+copyFileSync(here("preview-play.js"), join(out, "play.js"));
+writeFileSync(join(out, "play-file.js"), `export const FILE = ${JSON.stringify(playFile())};\n`);
 writeFileSync(join(out, "data.json"), JSON.stringify({ facts, players: NAMES.map(madeUp), discord }));
 
 /** Text of ours with some of it changed. What should change has to be there, or the pages have moved on. */
@@ -51,21 +54,25 @@ const read = (name) => readFileSync(join(page, name), "utf8");
 const boards = readFileSync(resolve(tsps, "server/plugins/imported/website/Boards.Website.js"), "utf8"), line = (start) => boards.split("\n").find((one) => one.startsWith(start));
 writeFileSync(join(out, "boards.js"), [line("const RAIDS"), line("const sum"), line("const raidOf"), boards.slice(boards.indexOf("/** How a list is sorted"), boards.indexOf("module.exports")), "export { board, ranks };", ""].join("\n"));
 
+/** The owner's own download stands only here, never on the real pages. */
+const PLAY = `<div class="box early play"><h2>Play on your PC</h2><p>Open this page on a Windows PC and download the game. The first start takes a while, because it gets everything it needs.</p><button class="go big" data-play>Download DominionPS</button><p class="play-line" role="status"></p></div>`;
 const PLACE = [["location.pathname", "place.pathname"], ["location.search", "place.search"], ["location.hash", "place.hash"], ["history.replaceState(null, \"\", ", "place.replace("]];
 writeFileSync(join(out, "guides.js"), `import { place } from "./world.js";\n${changed(read("guides.js"), [["location.hash", "place.hash"], ["history.replaceState(null, \"\", ", "place.replace("], ["navigator.clipboard.writeText(location.href)", "Promise.reject()"], ["Copy the address at the top of your browser.", "Sharing a plan works on the real website."]])}`);
 writeFileSync(join(out, "split.js"), read("split.js"));
 writeFileSync(join(out, "hero.js"), read("hero.js"));
 writeFileSync(join(out, "site.js"), changed(read("site.js"), [
   ["import { split } from \"/split.js\";", "import { split } from \"./split.js\";\nimport { place, fetch, EventSource } from \"./world.js\";"],
+  ["<section class=\"end\">", `<section class="end">${PLAY}</section><section class="end" style="padding-top:0">`],
   ["import(\"/guides.js\")", "import(\"./guides.js\")"], ["fetch(\"/news.json\")", "fetch(\"news.json\")"], ["fetch(\"/rules.json\")", "fetch(\"rules.json\")"], ["src=\"/img/", "src=\"img/"],
   ["href=\"/discord\" data-out", `href="${discord || "#"}" target="_blank" rel="noopener" data-out`], ["\"/hero.js\"", "\"./hero.js\""], ["=\"/img/bosses", "=\"img/bosses"], ["`/api/${what}`, location", "`/api/${what}`, place.home"],
   ["history.pushState(null, \"\", ", "place.push("], ["addEventListener(\"popstate\", ", "place.onBack("],
   ...PLACE,
 ]));
-writeFileSync(join(out, "site.css"), changed(read("site.css"), [["url(/f/", "url(f/"]]));
+writeFileSync(join(out, "site.css"), changed(read("site.css"), [["url(/f/", "url(f/"]]) + "\n.go{border:0;cursor:pointer;font:600 inherit}.play-line{min-height:1.4em;margin:18px auto 0!important;font-size:18px!important}\n");
 writeFileSync(join(out, "index.html"), changed(read("index.html"), [
   ["<title>DominionPS</title>", "<title>DominionPS website preview</title>\n<meta name=\"claude:search\" content=\"A preview of the website of DominionPS, a private fan game server, with made-up players. It has a leaderboard, player pages, news, guides with an upgrade wheel, and rules. Dark, split between gold for skilling and red for bossing by a glowing lava crack.\">"],
   ["\"/img/", "\"img/"], ["\"/f/", "\"f/"], ["\"/site.", "\"site."], ["href=\"/discord\" data-out", `href="${discord || "#"}" target="_blank" rel="noopener" data-out`],
+  ["</div>\n</nav>", "<button class=\"go\" data-play>Download</button></div>\n</nav>"], ["</body>", "<script type=\"module\" src=\"play.js\"></script>\n</body>"],
   ["It isn't made or approved by Jagex.</span>", "It isn't made or approved by Jagex. This is a preview with made-up players.</span>"],
 ]));
 console.log(`The preview is in ${out}`);

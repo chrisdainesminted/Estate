@@ -37,7 +37,12 @@ TSPS. TSPS has its own, so ours is not needed there.
 
 ## Running it on a PC
 
-Tried on Linux, not yet on Windows:
+The easy way, on Windows: open the private preview of the website on the PC, press Download, and open `DominionPS` in the zip. `play/make.mjs` makes that
+file from `play/play.ps1`. It puts everything in `%LOCALAPPDATA%\DominionPS`, fetches what is new in this branch each time it starts, keeps the players, and
+opens the game. It needs no other programs and no administrator. Its script was run from start to game on Linux with PowerShell 7, and not yet on Windows. The download stands only in the
+preview that its owner can see: the real pages have none.
+
+By hand:
 
 1. Install [Node.js](https://nodejs.org/en/download) 22.16 or later, and Git.
 2. In a terminal:
