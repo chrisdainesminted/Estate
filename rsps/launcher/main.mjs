@@ -8,7 +8,7 @@ import { Friends, idAt, makeLink } from "./friends.mjs";
 import { Funnel, GET } from "./funnel.mjs";
 import { Server } from "./join.mjs";
 import { build, place, putApp, renew, update } from "./setup.mjs";
-import { answers, GAME, SITE, World } from "./world.mjs";
+import { GAME, SITE, World } from "./world.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), home = process.env.DOMINION_HOME ?? join(process.env.LOCALAPPDATA ?? app.getPath("appData"), "DominionPS");
 mkdirSync(home, { recursive: true });
@@ -48,15 +48,16 @@ async function ready() {
       show({ kind: "ready", words: "DominionPS is on", far: true });
       return void (busy = false);
     }
-    // On already, as when the older download's window is still open: then that one is played.
-    if (!(await answers(GAME))) {
-      if (await update(at, tell)) return again();
-      await build(at, tell);
-      tell(0.95, 5, "Keeping a copy of all players");
-      await at.run("A copy of all players", at.nodeProgram, [join(at.ours, "rsps", "host", "dominion.mjs"), "daily"], { more: { DOMINION_HOME: home, NODE_NO_WARNINGS: "1" } }).catch((error) => log(`[launcher] no copy: ${error.message}\n`));
-      tell(0.97, 30, "Waking the world");
-      await world.start();
-    }
+    if (world.child && !world.over) { show({ kind: "ready", words: "The world is awake" }); return void (busy = false); }
+    shutDoor();
+    await world.stop();
+    await world.clear();
+    if (await update(at, tell)) return again();
+    await build(at, tell);
+    tell(0.95, 5, "Keeping a copy of all players");
+    await at.run("A copy of all players", at.nodeProgram, [join(at.ours, "rsps", "host", "dominion.mjs"), "daily"], { more: { DOMINION_HOME: home, NODE_NO_WARNINGS: "1" } }).catch((error) => log(`[launcher] no copy: ${error.message}\n`));
+    tell(0.97, 30, "Waking the world");
+    await world.start();
     show({ kind: "ready", words: "The world is awake" });
     if (friends.read().open) openUp();
   } catch (error) { show({ kind: "wrong", words: error.message, far: server.on }); }
@@ -114,7 +115,7 @@ async function leave() {
   const playing = door?.playing().size ?? 0;
   if (playing && dialog.showMessageBoxSync(game ?? window, { type: "question", title: "DominionPS", message: playing === 1 ? "A friend is playing." : `${playing} friends are playing.`, detail: "Closing the launcher turns the game off for them too. Everybody is saved first.", buttons: ["Keep it on", "Close anyway"], defaultId: 0, cancelId: 0, noLink: true }) !== 1) return;
   leaving = true;
-  if (world.child && !world.over) show({ kind: "busy", until: 1, seconds: 4, words: "Saving your player" });
+  if (world.child && !world.gone) show({ kind: "busy", until: 1, seconds: 4, words: "Saving your player" });
   shutDoor();
   await world.stop();
   app.exit(0);
