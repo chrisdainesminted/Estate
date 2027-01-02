@@ -107,15 +107,17 @@ async function shut() {
   closing = false;
   show({ kind: "off", words: "The server is off. Press Start to open it again" });
 }
+/** The owner's console. The launcher hides while the game is open, so F10 opens it from there. */
+const manage = () => state.kind === "ready" && !server.on && openConsole({ BrowserWindow, game: at.game, icon: ICON })?.catch((error) => log(`[console] ${error.message}\n`));
 function play() {
   if (state.kind !== "ready") return;
   if (game) { game.show(); return game.focus(); }
-  game = new BrowserWindow({ width: 1280, height: 800, minWidth: 800, minHeight: 560, title: "DominionPS", icon: ICON, backgroundColor: "#000000", show: false, webPreferences: part ? { session: part } : {} });
+  game = new BrowserWindow({ width: 1280, height: 800, minWidth: 800, minHeight: 560, title: server.on ? "DominionPS" : "DominionPS   (F10: console)", icon: ICON, backgroundColor: "#000000", show: false, webPreferences: part ? { session: part } : {} });
   game.setMenu(null);
   game.maximize();
   game.loadURL(server.on ? server.url : GAME);
   game.webContents.on("will-prevent-unload", (event) => event.preventDefault());
-  game.webContents.on("before-input-event", (event, key) => { if (key.type === "keyDown" && key.key === "F11") { game.setFullScreen(!game.isFullScreen()); event.preventDefault(); } });
+  game.webContents.on("before-input-event", (event, key) => { if (key.type === "keyDown" && key.key === "F11") { game.setFullScreen(!game.isFullScreen()); event.preventDefault(); } if (key.type === "keyDown" && key.key === "F10" && !server.on) { manage(); event.preventDefault(); } });
   game.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
   game.on("page-title-updated", (event) => event.preventDefault());
   game.on("closed", () => { game = null; if (!leaving) { window.show(); window.focus(); } });
@@ -178,7 +180,7 @@ else {
   ipcMain.handle("friends", friendsNow);
   ipcMain.on("remove", (_, id) => { if (!Number.isInteger(id) || !friends.remove(id)) return; door?.look(); showFriends(); });
   const actions = { play, again: ready, small: () => window.minimize(), close: leave, log: () => shell.openPath(book), site: () => state.kind === "ready" && !server.on && shell.openExternal(SITE),
-    shut, console: () => state.kind === "ready" && !server.on && openConsole({ BrowserWindow, game: at.game, icon: ICON })?.catch((error) => log(`[console] ${error.message}\n`)),
+    shut, console: manage,
     "open-friends": () => openUp(true), "close-friends": closeUp, "new-link": () => { friends.newLink(); showFriends(); }, "copy-link": () => door && clipboard.writeText(friendsNow().link), "get-tailscale": () => shell.openExternal(GET) };
   for (const [name, act] of Object.entries(actions)) ipcMain.on(name, () => act());
   // Not awaited out here: the program only gets ready once this file has run to its end.

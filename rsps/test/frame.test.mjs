@@ -119,10 +119,11 @@ test("a player gets the 2010 frame once, and the inventory open every time", () 
   const plugin = createRequire(import.meta.url)("../frame/Frame2010.plugin.js");
   const on = {};
   plugin.register({
+    registerCommand() {},
     persistAttribute() {},
     onPlayerLogin: (run) => (on.login = run),
     onCustomEvent: (name, run) => (on[name] = run),
-    core: { resolveGameframeRoot: (player) => player.saved["client-layout-root"] },
+    core: { PlayerRights: { NONE: 0 }, resolveGameframeRoot: (player) => player.saved["client-layout-root"] },
   });
   const tabs = [];
   const sender = { sendTab: (tab) => (tabs.push(tab), sender) };

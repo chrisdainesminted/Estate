@@ -309,6 +309,34 @@ export const SHOP_EDITS = [["server/plugins/skills/slayer/Rewards.Slayer.js", [
   ["sender.sendInterfaceFlagsRange(BUY_ITEMS, 0, 5, ", "sender.sendInterfaceFlagsRange(BUY_ITEMS, 0, core.CacheDefinitions.getEnumValues(BUY_ITEMS_ENUM).size - 1, "],
 ]]];
 
+/** At no health left, the bar's round end was still drawn in green. */
+const ENDED = ["                    fill += pad;\n", "                    fill += fill > 0 ? pad : 0;\n"];
+export const BAR_EDITS = ["client/render/webgpu/overlays/HealthBarLayer.ts", "client/ui/devoverlay/HealthBarOverlay.ts"].map((file) => [file, [ENDED]]);
+
+// A PC that stalls while it logs in, as it may when HD gets ready, can miss the first list of who stands around. From then
+// on the client waits for a whole list, but the server only ever sent what changed: nobody was there any more. Now it asks.
+export const LOST_EDITS = [
+  ["client/game/sync/NpcUpdateDecoder.ts", [
+    ["    private npcIndices: number[] = [];\n", "    private npcIndices: number[] = [];\n    /** Whether our list isn't the server's any more. */\n    lost = false;\n"],
+    ["        if (count !== this.npcIndices.length) {\n", "        this.lost = count !== this.npcIndices.length;\n        if (this.lost) {\n"],
+  ]],
+  ["client/game/OsrsClient.ts", [
+    ['} from "../network/ServerConnection";\nimport type { WorldEntityInfoPayload }', '} from "../network/ServerConnection";\nimport { sendChat as sayToServer } from "../network/ServerConnection";\nimport type { WorldEntityInfoPayload }'],
+    ["    private npcUpdateDecoder: NpcUpdateDecoder = new NpcUpdateDecoder();\n", "    private npcUpdateDecoder: NpcUpdateDecoder = new NpcUpdateDecoder();\n    private askedForNpcs = -Infinity;\n"],
+    ["        this.npcEcs.removeForNpcInfo(decoded, npcId => this.despawnNpcBinary(npcId));\n", "        if (this.npcUpdateDecoder.lost && performance.now() - this.askedForNpcs > 3000) {\n            this.askedForNpcs = performance.now();\n            sayToServer(\"::whoisthere\");\n        }\n        this.npcEcs.removeForNpcInfo(decoded, npcId => this.despawnNpcBinary(npcId));\n"],
+  ]],
+  ["server/src/main/typescript/elvarg/net/PlayerSession.ts", [[
+    "  private recordNetworkPerf(bytes: number,", "  /** The next list of who stands around is a whole one again. */\n  public wholeNpcList(): void {\n    this.npcSyncState = createNpcSyncState();\n  }\n\n  private recordNetworkPerf(bytes: number,",
+  ]]],
+];
+
+// HD comes from a list of add-ons on somebody else's site, which can be gone, as it was on 2 January 2027. The two that
+// our look needs therefore come with the game too (addons/), for when neither the site nor an earlier visit has them.
+export const ADDON_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
+  "        if (!saved) throw error;\n",
+  "        if (!saved) {\n            const ours = window.location.origin + \"/addons\";\n            return openRelease(await (await download(ours + \"/catalogue.json\", 12000)).json(), ours, true);\n        }\n",
+]]]];
+
 /** Our login and loading screens, and the world's name wherever the game page says it. */
 function addTitle(tsps, name) {
   for (const file of ["login.jpg", "islands.jpg", "ring.jpg", "square.jpg", "logo.png", "text.woff2"]) copy(`title/art/${file}`, join(tsps, "client/public/title", file));
@@ -372,6 +400,7 @@ export function install(tsps) {
   done.push(`the login and loading screens of ${merged.name}`);
 
   copy("frame/Frame2010.plugin.js", join(tsps, "server/plugins/imported/Frame2010.plugin.js"));
+  copy("frame/pictures.ts", join(tsps, "client/game/plugins/frame2010/pictures.ts"));
   addClientPlugin(tsps, "Frame2010Plugin", "frame", "the 2010 frame");
   done.push("2010 frame");
 
@@ -388,6 +417,10 @@ export function install(tsps) {
 
   for (const [file, edits] of PAGE_EDITS) edit(tsps, file, "the world's address", edits);
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
+  for (const [file, edits] of ADDON_EDITS) edit(tsps, file, "HD from this PC", edits);
+  cpSync(join(here, "addons"), join(tsps, "client/public/addons"), { recursive: true });
+  for (const [file, edits] of BAR_EDITS) edit(tsps, file, "empty health bars", edits);
+  for (const [file, edits] of LOST_EDITS) edit(tsps, file, "asking again who stands around", edits);
   for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror", "rays", "grass", "evening", "firstpose"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
   copy("uhd/textures/list.ts", join(tsps, "client/game/plugins/uhd2010/textures/list.ts"));
   cpSync(join(here, "uhd/textures"), join(tsps, "client/public/uhd"), { recursive: true, filter: (file) => !/\.(py|ts)$/.test(file) });

@@ -1,0 +1,90 @@
+{
+ "api": 1,
+ "plugins": [
+  {
+   "id": "hd",
+   "name": "117 HD",
+   "author": "117",
+   "version": "1.0.0",
+   "description": "HD lighting, environments and shadows.",
+   "directory": "hd",
+   "configKey": "hdplugin",
+   "entry": "HdPlugin",
+   "keywords": [
+    "hd",
+    "high",
+    "detail",
+    "graphics",
+    "shaders",
+    "textures",
+    "gpu",
+    "shadows",
+    "lights"
+   ],
+   "tags": [
+    "Graphics"
+   ],
+   "hasConfig": true,
+   "icon": false,
+   "sha256": "68225f255f5e19b72d678714b87b0459ddcdd795af475a3144c215ab520606d1",
+   "deps": [
+    "common/instance/InstanceTypes",
+    "common/utils/DeviceUtil",
+    "common/utils/MathUtil",
+    "common/world/WaterTextureIds",
+    "game/Camera",
+    "game/Frustum",
+    "game/performance/PerformancePolicy",
+    "game/plugins/ScenePresentation",
+    "game/plugins/hd/HdWireframe",
+    "game/scene/TileRenderFlags",
+    "picogl",
+    "render/RenderDistancePolicy",
+    "render/SkyboxState",
+    "render/buffer/ActorNormals",
+    "render/render/constants",
+    "render/render/environment",
+    "render/webgpu/bindings",
+    "render/webgpu/frameConfig",
+    "render/webgpu/fxaa",
+    "render/webgpu/overlays/rendererAccess",
+    "render/webgpu/sceneExtension",
+    "render/webgpu/shaderFxPass",
+    "render/webgpu/shaders/sceneFog.wgsl",
+    "render/webgpu/shaders/sceneUniforms.wgsl",
+    "rs/MathConstants",
+    "rs/util/ColorUtil",
+    "runelite/client/config/ConfigItem",
+    "runelite/client/config/ConfigManager",
+    "runelite/client/plugins/Plugin",
+    "runelite/client/plugins/PluginInjector"
+   ]
+  },
+  {
+   "id": "animation-smoothing",
+   "name": "Animation Smoothing",
+   "author": "TSPS",
+   "version": "1.0.0",
+   "description": "Blends player, NPC, graphic and object animations between their frames.",
+   "directory": "animationsmoothing",
+   "configKey": "animationsmoothingplugin",
+   "entry": "AnimationSmoothingPlugin",
+   "keywords": [
+    "npcs",
+    "objects",
+    "players"
+   ],
+   "tags": [
+    "Graphics"
+   ],
+   "hasConfig": true,
+   "icon": false,
+   "sha256": "b2b093c7bf8cf8e959484790871d74363d23ec816bc22c48d8d000c79070d929",
+   "deps": [
+    "runelite/client/config/ConfigItem",
+    "runelite/client/plugins/Plugin",
+    "runelite/client/plugins/PluginInjector"
+   ]
+  }
+ ]
+}

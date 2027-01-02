@@ -17,6 +17,8 @@ module.exports = {
       player.setAttribute(LAYOUT, MODERN);
       player.setAttribute(LAYOUT_317, false);
     });
+    // A client that lost track of who stands around asks for the whole list (LOST_EDITS in install.mjs). Nobody types this.
+    api.registerCommand("whoisthere", ({ player }) => { player.getSession()?.wholeNpcList?.(); return true; }, api.core.PlayerRights.NONE);
     // Entering the game asks for the inventory while it is already open, which this layout
     // takes as closing it. Coming from another tab always ends with it open.
     api.onCustomEvent("gameframe:ready", ({ player }) => {

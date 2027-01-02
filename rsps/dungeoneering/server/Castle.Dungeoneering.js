@@ -17,7 +17,7 @@ const PORTS = [["Al Kharid", 3254, 3172], ["Taverley", 2876, 3414]], HARBOUR = [
 const ENTRANCES = Things.table([48496]), RESOURCES = 52861, JUMP = 50552;
 /** Stairs: where each leads. */
 const STAIRS = { 48611: [3452, 3740, 1], 48612: [3447, 3740, 1], 50567: [3448, 3732, 0], 50568: [3451, 3732, 0] };
-/** Barriers up at the castle's hall open for whoever is good enough for the floors behind them. */
+/** Barriers up at the castle's hall open for whoever is good enough for the floors behind them, and for everybody on the way out. */
 const BARRIERS = { 52842: 1, 52843: 12, 52844: 18, 52845: 30, 52846: 36, 52847: 48 };
 Things.alsoUses(ENTRANCES, RESOURCES, JUMP, Object.keys(STAIRS).map(Number), Object.keys(BARRIERS).map(Number));
 
@@ -93,16 +93,21 @@ function clickObject(event) {
   else if (id === RESOURCES) Common.message(player, "The way in has caved in. Nobody has dug it out yet.");
   else if (BARRIERS[id]) {
     const needed = BARRIERS[id] * 2 - 1;
-    if (Common.level(player, "DUNGEONEERING") < needed) Common.message(player, `You need a Dungeoneering level of ${needed} to pass this barrier.`);
+    if (!behind(player, object) && Common.level(player, "DUNGEONEERING") < needed) Common.message(player, `You need a Dungeoneering level of ${needed} to pass this barrier.`);
     else pass(player, object);
   } else return;
   event.handled = true;
 }
-/** Through a wall-like barrier, to whichever side somebody isn't on. */
+/** Which way the room behind a barrier lies: the barriers stand on the hall's own tiles. */
+const roomward = (object) => [[-1, 0], [0, 1], [1, 0], [0, -1]][object.getFace() & 3];
+function behind(player, object) {
+  const at = object.getLocation(), here = player.getLocation(), [dx, dy] = roomward(object);
+  return (here.getX() - at.getX()) * dx + (here.getY() - at.getY()) * dy > 0;
+}
+/** Through a barrier, to whichever side somebody isn't on. */
 function pass(player, object) {
-  const at = object.getLocation(), here = player.getLocation(), [dx, dy] = [[-1, 0], [0, 1], [1, 0], [0, -1]][object.getFace() & 3];
-  const beyond = at.transform(dx, dy);
-  player.moveTo(here.equals(at) ? beyond : at.clone());
+  const at = object.getLocation();
+  player.moveTo(behind(player, object) ? at.clone() : at.transform(...roomward(object)));
 }
 
 /** The ring of kinship, wherever its owner is. */
@@ -141,4 +146,4 @@ function attach(api) {
   api.onServerStartup(() => { for (const [id, x, y, wander = 0] of PEOPLE) api.spawnNpc({ id: Things.npc(id), x, y, z: 0, wanderRadius: wander }); });
 }
 
-module.exports = { attach, travel, atCastle };
+module.exports = { attach, travel, atCastle, behind, BARRIERS };

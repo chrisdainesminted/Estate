@@ -73,7 +73,7 @@ test("the console shows players only, and its button is on the launcher", () => 
   for (const part of ["#sidebar", "#server-power", "#server-restart"]) assert.ok(ONLY.includes(part), part);
   assert.match(read("launcher/index.html"), /data-do="console" data-in="ready"/);
   assert.match(read("launcher/preload.cjs"), /"console"/);
-  assert.match(read("launcher/launcher.mjs"), /console: \(\) => state\.kind === "ready" && !server\.on/);
+  assert.match(read("launcher/launcher.mjs"), /const manage = \(\) => state\.kind === "ready" && !server\.on[^]*key\.key === "F10" && !server\.on\) \{ manage\(\)/);
 });
 
 test("a server from before that doesn't listen is ended, and only our own", { skip: process.platform !== "linux" }, async (t) => {

@@ -5,6 +5,7 @@ import type { ClientPlugin } from "../ClientPluginManager";
 import { addSpriteOverride, onSpriteOverridesChanged, removeSpriteOverride } from "../../../widgets/gl/spriteOverrides";
 import { WidgetLoader } from "../../../widgets/WidgetLoader";
 import { GAMEFRAME_LAYOUT_DROPDOWN } from "../../../common/ui/gameframeLayout";
+import { pictures } from "./pictures";
 
 /**
  * The 2010 game frame. It keeps today's "Resizable - Modern" layout with everything in it
@@ -133,6 +134,7 @@ export class Frame2010Plugin extends Plugin implements ClientPlugin {
         description: "The game frame as it was in 2010. Type ::2010 to switch to it.",
         tags: ["gameframe"],
         configKey: "gameframe2010plugin",
+        toggleable: false, // another frame is picked in the game's settings
     };
 
     private readonly client = inject<OsrsClient>(CLIENT_TOKEN);
@@ -233,16 +235,9 @@ export class Frame2010Plugin extends Plugin implements ClientPlugin {
     }
 
     private async load(): Promise<void> {
-        const base = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
-        try {
-            const answer = await fetch(`${base}/frame2010.json`);
-            if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
-            this.images = (await answer.json()).images;
-            const root = this.client.widgetManager?.getWidgetByUid(MODERN << 16);
-            if (root) this.client.widgetManager.invalidateWidget(root);
-        } catch (error) {
-            console.warn("[frame2010] No 2010 pictures. Run rsps/install.mjs again.", error);
-        }
+        this.images = (await pictures()).images;
+        const root = this.client.widgetManager?.getWidgetByUid(MODERN << 16);
+        if (root) this.client.widgetManager.invalidateWidget(root);
     }
 
     private change(widget: Widget | undefined, change: Change): void {

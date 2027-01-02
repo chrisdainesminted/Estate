@@ -4,6 +4,7 @@ import type { OsrsClient } from "../../OsrsClient";
 import type { ClientPlugin } from "../ClientPluginManager";
 import { WidgetLoader } from "../../../widgets/WidgetLoader";
 import { addSpriteOverride, onSpriteOverridesChanged } from "../../../widgets/gl/spriteOverrides";
+import { pictures } from "../frame2010/pictures";
 
 /**
  * The skills panel as it was in 2010: Summoning in the last place, then Dungeoneering and the
@@ -38,7 +39,7 @@ const PLACES = new Map(ROWS.flatMap((row, y) => row.map((child, x) => [child, [C
 const PARTS: Widget[] = [
     { rawX: 0, rawY: 0, rawWidth: 60, rawHeight: 27, spriteId: CELL },
     { hidden: true },
-    {},
+    { hidden: true }, // cut to the shape of today's icons, and in their place
     { rawX: 1, rawY: 1 },
     { rawX: 25, rawY: 2, rawWidth: 18, rawHeight: 11 },
     { rawX: 40, rawY: 14, rawWidth: 18, rawHeight: 11 },
@@ -100,6 +101,7 @@ export class Skills2010Plugin extends Plugin implements ClientPlugin {
         description: "Summoning and Dungeoneering in the skills panel.",
         tags: ["skills", "summoning", "dungeoneering"],
         configKey: "skills2010plugin",
+        toggleable: false,
     };
 
     private readonly client = inject<OsrsClient>(CLIENT_TOKEN);
@@ -111,16 +113,12 @@ export class Skills2010Plugin extends Plugin implements ClientPlugin {
     }
 
     protected async startUp(): Promise<void> {
-        const base = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
         onSpriteOverridesChanged(() => this.client.widgetManager?.invalidateAll());
-        try {
-            const answer = await fetch(`${base}/frame2010.json`);
-            if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
-            for (const [id, url] of Object.entries((await answer.json()).skills as Record<string, string>)) addSpriteOverride(Number(id), url);
+        // Not awaited: a plugin only counts as on once it has started.
+        void pictures().then(({ skills }) => {
+            for (const [id, url] of Object.entries(skills)) addSpriteOverride(Number(id), url);
             this.pictures = true;
-        } catch (error) {
-            console.warn("[skills2010] No 2010 pictures. Run rsps/install.mjs again.", error);
-        }
+        });
     }
 
     updateWidgetLayout(): void {

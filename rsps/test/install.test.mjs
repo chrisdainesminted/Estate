@@ -1,11 +1,12 @@
 // node --test rsps/test/install.test.mjs
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { SURFACE_EDITS } from "../home/surfaces.mjs";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { PAGE_EDITS, EFFECT_EDITS, SHOP_EDITS, SKY_EDITS, SUN_EDITS, GROUND_EDITS, SMOOTH_EDITS, POSE_EDITS, install, KEEP_EDITS, LOOK_EDITS, TITLE_EDITS } from "../install.mjs";
+import { ADDON_EDITS, BAR_EDITS, LOST_EDITS, PAGE_EDITS, EFFECT_EDITS, SHOP_EDITS, SKY_EDITS, SUN_EDITS, GROUND_EDITS, SMOOTH_EDITS, POSE_EDITS, install, KEEP_EDITS, LOOK_EDITS, TITLE_EDITS } from "../install.mjs";
 import { addItems } from "../prestige/items.mjs";
 import { UPGRADE_EDITS } from "../upgrade/edits.mjs";
 import { STORE_EDITS } from "../stores/edits.mjs";
@@ -18,7 +19,7 @@ import { ROOM_EDITS } from "../dungeoneering/edits.mjs";
 import { addShots } from "../prestige/shots.mjs";
 import look from "../look/look.js";
 import loading from "../title/loading.js";
-import { createRequire } from "node:module";
+import { createRequire, stripTypeScriptTypes } from "node:module";
 import skills from "../skills/Skills2010.plugin.js";
 
 const PLUGINS = "client/runelite/client/plugins/index.ts";
@@ -53,7 +54,7 @@ const CODE = {
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
   "client/config/clientEnv.ts": `        name: read(process.env.REACT_APP_DEFAULT_SERVER_NAME) ?? "Local Development",\n${PAGE_EDITS[0][1][0][0]}`,
   "client/game/login/renderer/constants.ts": `export const FALLBACK_SERVERS: ServerListEntry[] = [\n    {\n        name: "Local Development",\n    },\n];\n`,
-  ...[...LOOK_EDITS, ...KEEP_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SURFACE_EDITS, ...SUN_EDITS, ...GROUND_EDITS, ...SMOOTH_EDITS, ...POSE_EDITS, ...SHOP_EDITS, ...TITLE_EDITS, ...RAID_EDITS, ...ROOM_EDITS, ...UPGRADE_EDITS, ...STORE_EDITS, ...RELIC_EDITS, ...ICON_EDITS, ...NAME_EDITS, ...COMPLETIONIST_EDITS].reduce((files, [file, edits]) => ({ ...files, [file]: `${files[file] ?? ""}${edits.map(([from]) => from).join("\n")}\n` }), {}),
+  ...[...LOST_EDITS, ...ADDON_EDITS, ...BAR_EDITS, ...LOOK_EDITS, ...KEEP_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SURFACE_EDITS, ...SUN_EDITS, ...GROUND_EDITS, ...SMOOTH_EDITS, ...POSE_EDITS, ...SHOP_EDITS, ...TITLE_EDITS, ...RAID_EDITS, ...ROOM_EDITS, ...UPGRADE_EDITS, ...STORE_EDITS, ...RELIC_EDITS, ...ICON_EDITS, ...NAME_EDITS, ...COMPLETIONIST_EDITS].reduce((files, [file, edits]) => ({ ...files, [file]: `${files[file] ?? ""}${edits.map(([from]) => from).join("\n")}\n` }), {}),
 };
 const NAME = JSON.parse(readFileSync(new URL("../world/world.local.json", import.meta.url), "utf8")).name;
 
@@ -137,7 +138,7 @@ test("the prestige items join the game's extra items, once however often it runs
   const named = new Map(JSON.parse(first).map(({ id, objType }) => [id, objType?.name]));
   assert.deepEqual([...Object.values(PETS), SEAL].map(({ item }) => named.get(item)), ["Monkey (T1)", "Imp (T2)", "Gargoyle (T3)", "Royal seal"]);
   for (const { items, name } of [...BOONS, ...WEAPONS]) assert.deepEqual(Object.values(items).map((item) => named.get(item)), ["T1", "T2", "T3"].map((tier) => `${name} (${tier})`));
-  for (const [file, edits] of [...PAGE_EDITS, ...LOOK_EDITS, ...KEEP_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SURFACE_EDITS, ...SUN_EDITS, ...GROUND_EDITS, ...SMOOTH_EDITS, ...SHOP_EDITS, ...RAID_EDITS, ...ROOM_EDITS, ...UPGRADE_EDITS, ...STORE_EDITS, ...RELIC_EDITS, ...ICON_EDITS, ...NAME_EDITS, ...COMPLETIONIST_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
+  for (const [file, edits] of [...LOST_EDITS, ...ADDON_EDITS, ...BAR_EDITS, ...PAGE_EDITS, ...LOOK_EDITS, ...KEEP_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SURFACE_EDITS, ...SUN_EDITS, ...GROUND_EDITS, ...SMOOTH_EDITS, ...SHOP_EDITS, ...RAID_EDITS, ...ROOM_EDITS, ...UPGRADE_EDITS, ...STORE_EDITS, ...RELIC_EDITS, ...ICON_EDITS, ...NAME_EDITS, ...COMPLETIONIST_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
   const { BOLTS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Weapons.Prestige.js"));
   const { assets } = JSON.parse(read(dir, "server/data/definitions/custom-definitions.json"));
   assert.deepEqual(assets.map(({ id }) => id), [50000, ...Object.values(BOLTS).flat()]);
@@ -279,4 +280,34 @@ test("an update that leaves the game's files alone still says that ours are used
   put("server/target.txt", `${from}\n`);
   assert.equal(await installStore(dir, { bzip2: null }), false);
   assert.equal(readFileSync(join(dir, "server/target.txt"), "utf8"), `${name}\n`);
+});
+
+test("the add-ons that come with the game are whole, and ask for nothing that isn't there", () => {
+  const { api, plugins } = JSON.parse(readFileSync(new URL("../addons/catalogue.json", import.meta.url), "utf8"));
+  assert.equal(api, 1);
+  assert.deepEqual(plugins.map(({ id }) => id).sort(), ["animation-smoothing", "hd"]);
+  for (const { id, sha256, deps } of plugins) {
+    assert.equal(createHash("sha256").update(readFileSync(new URL(`../addons/${id}.mjs`, import.meta.url))).digest("hex"), sha256, id);
+    assert.ok(!deps.some((dep) => dep.startsWith("plugin:")), id);
+  }
+});
+
+test("the 2010 pictures are asked for until they are there, once for everybody", async () => {
+  const code = stripTypeScriptTypes(readFileSync(new URL("../frame/pictures.ts", import.meta.url), "utf8"));
+  const { pictures } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const whole = { images: { 1: "a" }, skills: { 2: "b" } }, answers = [() => { throw new Error("off"); }, () => ({ ok: false, status: 404 }), () => ({ ok: true, json: () => ({ skills: {} }) }), () => ({ ok: true, json: () => ({ version: 4, ...whole }) })];
+  const warn = console.warn, waits = [];
+  console.warn = () => {};
+  const first = pictures(async () => answers.shift()(), async (ms) => { waits.push(ms); });
+  assert.equal(pictures(), first);
+  assert.deepEqual(await first, whole);
+  console.warn = warn;
+  assert.deepEqual(waits, [1000, 2000, 4000]);
+});
+
+test("nobody is shut in behind a barrier at Daemonheim's hall", () => {
+  const { behind } = createRequire(import.meta.url)("../dungeoneering/server/Castle.Dungeoneering.js");
+  const place = (x, y) => ({ getX: () => x, getY: () => y }), barrier = { getLocation: () => place(3457, 3725), getFace: () => 3 };
+  const from = (x, y) => behind({ getLocation: () => place(x, y) }, barrier);
+  assert.deepEqual([from(3457, 3724), from(3459, 3722), from(3457, 3725), from(3450, 3729)], [true, true, false, false]);
 });

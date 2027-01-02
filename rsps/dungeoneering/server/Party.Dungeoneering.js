@@ -8,8 +8,8 @@ const { Floor, floorOf } = require("./Floor.Dungeoneering");
 const MOST = 5;
 const SIZES = ["small", "medium", "large"];
 const INVITE_LASTS = 100;
-/** Outside the way down, on the surface. */
-const OUTSIDE = [3459, 3720];
+/** The middle of the round stone in the castle's hall: the four tiles from here on. */
+const OUTSIDE = [3449, 3728], WIDE = 2;
 
 const partyBy = new WeakMap();
 const invites = new WeakMap();
@@ -124,7 +124,7 @@ function snapshotSave({ player, save }) {
   save.setEquipment(unpack(own.equipment));
   save.setPosition(outside());
 }
-const outside = () => new Common.core.Location(OUTSIDE[0] + Common.below(3), OUTSIDE[1] + Common.below(3), 0);
+const outside = () => new Common.core.Location(OUTSIDE[0] + Common.below(WIDE), OUTSIDE[1] + Common.below(WIDE), 0);
 
 /** Why somebody can't go down right now, or nothing. */
 function refusal(player) {
