@@ -71,7 +71,7 @@ function make(press) {
     });
   }
   /**
-   * `view`: `things` [{ id }…] to choose from, `which` is chosen, and of that one `name`, `level`, `full`, `lines`
+   * `view`: `things` [{ id }…] to choose from, `which` is chosen, and of that one `name`, `level`, `most` (how many pips), `full`, `lines`
    * [what, now, then], `costs` [{ id, short, need, have }…] and `chance` in per cent. While the wheel turns `state` is
    * "turning", and then "won" or "lost" for a moment.
    */
@@ -88,7 +88,7 @@ function make(press) {
     for (const which of ["won", "lost"]) panel.show(player, signs[which], state === which);
     const shown = !one ? "upgrade" : view.full ? "max" : state === "turning" ? "turning" : state === "lost" ? "again" : "upgrade";
     for (const [which, picture] of Object.entries(buttons)) panel.show(player, picture, which === shown);
-    pips.forEach(([off, on], i) => panel.show(player, off, i >= level).show(player, on, i < level));
+    pips.forEach(([off, on], i) => panel.show(player, off, i >= level && i < (view.most ?? MOST)).show(player, on, i < level));
     panel.say(player, chance, view.full ? `<col=${INK.green}>Max level</col>` : view.chance ? `Success rate <col=${view.chance >= 60 ? INK.green : view.chance >= 40 ? INK.gold : INK.red}>${view.chance}%</col>` : "");
     panel.say(player, name, view.name ?? "").say(player, step, !one || view.full || state === "won" ? "" : `${level ? `(${NUMERALS[level]})` : "Not upgraded"} <col=${INK.dim}>to</col> <col=${INK.green}>(${NUMERALS[level + 1]})</col>`);
     lines.forEach(([what, words], i) => { const line = view.lines?.[i]; panel.say(player, what, (line?.[0] ?? "").replace("defence", "def.").replace(/ged strength/, "ged str.")).say(player, words, line ? (line[2] === undefined ? `${line[1]}` : `${line[1]} <col=${INK.dim}>to</col> <col=${INK.green}>${line[2]}</col>`) : ""); });

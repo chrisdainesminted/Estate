@@ -285,3 +285,23 @@ test("the station's window has a drawing for everything on it", async () => {
   assert.deepEqual([0, 1, 2, 3, 4].map((level) => Rules.tryFor(whip, level).chance), CHANCES);
   for (let id = 31193; id <= 31241; id++) assert.ok(drawn.has(id), `${id}`);
 });
+
+test("something with a highest level of its own stops there, and keeps what it had", () => {
+  const whip = classify("Abyssal whip");
+  assert.equal(Rules.mostFor(whip), 5);
+  Rules.CAPS.set("abyssal whip", 3);
+  try {
+    assert.deepEqual([Rules.mostFor(whip), Rules.mostFor(classify("Twisted bow")), Rules.tryFor(whip, 2).chance, Rules.tryFor(whip, 3), Rules.tryFor(whip, 5)], [3, 5, 60, null, null]);
+    const world = start({ pack: [new Item(WHIP), ...supplies()] }, { now: 0 }), { player, press, on } = world, [item] = player.inventory.slots;
+    for (const level of [3, 5]) {
+      Levels.setLevel(item, level);
+      on["upgrade2010:open"]({ player });
+      assert.deepEqual([world.view.full, world.view.most, world.view.lines[0].length], [true, level, 2]);
+      press.go(player);
+      assert.deepEqual([Levels.levelOf(item), player.inventory.getAmount(TOKEN)], [level, 100]);
+      assert.match(player.said.at(-1), /is at max level/);
+    }
+    // V still counts in full.
+    assert.equal(world.view.lines[0][1], "98.4");
+  } finally { Rules.CAPS.clear(); }
+});

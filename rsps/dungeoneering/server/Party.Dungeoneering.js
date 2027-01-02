@@ -147,6 +147,7 @@ function start(player) {
   party.floor = Math.min(party.floor, deepest(party));
   const floor = new Floor(party, { lastBoss: party.lastBoss });
   party.inside = floor;
+  for (const member of party.members) Common.api?.emitCustomEvent?.("dungeoneering:entering", { player: member });
   for (const member of party.members) {
     stow(member);
     require("./Supplies.Dungeoneering").giveStart(member, floor, [...Record.recordOf(member).bound, ...(Record.recordOf(member).ammo ? [Record.recordOf(member).ammo] : [])]);

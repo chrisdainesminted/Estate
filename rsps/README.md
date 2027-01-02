@@ -393,6 +393,19 @@ The places are listed in `teleports/server/Places.Teleports.js`, and the monster
 `windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the pet's), red and gold
 (Dungeon Complete and what a prestige lets you pick) white marble (the Completionist cape) or the temple at dusk (Prestige): its `LOOKS`.
 
+## The Dominion Guide
+
+The old Lumbridge Guide stands at home under a new name (npc 40013, made by `guide/store.mjs`). They show new
+players around, point the way with an arrow, and say how to get stronger and what is special here. Nobody has
+to listen. `::guide` opens six first steps, in any order, each with its reward: open your bank (50 lobsters),
+gain a level (adamant pickaxe and axe), beat a monster (adamant scimitar, maple shortbow, 500 mithril arrows,
+1,000 fire and 250 chaos runes), get a task from Turael (5 combat and 5 prayer potions), enter Daemonheim (an
+amulet of glory) and open the Collection Log (25,000 coins). All six give 200,000 coins and 2,500 XP in a skill
+you pick. Rewards go into your pack at home and your bank elsewhere; with room in neither, the Guide keeps them.
+Ultimate Ironmen have no bank, so their first step is a drink from the pool; their rewards only go in the pack.
+`guide/server/` has `Steps.Guide.js` (the steps and rewards), `Talk.Guide.js` (the words and arrow),
+`Window.Guide.js` (the window, drawn by `windows/guide.mjs`) and `Guide.plugin.js` (joins them to the game).
+
 ## Ground: how all of our land is made
 
 Everything we lay ourselves (home, the hidden cave, the sun court) goes through `ground/`, and so should anything new:

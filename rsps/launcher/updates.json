@@ -1,4 +1,10 @@
 [
+  { "id": 11, "date": "2027-01-02", "title": "The Dominion Guide and your first steps", "lines": [
+    "The Dominion Guide stands beside where you arrive at home. They show you around, tell you how to get stronger, and can be skipped.",
+    "Six first steps, in any order, each with a reward: lobsters, adamant tools, weapons with arrows and runes, potions, an amulet of glory and coins.",
+    "All six done gives 200,000 coins and 2,500 XP in a skill you pick. Everybody can do them once, also if you already play.",
+    "Type ::guide to see your steps from anywhere."
+  ] },
   { "id": 10, "date": "2027-01-02", "title": "A red number on Console", "lines": ["The Console button in the launcher shows how many updates wait for you."] },
   { "id": 9, "date": "2027-01-02", "title": "Updates wait for you", "lines": [
     "Opening the launcher no longer puts updates in by itself. They wait on the Updates page of the console until you press Update now.",

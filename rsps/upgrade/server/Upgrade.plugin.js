@@ -52,7 +52,7 @@ function linesOf(item, level) {
   const bonuses = item.getDefinition().getBonuses(), now = Rules.extra(bonuses, level), then = Rules.extra(bonuses, level + 1);
   const best = (from, to) => { let at = from; for (let i = from; i < to; i++) if (bonuses[i] > bonuses[at]) at = i; return at; };
   const picks = [best(ATTACK, DEFENCE), 10, 11, 12, best(DEFENCE, STRENGTH), PRAYER].filter((at) => bonuses[at] > 0).slice(0, 4);
-  return picks.map((at) => [WORDS[at], shown(bonuses[at] + now[at], at), ...(level < Rules.MOST ? [shown(bonuses[at] + then[at], at)] : [])]);
+  return picks.map((at) => [WORDS[at], shown(bonuses[at] + now[at], at), ...(level < Rules.mostFor(Levels.kindOf(item.getId())) ? [shown(bonuses[at] + then[at], at)] : [])]);
 }
 function viewOf(player) {
   const things = thingsOf(player), which = Math.max(0, things.indexOf(chosen.get(player))), item = things[which];
@@ -60,7 +60,7 @@ function viewOf(player) {
   if (!item) return view;
   const level = Levels.levelOf(item), next = Rules.tryFor(Levels.kindOf(item.getId()), level);
   return {
-    ...view, name: nameOf(item), level, full: !next, lines: linesOf(item, level), chance: next?.chance,
+    ...view, name: nameOf(item), level, most: Math.max(level, Rules.mostFor(Levels.kindOf(item.getId()))), full: !next, lines: linesOf(item, level), chance: next?.chance,
     note: next ? "If it fails,<br>you keep the item." : "", costs: next?.costs.map(({ id, short, need }) => ({ id, short, need, have: has(player, id) })),
   };
 }

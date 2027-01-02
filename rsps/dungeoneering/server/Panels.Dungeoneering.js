@@ -42,7 +42,7 @@ LOOKS.relics = { ...LOOKS.exchange, window: 31165 };
 /** The same in a tab of the journal, which has its own ground and nothing around it. */
 LOOKS.journal = { ...LOOKS.relics, bare: { width: 184, height: 233 } };
 /** Every window's name is a drawing too. */
-const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "Completionist Cape": 31192, "Choose your weapon": 30149, "Pet's Tools": 30168, "Pet's Bag": 30169, "Slayer Gem": 30166, "Choose your reward": 30167, "Upgrading Station": 30175, "Solgrim's Casket": 31243, "Skarn's Casket": 31251 };
+const TITLES = { Teleports: 30140, "Dungeon Party": 30141, "Dungeon Map": 30142, "Dungeon Complete": 30143, "Dungeoneering Rewards": 30144, Familiar: 30145, Obelisk: 30146, "Choose how you play": 30147, Prestige: 30148, "First steps": 31273, "Completionist Cape": 31192, "Choose your weapon": 30149, "Pet's Tools": 30168, "Pet's Bag": 30169, "Slayer Gem": 30166, "Choose your reward": 30167, "Upgrading Station": 30175, "Solgrim's Casket": 31243, "Skarn's Casket": 31251 };
 const CORNER = 5;
 
 /**

@@ -90,9 +90,18 @@ function kindOf(slot, bonuses) {
   return best <= 0 || best === melee ? "melee" : best === ranged ? "ranged" : "magic";
 }
 
+/**
+ * Things that stop short of the highest level there is (MOST), by family name: ["abyssal whip", 3] stops it at III.
+ * One that has more than that already keeps it. Empty: everything goes to V.
+ */
+const CAPS = new Map([]);
+/** The highest level something can be upgraded to. `family` is what `classify` answers. */
+const mostFor = ({ family }) => CAPS.get(family) ?? MOST;
+
 /** What the try from `level` to the next one takes and how often it works, or null at the top. */
-function tryFor({ group, kind }, level) {
-  if (level >= MOST) return null;
+function tryFor(thing, level) {
+  if (level >= mostFor(thing)) return null;
+  const { group, kind } = thing;
   const { tokens, shards, supplies } = GROUPS[group], { item, name, short, times } = KINDS[kind];
   return {
     chance: CHANCES[level],
@@ -142,4 +151,4 @@ const SOMETIMES = 1 / 3, BELOW_DAEMONHEIM = 1 / 25;
 /** How many shards one kill of a boss brings, or of one below Daemonheim, which has no name here. `roll` answers a number from 0 up to 1. */
 const shardsFrom = (boss, roll) => (!boss ? (roll() < BELOW_DAEMONHEIM ? 1 : 0) : HARDEST.has(boss) ? 3 : HARDER.has(boss) ? 1 : roll() < SOMETIMES ? 1 : 0);
 
-module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, tryFor, extra, rounded, paysFor, givesBack, carried, related, shardsFrom };
+module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, CAPS, mostFor, tryFor, extra, rounded, paysFor, givesBack, carried, related, shardsFrom };

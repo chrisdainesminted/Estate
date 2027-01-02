@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { wheelPictures } from "./wheel.mjs";
 import { casketPictures } from "./casket.mjs";
 import { modePictures } from "./modes.mjs";
+import { guidePictures } from "./guide.mjs";
 import { prestigePictures } from "./prestige.mjs";
 
 const require = createRequire(import.meta.url);
@@ -68,7 +69,7 @@ const shade = `<div class="art" style="width:8px;height:64px;background:linear-g
 const CORNERS = [["top-left", 0], ["top-right", 90], ["bottom-left", 270], ["bottom-right", 180]];
 const corner = (turn, under = "#14181c", edge = "#717a82") => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="5" height="5" shape-rendering="crispEdges"><g transform="rotate(${turn} 2.5 2.5)"><path d="M0 0H4V1H3V2H2V3H1V4H0Z" fill="${under}"/><path d="M4 0H5V1H4V2H3V3H2V4H1V5H0V4H1V3H2V2H3V1H4Z" fill="${edge}"/></g></svg>`;
 /** A name's own colour and glow, by its window; the steel ones share theirs. */
-const INKS = { "Upgrading Station": ["#ffe6a0", "#c8701e"], "Solgrim's Casket": ["#ffd766", "#c8701e"], "Skarn's Casket": ["#ff9a7c", "#c01810"], ...Object.fromEntries(["Prestige", "Choose your weapon", "Choose your reward"].map((name) => [name, ["#ffe2a0", "#c8701e", "#000", 21]])), "Dungeon Complete": ["#ffe6a0", "#c8701e"], "Completionist Cape": ["#4a3108", "#fff2c8", "#fff8e0"],
+const INKS = { "Upgrading Station": ["#ffe6a0", "#c8701e"], "Solgrim's Casket": ["#ffd766", "#c8701e"], "Skarn's Casket": ["#ff9a7c", "#c01810"], ...Object.fromEntries(["Prestige", "Choose your weapon", "Choose your reward", "First steps"].map((name) => [name, ["#ffe2a0", "#c8701e", "#000", 21]])), "Dungeon Complete": ["#ffe6a0", "#c8701e"], "Completionist Cape": ["#4a3108", "#fff2c8", "#fff8e0"],
   ...Object.fromEntries(["Dungeon Party", "Dungeon Map", "Dungeoneering Rewards", "Familiar", "Pet's Tools", "Pet's Bag"].map((name) => [name, ["#ecc07a", "#0000"]])) };
 const title = (words) => {
   const [ink, glow, edge = "#000", size = 16] = INKS[words] ?? ["#dfe6ec", "#e2492e88"];
@@ -114,7 +115,7 @@ const PICTURES = {
   "30121-tab-bosses": emblem("bosses", 28), "30122-tab-skilling": emblem("skilling", 28), "30123-tab-training": emblem("training", 28), "30124-tab-wilderness": emblem("wilderness", 28), "30125-tab-cities": emblem("cities", 28), "30126-tab-dungeons": emblem("dungeons", 28),
   "30130-window": backdrop, "30131-tab": glass(96, 42, { foot: false }), "30132-tab-chosen": chosenTab, "30133-card": glass(112, 114, { label: 32 }), "30134-close": cross,
   "30135-shade": shade, ...Object.fromEntries(CORNERS.map(([name, turn], i) => [`${30136 + i}-corner-${name}`, corner(turn)])),
-  ...wheelPictures(WIDTH, HEIGHT, grain), ...casketPictures(WIDTH, HEIGHT, grain), ...modePictures(), ...prestigePictures(WIDTH, HEIGHT),
+  ...wheelPictures(WIDTH, HEIGHT, grain), ...casketPictures(WIDTH, HEIGHT, grain), ...modePictures(), ...guidePictures(), ...prestigePictures(WIDTH, HEIGHT),
   "30150-window-brown": brown, "30151-window-royal": royal, "30160-window-marble": marble,
   ...Object.fromEntries(CORNERS.flatMap(([name, turn], i) => [[`${30152 + i}-brown-corner-${name}`, corner(turn, "#211e18", "#5d5443")], [`${30156 + i}-royal-corner-${name}`, corner(turn, "#350a0d", "#8a6034")], [`${30161 + i}-marble-corner-${name}`, corner(turn, "#cfc9ba", "#8a6a2c")]])),
   ...Object.fromEntries(Object.entries(TITLES).map(([words, number]) => [`${number}-title-${words.toLowerCase().replaceAll("'", "").replaceAll(" ", "-")}`, title(words)])),
