@@ -6,7 +6,7 @@ import { CAPES } from "../completionist/cape.mjs";
 import { RUNE_MODELS } from "../completionist/runes.mjs";
 import { WORLD_ITEMS } from "../worldboss/items.mjs";
 const { PETS, BOONS, SEAL, WEAPONS, tierName } = createRequire(import.meta.url)("./server/Ranks.Prestige.js");
-const { TOKEN, SHARD, CORES } = createRequire(import.meta.url)("../upgrade/server/Rules.Upgrade.js");
+const { TOKEN, SHARD, CORES, STONE } = createRequire(import.meta.url)("../upgrade/server/Rules.Upgrade.js");
 const { RUNES, LANTERN } = createRequire(import.meta.url)("../completionist/server/Rules.Completionist.js");
 
 const SKILLS = 25;
@@ -90,6 +90,8 @@ const CORE_SHAPES = {
   vitur: { base: 21799, paint: [[0, [7, 5, 44]], [61838, [0, 6, 26]], [63894, [0, 7, 38]], [61987, [0, 7, 54]]] },
   tumeken: { base: 34022, paint: [[18, [7, 5, 24]], [3346, [6, 4, 22]], [3350, [6, 4, 26]], [8115, [7, 7, 70]], [6806, [6, 6, 40]], [6932, [6, 6, 36]], [6938, [6, 6, 46]], [6940, [6, 6, 50]]] },
 };
+/** The perk stone: the game's smouldering stone, with a gold band and something violet inside. */
+const STONE_SHAPE = { base: 13233, paint: [[8, [7, 2, 14]], [520, [7, 2, 18]], [947, [7, 6, 68]], [935, [7, 6, 54]], [801, [6, 6, 42]], [3974, [47, 5, 80]]] };
 /** The game's own bullseye lantern, lit. */
 const LANTERN_SHAPE = 4550;
 export const ITEMS = [
@@ -101,6 +103,7 @@ export const ITEMS = [
   lying(SEAL, Object.keys(SEAL_MODELS)[0], SEAL_MODELS, recolour([[WAX[0], [0, 6, 40]], [WAX[1], [0, 6, 30]], [WAX[2], [7, 6, 68]]])),
   ...[TOKEN, SHARD].map((thing, i) => { const [model, file] = Object.entries(UPGRADE_MODELS)[i]; return lying(thing, model, { [model]: file }, { stackability: 1 }); }),
   ...Object.entries(CORES).map(([id, { item, name, examine }]) => make(item, name, examine, CORE_SHAPES[id].base, { inventoryActions: DROP_ONLY, stackability: 1, ...recolour(CORE_SHAPES[id].paint) })),
+  make(STONE.item, STONE.name, STONE.examine, STONE_SHAPE.base, { inventoryActions: DROP_ONLY, stackability: 1, ...recolour(STONE_SHAPE.paint) }),
   ...BOONS.flatMap(({ id, name, tiers, items }) => Object.entries(items).map(([rate, item]) => {
     const { baseItemId, objType, paint } = BOON_SHAPES[id];
     return make(item, tierName(name, rate), `${tiers[rate].about.replaceAll("<br>", " ")} ${TIERS[rate].says}`, baseItemId, { ...objType, ...(id === "gem" && { inventoryActions: GEM_OPTIONS[rate] }), ...recolour(paint(TIERS[rate].colour)) }, { bonuses: Array(14).fill(0) });

@@ -204,14 +204,15 @@ function makeSide(press, see) {
       p.presses.set(p.box(at, { opacity: 255, actions: ["Relics"], flags: 2 }), press.relics);
       return { states, last };
     });
-    p.text([5, 82, width - 10, 16], "Almost done", { textColor: ORANGE, fontId: BOLD });
+    p.text([5, 81, width - 10, 16], "Almost done", { textColor: ORANGE, fontId: BOLD });
     const rows = Array.from({ length: NEAR }, (_, i) => {
-      const y = 99 + i * 27, name = p.text([5, y, width - 10, 16], ""), far = p.text([5, y, width - 10, 16], "", { textColor: WHITE, xTextAlignment: 2 });
+      const y = 97 + i * 23, name = p.text([5, y, width - 10, 16], ""), far = p.text([5, y, width - 10, 16], "", { textColor: WHITE, xTextAlignment: 2 });
       p.box([5, y + 16, width - 10, 6], { color: 0x18130e, mouseOverColor: 0x18130e });
       const todo = meter(p, [6, y + 17, width - 12, 4], 0xce6e1e);
-      p.presses.set(p.box([0, y, width, 25], { opacity: 255, actions: ["Show in the list"], flags: 2 }), (player) => press.achievements(player, near.get(player)?.[i]?.group));
+      p.presses.set(p.box([0, y, width, 23], { opacity: 255, actions: ["Show in the list"], flags: 2 }), (player) => press.achievements(player, near.get(player)?.[i]?.group));
       return { name, far, todo };
     });
+    p.button([2, 189, 180, 20], "Weapon Perks", press.perks);
     p.button([2, 210, 89, 20], "Relics", press.relics);
     p.button([93, 210, 89, 20], "Achievements", (player) => press.achievements(player));
     return { bar, earned, news, slots, rows };

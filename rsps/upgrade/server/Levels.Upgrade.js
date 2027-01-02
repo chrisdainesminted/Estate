@@ -4,8 +4,8 @@
  */
 const Rules = require("./Rules.Upgrade");
 
-/** What an item carries: its level, and a mark no other item has. */
-const LEVEL = "upgrade2010:level", MARK = "upgrade2010:mark";
+/** What an item carries: its level, a mark no other item has, and the perks of an ascended weapon. */
+const LEVEL = "upgrade2010:level", MARK = "upgrade2010:mark", PERKS = "upgrade2010:perks";
 let core;
 const kinds = new Map();
 /** What each player carried last time: every upgraded item, and how many there were of each thing that can be. */
@@ -26,10 +26,14 @@ function setLevel(item, level) {
   item.setMetaValue(MARK, level ? item.getMetaValue(MARK) ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}` : undefined);
 }
 
+const perksOf = (item) => (levelOf(item) === Rules.ASCENDED ? Rules.perksIn(item.getMetaValue(PERKS), Rules.styleOf(kindOf(item.getId()))) : []);
+const addPerk = (item, key) => item.setMetaValue(PERKS, [...perksOf(item).map((one) => one.key), key].join(","));
+
 /** Makes an item plain, for good: nothing it turns into has its level any more. */
 function clear(player, item) {
   last.get(player)?.marked.delete(item.getMetaValue(MARK));
   setLevel(item, 0);
+  item.setMetaValue(PERKS, undefined);
 }
 
 const held = (container) => (container?.getItems() ?? []).filter((item) => item && item.getId() > 0 && item.getAmount() > 0);
@@ -50,7 +54,7 @@ function look(player) {
   for (const container of carriedBy(player)) {
     for (const item of held(container)) {
       const level = levelOf(item);
-      if (level) marked.set(item.getMetaValue(MARK), { id: item.getId(), level });
+      if (level) marked.set(item.getMetaValue(MARK), { id: item.getId(), level, perks: item.getMetaValue(PERKS) });
       if (!kindOf(item.getId())) continue;
       counts.set(item.getId(), (counts.get(item.getId()) ?? 0) + 1);
       if (!level) plain.push({ item, container });
@@ -66,7 +70,8 @@ function look(player) {
     if (!level) continue;
     now.item.setMetaValue(MARK, mark);
     setLevel(now.item, level);
-    marked.set(mark, { id: now.item.getId(), level });
+    now.item.setMetaValue(PERKS, old.perks);
+    marked.set(mark, { id: now.item.getId(), level, perks: old.perks });
     now.container.refreshItems();
     if (now.container === player.getEquipment()) core.BonusManager.update(player);
     if (level < old.level) player.sendMessage(`Your ${now.item.getDefinition().getName()} keeps some of what the ${name} had: it is <col=6a1fa0>${Rules.named(now.item.getDefinition().getName(), level)}</col> now.`);
@@ -76,7 +81,7 @@ function look(player) {
   return moved;
 }
 
-/** Adds what the levels of worn items bring to the worn totals. Tools only get faster: see Tools.Upgrade.js. */
+/** Adds what the levels and perks of worn items bring to the worn totals. Tools only get faster: see Tools.Upgrade.js. */
 function strengthen({ player, bonuses }) {
   let more;
   for (const item of held(player.getEquipment())) {
@@ -84,6 +89,7 @@ function strengthen({ player, bonuses }) {
     if (!level || !kindOf(item.getId()) || Rules.isTool(kindOf(item.getId()))) continue;
     more ??= bonuses.map(() => 0);
     Rules.extra(item.getDefinition().getBonuses(), level).forEach((bonus, at) => { more[at] += bonus; });
+    Rules.flat(perksOf(item)).forEach((bonus, at) => { more[at] += bonus; });
   }
   more?.forEach((bonus, at) => { if (bonus) bonuses[at] = Rules.rounded(bonuses[at] + bonus, at); });
 }
@@ -91,4 +97,4 @@ function strengthen({ player, bonuses }) {
 /** Every upgraded item in a container, as [slot, item, level]. */
 const listOf = (items) => items.flatMap((item, slot) => { const level = levelOf(item); return level && item.getAmount() > 0 ? [[slot, item.getId(), level]] : []; });
 
-module.exports = { LEVEL, MARK, levelOf, setLevel, clear, kindOf, plainId, look, strengthen, listOf, held, init: (given) => { core = given; kinds.clear(); } };
+module.exports = { LEVEL, MARK, PERKS, levelOf, setLevel, perksOf, addPerk, clear, kindOf, plainId, look, strengthen, listOf, held, init: (given) => { core = given; kinds.clear(); } };

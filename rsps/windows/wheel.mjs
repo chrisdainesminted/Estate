@@ -1,5 +1,5 @@
 // The drawings of the upgrading station: black stone in a gold frame, and the wheel that says whether an upgrade works.
-import { ASCENSION, CHANCES, FRAMES, MIDDLE, PIP, SIDES, WHEEL, FIRST } from "./wheel-sizes.mjs";
+import { ASCENSION, PERKS, CHANCES, FRAMES, MIDDLE, PIP, SIDES, WHEEL, FIRST } from "./wheel-sizes.mjs";
 
 const TURN = Math.PI * 2, INNER = 55, OUTER = 92;
 const spot = (r, turn) => [r * Math.sin(turn * TURN), -r * Math.cos(turn * TURN)].map((n) => n.toFixed(2)).join(" ");
@@ -66,5 +66,5 @@ export function wheelPictures(width, height, grain) {
     ["wheel-success", banner("SUCCESS", "#46d07c")], ["wheel-failed", banner("FAILED", "#ff5f55")], ["wheel-slot", slot(false)], ["wheel-slot-chosen", slot(true)], ["wheel-cost", cost], ["wheel-back", arrow(-1)], ["wheel-on", arrow(1)],
     ...[true, false].flatMap((won) => Array.from({ length: FRAMES }, (_, i) => [`wheel-burst-${won ? "yes" : "no"}-${i}`, burst(won, i / FRAMES)]))];
   const more = [["ascend", button("ASCEND")], ["ascended", button("ASCENDED", true)], ["ascend-done", banner("ASCENDED", "#cfa8ff")], ["ascend-light", light]];
-  return Object.fromEntries([...all.map(([name, drawing], i) => [`${FIRST + i}-${name}`, drawing]), ...more.map(([name, drawing], i) => [`${ASCENSION + i}-${name}`, drawing])]);
+  return Object.fromEntries([[`${PERKS}-perks`, button("PERKS")], ...all.map(([name, drawing], i) => [`${FIRST + i}-${name}`, drawing]), ...more.map(([name, drawing], i) => [`${ASCENSION + i}-${name}`, drawing])]);
 }

@@ -35,7 +35,7 @@ test("harder bosses have more shards", () => {
   assert.deepEqual([Rules.shardsFrom("Nex", () => 0.9), Rules.shardsFrom("Vorkath", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.1), Rules.shardsFrom(null, () => 0.039), Rules.shardsFrom(null, () => 0.04)], [3, 1, 0, 1, 1, 0]);
 });
 
-const GREATAXE = 21, PICKAXE = 22, INFERNAL = 23, SCIMITAR = 24, LENT_AXE = 25, AXE = 26, RAPIER = 27, HOLY = 28, BAG = 29, CORE = Rules.CORES.melee.item;
+const GREATAXE = 21, PICKAXE = 22, INFERNAL = 23, SCIMITAR = 24, LENT_AXE = 25, AXE = 26, RAPIER = 27, HOLY = 28, BAG = 29, CORE = Rules.CORES.melee.item, STONE = Rules.STONE.item, CHARM = 12160;
 const WHIP = 1, WHIP_NOTE = 2, MIX = 3, FURY = 4, TORTURE = 5, RANCOUR = 6, BREAD = 7, TOKEN = Rules.TOKEN.item, SHARD = Rules.SHARD.item, RUNITE = Rules.KINDS.melee.item;
 const NECK = [15, 15, 15, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 2];
 const THINGS = {
@@ -46,7 +46,7 @@ const THINGS = {
   [AXE]: { name: "Crystal axe", slot: WEAPON, bonuses: swing(38, 42), price: 520_000 }, [LENT_AXE]: { name: "Crystal axe", slot: WEAPON, bonuses: swing(38, 42), price: 1 },
   [RAPIER]: { name: "Ghrazi rapier", slot: WEAPON, bonuses: [94, 55, 0, 0, 0, 0, 0, 0, 0, 0, 89, 0, 0, 0], price: 9e7 }, [HOLY]: { name: "Holy ghrazi rapier", slot: WEAPON, bonuses: [94, 55, 0, 0, 0, 0, 0, 0, 0, 0, 89, 0, 0, 0], price: 9e7 },
   [BAG]: { name: "Looting bag" }, ...Object.fromEntries(Object.values(Rules.CORES).map(({ item, name }) => [item, { name, stacks: true }])),
-  [BREAD]: { name: "Bread" }, [TOKEN]: { name: "Upgrade token", stacks: true }, [SHARD]: { name: "Rune shard", stacks: true }, [RUNITE]: { name: "Runite bar", stacks: true },
+  [BREAD]: { name: "Bread" }, [STONE]: { name: "Perk Stone", stacks: true }, [CHARM]: { name: "Crimson charm", stacks: true }, [TOKEN]: { name: "Upgrade token", stacks: true }, [SHARD]: { name: "Rune shard", stacks: true }, [RUNITE]: { name: "Runite bar", stacks: true },
 };
 class Item {
   constructor(id, amount = 1, meta = null) { Object.assign(this, { id, amount, meta: { ...meta } }); }
@@ -87,7 +87,7 @@ function game({ pack = [], worn = [] } = {}) {
     return player;
   };
   const core = {
-    World: { getPlayers: () => [undefined, ...players], getItems: () => ground, sendMessage() {} }, Item, Graphic: class {}, GraphicHeight: {}, TradeState: { TRADE_SCREEN: 2 }, BonusManager: { update() {} },
+    PlayerRights: {}, World: { getPlayers: () => [undefined, ...players], getItems: () => ground, sendMessage() {} }, Item, Graphic: class {}, GraphicHeight: {}, TradeState: { TRADE_SCREEN: 2 }, BonusManager: { update() {} },
     ItemDefinition: { forId: definition, unnotedId: (id) => THINGS[id]?.plain ?? id }, Skill: { WOODCUTTING: "chop", FISHING: "fish", MINING: "mine" }, CacheDefinitions: { getItem: () => ({ note: -1, noteTemplate: -1, stackability: 1 }) }, Bank: { getTabForItem: () => 0, layout: () => [] }, encodePluginMessage: (channel, data) => ({ channel, data }),
     NpcDialogue: class { constructor(_, __, text) { this.text = text; } }, EndDialogue: class {},
     DialogueChainBuilder: class { lines = []; add({ text }) { if (text) this.lines.push(text); return this; } }, Task: class {}, TaskManager: { submit() {} },
@@ -140,6 +140,15 @@ test("worn items count for 4% more with every level", () => {
   assert.deepEqual(bonuses(), [113, 108, 0]);
 });
 
+/** What the perks ask other folders for, which only stand next to this one once installed. */
+const Modules = require("node:module"), plainLoad = Modules._load;
+Modules._load = function load(name, ...rest) {
+  const beside = name.match(/^\.\.\/(dungeoneering|summoning)\/(Record|Things|Creatures)\./);
+  if (!beside) return plainLoad.call(this, name, ...rest);
+  return beside[2] === "Record" ? Record : beside[2] === "Things" ? { item: (id) => id } : { CHARMS: { crimson: CHARM } };
+};
+const Record = require("../dungeoneering/server/Record.Dungeoneering.js");
+
 /** The plugin itself, with the dungeons' own things that it uses stood in for. */
 function start(options, roll) {
   const world = Object.assign(game(options), { open: true, time: 0 }), looks = [], Module = require("node:module"), usual = Module._load;
@@ -148,12 +157,13 @@ function start(options, roll) {
     if (name === "../prestige/Owed.Prestige") return require("../prestige/server/Owed.Prestige.js");
     if (name === "../dungeoneering/Common.Dungeoneering") return { everyTick: (act) => looks.push(act) };
     if (name === "../prestige/Boons.Prestige") return require("../prestige/server/Boons.Prestige.js");
+    if (name === "./PerkWindow.Upgrade") return { make: (press) => { world.perkPress = press; return { panel: { register() {}, close() { world.perksOpen = false; }, isOpen: () => Boolean(world.perksOpen) }, show: (_, view) => { world.perksOpen = true; world.perks = view; } }; } };
     if (name === "./Window.Upgrade") return { make: (press) => { world.press = press; return { panel: { register() {}, close() {}, isOpen: () => world.open }, wheel: {}, show: (_, view) => { world.view = view; } }; } };
     return usual.call(this, name, ...rest);
   };
   try {
     const file = require.resolve("../upgrade/server/Upgrade.plugin.js");
-    delete require.cache[file];
+    for (const one of [file, require.resolve("../upgrade/server/Perks.Upgrade.js")]) delete require.cache[one];
     require(file).register(world.api, { roll: () => roll.now, locked: () => false, clock: () => world.time });
   } finally { Module._load = usual; }
   world.on.onServerStartup();
@@ -292,7 +302,7 @@ test("the station's window has a drawing for everything on it", async () => {
   const whip = classify("Abyssal whip");
   assert.deepEqual([0, 1, 2, 3, 4].map((level) => Rules.tryFor(whip, level).chance), CHANCES);
   for (let id = 31193; id <= 31241; id++) assert.ok(drawn.has(id), `${id}`);
-  for (let id = 31276; id <= 31279; id++) assert.ok(drawn.has(id), `${id}`);
+  for (let id = 31276; id <= 31281; id++) assert.ok(drawn.has(id), `${id}`);
 });
 
 const numbers = (thing) => [0, 1, 2, 3, 4].map((level) => { const next = Rules.tryFor(thing, level); return next && [next.chance, ...next.costs.map(({ need }) => need)]; });
@@ -430,8 +440,10 @@ test("ascending asks first, always works, takes its cost once and can't be undon
   assert.deepEqual([left(), Levels.levelOf(rapier), saved], [[1, 280, 4, 40], 6, [player]]);
   assert.match(player.said.at(-1), /an Ascended Ghrazi Rapier now/);
   assert.deepEqual([world.view.state, world.view.full, world.view.most, world.view.lines[0]], ["risen", true, 5, ["Stab attack", "120.3"]]);
+  // At the ring it opens its perks now.
+  assert.equal(world.view.room, true);
   press.go(player);
-  assert.match(player.said.at(-1), /ascended already/);
+  assert.deepEqual([world.perks.name, world.perks.have], ["Ascended Ghrazi Rapier", []]);
   // The mage can do nothing with it, nor can what takes some weapons apart.
   const count = asked.length;
   on.onItemOnNpc({ player, target: spawned[0], slot: 0, itemId: RAPIER });
@@ -479,12 +491,12 @@ test("a core from a boss reaches the pack or waits, and everybody hears of it on
   on["prestige2010:killed"]({ player, boss: "Theatre of Blood" });
   luck.now = 0.025; on["prestige2010:killed"]({ player, boss: "Theatre of Blood" });
   luck.now = 0.5; on["prestige2010:killed"]({ player, boss: "Theatre of Blood" });
-  assert.deepEqual(told, ["Hero found a Melee Core at Theatre of Blood!", "Hero found a Vitur Core at Theatre of Blood!"]);
+  assert.deepEqual(told, ["Hero found a Melee Core at Theatre of Blood!", "Hero found a Perk Stone at Theatre of Blood!", "Hero found a Vitur Core at Theatre of Blood!"]);
   tick(); tick();
-  assert.equal(player.inventory.getAmount(CORE), 0);
-  for (let i = 0; i < 3; i++) player.inventory.slots[i] = new Item(-1, 0);
+  assert.equal(player.inventory.getAmount(CORE) + player.inventory.getAmount(STONE), 0);
+  for (let i = 0; i < 4; i++) player.inventory.slots[i] = new Item(-1, 0);
   tick(); tick();
-  assert.deepEqual([player.inventory.getAmount(CORE), player.inventory.getAmount(Rules.CORES.vitur.item)], [1, 1]);
+  assert.deepEqual([player.inventory.getAmount(CORE), player.inventory.getAmount(Rules.CORES.vitur.item), player.inventory.getAmount(STONE)], [1, 1, 1]);
 });
 
 test("the game's menus have the same name as the station", async () => {
@@ -493,4 +505,135 @@ test("the game's menus have the same name as the station", async () => {
   assert.equal(ascend(ascend("<col=ff9040>Scythe of vitur (uncharged)")), "<col=ff9040>Ascended Scythe of Vitur (uncharged)");
   assert.equal(ascend("<col=ff9040>Coins</col><col=ffffff> -> <col=ff9040>Osmumten's fang</col>"), "<col=ff9040>Coins</col><col=ffffff> -> <col=ff9040>Ascended Osmumten's Fang</col>");
   for (const name of ["Ascension crossbows", "Tonalztics of ralos", "Bow of faerdhinen (c)"]) assert.equal(ascend(name), Rules.named(name, Rules.ASCENDED));
+});
+
+test("raids have a perk stone in 1 of 40, top bosses in 1 of 120, and nobody else", () => {
+  const share = (boss) => { let found = 0; for (let i = 0; i < 12_000; i++) if (Rules.stoneFrom(boss, () => (i + 0.5) / 12_000)) found++; return found; };
+  for (const boss of ["Chambers of Xeric", "Theatre of Blood: Hard Mode", "Tombs of Amascut", "Fractured Archive"]) assert.equal(share(boss), 300, boss);
+  for (const boss of ["Nex", "The Nightmare", "Phosani's Nightmare", "Yama", "Sol Heredit"]) assert.equal(share(boss), 100, boss);
+  for (const boss of ["Zulrah", "Tombs of Amascut: Entry Mode", "Theatre of Blood: Entry Mode", "constructor", null]) assert.equal(share(boss), 0, `${boss}`);
+});
+
+test("every kind of weapon has four perks, numbers only", () => {
+  const all = (style) => Object.fromEntries(Rules.PERKS[style].map((one) => [one.name, Rules.flat([one]).flatMap((by, at) => (by ? [[at, by]] : []))]));
+  const same = { Defence: [[5, 15], [6, 15], [7, 15], [8, 15], [9, 15]], Prayer: [[13, 3]] };
+  assert.deepEqual(all("melee"), { Accuracy: [[0, 10], [1, 10], [2, 10]], Strength: [[10, 6]], ...same });
+  assert.deepEqual(all("ranged"), { Accuracy: [[4, 10]], "Ranged Strength": [[11, 4]], ...same });
+  assert.deepEqual(all("magic"), { Accuracy: [[3, 10]], "Magic Damage": [[12, 2]], ...same });
+  assert.deepEqual(["Ghrazi rapier", "Twisted bow", "Scythe of vitur", "Tumeken's shadow", "Twinflame staff", "Abyssal whip"].map((name) => Rules.styleOf(classify(name))), ["melee", "ranged", "melee", "magic", "magic", null]);
+  const keys = (words, style = "melee") => Rules.perksIn(words, style).map(({ key }) => key);
+  assert.deepEqual([keys("accuracy,accuracy"), keys("prayer,power,defence"), keys("nonsense"), keys(undefined), keys("accuracy", null)], [["accuracy"], ["prayer", "power"], [], [], []]);
+});
+
+/** Somebody with an ascended rapier and enough for two perks. */
+function withPerks(stones = 2, more = []) {
+  const world = start({ pack: [new Item(RAPIER), new Item(STONE, stones), new Item(SHARD, 50), new Item(CHARM, 250), ...more] }, { now: 0.5 }), { player } = world, [rapier] = player.inventory.slots, saved = [], emit = world.api.emitCustomEvent;
+  player.busy = () => false;
+  world.api.emitCustomEvent = (name, what) => { if (name === "persistence:save") saved.push(Levels.perksOf(rapier).length); else emit?.(name, what); };
+  Levels.setLevel(rapier, 6);
+  const record = Record.recordOf(player); record.tokens = 50_000;
+  const left = () => [...[STONE, SHARD, CHARM].map(player.inventory.getAmount), record.tokens], keys = () => Levels.perksOf(rapier).map(({ key }) => key);
+  /** Picks one, says yes, and answers the last Yes. */
+  const last = (key) => { world.perkPress.ask(player, key); world.asked.at(-1)[2](); return world.asked.at(-1)[4]; };
+  world.on["upgrade2010:perks"]({ player });
+  return Object.assign(world, { rapier, saved, record, left, keys, last });
+}
+
+test("a perk asks twice, takes its cost once and stays, and two different ones fit", () => {
+  const world = withPerks(), { player, rapier, saved, left, keys, last, asked, perkPress } = world, full = [2, 50, 250, 50_000];
+  assert.deepEqual(world.perks.costs.map(({ name, need, have }) => [name, need, have]), [["Perk Stone", 1, 2], ["Rune shards", 20, 50], ["Crimson charms", 100, 250], ["Dungeon tokens", 20_000, 50_000]]);
+  perkPress.ask(player, "accuracy");
+  assert.match(asked.at(-1)[0], /^Put Accuracy on your Ascended Ghrazi Rapier/);
+  asked.at(-1)[4]();
+  perkPress.ask(player, "accuracy"); asked.at(-1)[2]();
+  // No comes first now, so that a double click doesn't say yes twice.
+  assert.match(asked.at(-1)[1], /^No/);
+  asked.at(-1)[2]();
+  assert.deepEqual([left(), keys()], [full, []]);
+  const yes = last("accuracy"), other = last("accuracy");
+  yes(); yes(); other();
+  assert.deepEqual([left(), keys(), saved], [[1, 30, 150, 30_000], ["accuracy"], [1]]);
+  // Not the same one again.
+  const count = asked.length; perkPress.ask(player, "accuracy"); perkPress.ask(player, "nonsense");
+  assert.equal(asked.length, count);
+  // Two windows at once: the second finds no more than is left.
+  const one = last("prayer"), two = last("defence");
+  one(); two();
+  assert.deepEqual([left(), keys(), saved], [[0, 10, 50, 10_000], ["accuracy", "prayer"], [1, 2]]);
+  assert.match(world.perks.note, /both its perks/);
+  player.inventory.slots[2] = new Item(SHARD, 100); player.inventory.add(new Item(STONE, 5));
+  for (const key of ["power", "defence"]) perkPress.ask(player, key);
+  assert.deepEqual(keys(), ["accuracy", "prayer"]);
+  const all = [94, 55, 0, 0, 0, 0, 0, 0, 0, 0, 89, 0, 0, 0]; player.equipment.slots[0] = rapier; Levels.strengthen({ player, bonuses: all });
+  assert.deepEqual(all, [130, 80, 10, 0, 0, 0, 0, 0, 0, 0, 114, 0, 0, 3]);
+  world.on["upgrade2010:open"]({ player });
+  assert.deepEqual([world.view.room, world.view.lines], [false, [["Stab attack", "130.3"], ["Strength", "113.9"], ["Prayer", "3"]]]);
+});
+
+test("whatever changes before the last Yes, nothing is lost", () => {
+  const { player, rapier, left, keys, last, record, perkPress, asked } = withPerks(), yes = last("defence"), full = left();
+  const { at } = player; player.at = [3200, 3200]; yes(); player.at = at;
+  player.inventory.slots[0] = new Item(-1, 0); yes(); player.inventory.slots[0] = rapier;
+  player.isRegistered = () => false; yes(); player.isRegistered = () => true;
+  assert.deepEqual([left(), keys()], [full, []]);
+  for (const [take, back] of [[() => { record.tokens = 19_999; }, () => { record.tokens = 50_000; }], ...[1, 2, 3].map((slot) => { const item = player.inventory.slots[slot]; return [() => { player.inventory.slots[slot] = new Item(-1, 0); }, () => { player.inventory.slots[slot] = item; }]; })]) {
+    take(); const now = left(); yes();
+    assert.deepEqual([left(), keys()], [now, []]);
+    assert.match(player.said.at(-1), /You still need/);
+    back();
+  }
+  // Far away one can only look.
+  player.at = [3200, 3200];
+  const count = asked.length; perkPress.ask(player, "defence");
+  assert.equal(asked.length, count);
+  player.at = at;
+  yes();
+  assert.deepEqual(keys(), ["defence"]);
+});
+
+test("only what is ascended has perks, and all three kinds can be looked at anywhere", () => {
+  const world = withPerks(), { player, rapier, perkPress, asked } = world;
+  player.at = [3200, 3200]; perkPress.look(player, "magic");
+  assert.deepEqual([world.perks.perks.map(({ name }) => name), world.perks.perks.some(({ free }) => free)], [["Accuracy", "Magic Damage", "Defence", "Prayer"], false]);
+  player.at = Islands.world(Islands.STATION.at);
+  // Another kind's perks don't go on it.
+  perkPress.look(player, "magic"); perkPress.ask(player, "power");
+  Levels.setLevel(rapier, 5); perkPress.look(player, "melee"); perkPress.ask(player, "power");
+  assert.deepEqual([asked.length, world.perks.weapons], [0, []]);
+  // It opens over nothing else somebody is doing.
+  player.busy = () => true; world.perkPress.look(player, "ranged"); player.said.length = 0;
+  world.on["upgrade2010:perks"]({ player });
+  assert.deepEqual(player.said, []);
+});
+
+test("perks go along when a weapon is made anew, and a killer gets none", () => {
+  const { core, player } = game({ pack: [new Item(RAPIER)] }), pack = player.inventory.slots, keys = (item) => Levels.perksOf(item).map(({ key }) => key);
+  Levels.init(core);
+  Levels.setLevel(pack[0], 6); Levels.addPerk(pack[0], "power"); Levels.addPerk(pack[0], "prayer"); Levels.look(player);
+  pack[0] = new Item(HOLY); Levels.look(player);
+  assert.deepEqual([Levels.levelOf(pack[0]), keys(pack[0])], [6, ["power", "prayer"]]);
+  pack[0] = new Item(RAPIER); Levels.look(player);
+  assert.deepEqual(keys(pack[0]), ["power", "prayer"]);
+  Levels.clear(player, pack[0]);
+  assert.deepEqual(pack[0].meta, {});
+});
+
+test("the perks' window has all its parts inside its frame", () => {
+  const widgets = [], group = { createWidgetGroup: (id) => ({ widgets, uid: (one) => (id << 16) | one, add: (one, parent, more) => { const uid = (id << 16) | one; widgets.push({ uid, parent, ...more }); return uid; } }) };
+  const before = Modules._load;
+  Modules._load = function load(name, ...rest) { return name.endsWith("interface/widgetGroup") ? group : name.endsWith("dungeoneering/Panels.Dungeoneering") ? require("../dungeoneering/server/Panels.Dungeoneering.js") : before.call(this, name, ...rest); };
+  try {
+    const asked = [], { panel, show } = require("../upgrade/server/PerkWindow.Upgrade.js").make({ ask: (_, key) => asked.push(key) }), said = new Map(), shown = new Map();
+    for (const { rawX: x = 0, rawY: y = 0, rawWidth: width, rawHeight: height } of widgets) assert.ok(x >= 0 && y >= 0 && x + width <= 508 && y + height <= 330, `${x},${y} ${width}x${height}`);
+    const sender = { sendString: (words, id) => said.set(id, words), sendInterfaceDisplayState: (id, hidden) => shown.set(id, !hidden) };
+    const player = { getInterfaceId: () => panel.id, getPacketSender: () => new Proxy(sender, { get: (all, name) => all[name] ?? (() => {}) }) };
+    const [accuracy, power] = Rules.PERKS.melee;
+    show(player, { weapons: [RAPIER], which: 0, name: "Ascended Ghrazi Rapier", own: "melee", style: "melee", have: [accuracy], note: "", perks: Rules.PERKS.melee.map((one) => ({ ...one, on: one === accuracy, free: one !== accuracy })), costs: [] });
+    const words = [...said.values()].map((line) => line.replace(/<[^>]+>/g, ""));
+    for (const line of ["Accuracy +10", "Room for a perk", "On it", power.gives]) assert.ok(words.includes(line), line);
+    const buttons = widgets.filter(({ actions, isHidden }) => actions?.[0] === "Choose" && isHidden).map(({ uid }) => uid);
+    assert.deepEqual(buttons.map((id) => shown.get(id)), [false, true, true, true]);
+    panel.presses.get(buttons[1])(player);
+    assert.deepEqual(asked, ["power"]);
+  } finally { Modules._load = before; }
 });

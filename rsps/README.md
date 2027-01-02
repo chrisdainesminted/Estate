@@ -509,6 +509,11 @@ comes from 1 in 50 raids and 1 in 150 kills of Nex, the Nightmare, Yama or Sol H
 their raid. Entry modes have none. In a team everybody has their own roll. It is for good: the Dark mage can't undo it, and an ascended weapon can't be reverted or dismantled. On the
 item it is level 6, `ASCENDED` in `Rules.Upgrade.js`, so all that keeps, moves or blocks a level does the same for it.
 
+An ascended weapon has room for two different perks, small bonuses that stay forever: accuracy +10, defence +15 (all five), prayer +3, and strength +6, ranged strength +4 or
+magic damage +2% by its kind. Each takes a Perk Stone, 20 rune shards, 100 crimson charms and 20,000 dungeon tokens. The stone comes from 1 in 40 of the raids and 1 in 120 kills of the bosses
+that have cores, on a roll of its own. `::perks`, the journal and the station's own button show them all; they only go on at the station, after two questions. `Perks.Upgrade.js` and `PerkWindow.Upgrade.js` do this.
+On the item they are `upgrade2010:perks`, which goes wherever the level goes.
+
 ## Achievements and relics
 
 379 achievements in eight groups give points, 13,495 in all, and points open a tree of relics (`::achievements` and

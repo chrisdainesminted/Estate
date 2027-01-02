@@ -14,10 +14,17 @@ function recordOf(player) {
   player.setAttribute(KEY, record);
   return record;
 }
+/** Takes some of their tokens, or none when they have fewer. Answers whether it did. */
+function spend(player, tokens) {
+  const record = recordOf(player);
+  if (!(record.tokens >= tokens)) return false;
+  record.tokens -= tokens;
+  return true;
+}
 const level = (player) => Common.level(player, "DUNGEONEERING");
 /** The deepest floor a level lets somebody on: a new one every second level. */
 const deepest = (player) => Math.min(FLOORS, Math.floor((level(player) + 1) / 2));
 const bindSlots = (player) => BIND_LEVELS.filter((needed) => level(player) >= needed).length + (Common.relic(player, "deep-delver") ? 1 : 0);
 const attach = (api) => api.persistAttribute(KEY);
 
-module.exports = { FLOORS, BIND_LEVELS, recordOf, level, deepest, bindSlots, attach };
+module.exports = { FLOORS, BIND_LEVELS, recordOf, spend, level, deepest, bindSlots, attach };

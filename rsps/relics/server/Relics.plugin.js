@@ -127,7 +127,7 @@ module.exports = {
     api.persistAttribute(EXTRA, null);
     tree = makeTree({ pick, pickExtra, achievements: (player) => list.open(player) }, seeTree);
     list = makeList({ relics: (player) => tree.open(player) }, seeList);
-    side = makeSide({ icons: (player) => api.emitCustomEvent("icons2010:open", { player }), relics: (player) => open(tree, { player }), achievements: (player, group) => open(list, { player }, group) }, (player) => ({ ...seeTree(player), state: seeList(player) }));
+    side = makeSide({ icons: (player) => api.emitCustomEvent("icons2010:open", { player }), perks: (player) => api.emitCustomEvent("upgrade2010:perks", { player }), relics: (player) => open(tree, { player }), achievements: (player, group) => open(list, { player }, group) }, (player) => ({ ...seeTree(player), state: seeList(player) }));
     side.panel.register(api);
     api.onInterfaceActionButton(TAB_BUTTON, ({ player }) => { openTab(player); return true; });
     api.onCustomEvent("side-journal:restore-tab", ({ player, tabIndex }) => { if (tabIndex === TAB) openTab(player); });

@@ -1,4 +1,10 @@
 [
+  { "id": 21, "date": "2027-01-02", "title": "Weapon Perks", "lines": [
+    "An Ascended weapon has room for two perks: small bonuses that stay forever. Every style has accuracy, strength or damage, defence and prayer, and a weapon can't have the same one twice.",
+    "Type ::perks, or press Weapon Perks in the journal, to see them all and what they cost. Put them on at the upgrading station at home.",
+    "Each one takes a Perk Stone, 20 rune shards, 100 crimson charms and 20,000 dungeon tokens.",
+    "Perk Stones come from 1 in 40 raids, and from 1 in 120 kills of Nex, the Nightmare, Yama or Sol Heredit."
+  ] },
   { "id": 20, "date": "2027-01-02", "title": "Weapon Ascension", "lines": [
     "A weapon from a raid or a boss that is at (V) can go one step further at the upgrading station: Ascended Zaryte Crossbow. It gets another 8% on its bonuses, for good.",
     "It always works. It takes one core, and the same tokens, shards and supplies as the try for (V).",

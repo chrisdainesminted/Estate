@@ -2,11 +2,13 @@
  * The rune ring at home makes weapons and armour stronger and tools faster, three or five times at most, for upgrade tokens, rune shards and
  * supplies. The Dark mage beside it gives the tokens for what players sacrifice, and most of them back for making something
  * plain again. Bosses have the shards. Raids and top bosses have cores too: one of them ascends a weapon at (V), for good.
+ * What is ascended has room for two perks: see Perks.Upgrade.js.
  */
 const Rules = require("./Rules.Upgrade");
 const Levels = require("./Levels.Upgrade");
 const Tools = require("./Tools.Upgrade");
 const { make } = require("./Window.Upgrade");
+const Perks = require("./Perks.Upgrade");
 const Islands = require("../home/Islands.Home");
 const { makeOwed } = require("../prestige/Owed.Prestige");
 const { everyTick } = require("../dungeoneering/Common.Dungeoneering");
@@ -19,7 +21,7 @@ const OWED = "upgrade2010:shards", BANKED = "upgrade2010:dungeon-shards", TOKEN 
 const ATTACK = 0, DEFENCE = 5, STRENGTH = 10, PRAYER = 13;
 const WORDS = ["Stab attack", "Slash attack", "Crush attack", "Magic attack", "Ranged attack", "Stab defence", "Slash defence", "Crush defence", "Magic defence", "Ranged defence", "Strength", "Ranged strength", "Magic damage", "Prayer"];
 const TRAIL = 199, FIZZLE = 85;
-let api, core, window, shards, banked, cores, chance, now;
+let api, core, window, shards, banked, cores, stones, perks, chance, now;
 /** Which item each player has chosen, and what the game last heard of their levels. */
 const chosen = new WeakMap(), sent = new WeakMap();
 /** The tries whose wheel still turns, and those that just came to an end. */
@@ -52,10 +54,10 @@ const shown = (bonus, at) => { const tenths = Math.round(bonus * 10) / 10; retur
 function linesOf(item, level) {
   const kind = Levels.kindOf(item.getId()), more = level < Rules.mostFor(kind) || Boolean(Rules.ascensionOf(kind, level));
   if (Rules.isTool(kind)) return [["Speed", ...(more ? [level, level + 1] : [level]).map((one) => `${Math.round((Rules.speedOf(one) - 1) * 100)}%`)]];
-  const bonuses = item.getDefinition().getBonuses(), now = Rules.extra(bonuses, level), then = Rules.extra(bonuses, level + 1);
+  const bonuses = item.getDefinition().getBonuses(), now = Rules.extra(bonuses, level), flat = Rules.flat(Levels.perksOf(item)), then = Rules.extra(bonuses, level + 1);
   const best = (from, to) => { let at = from; for (let i = from; i < to; i++) if (bonuses[i] > bonuses[at]) at = i; return at; };
-  const picks = [best(ATTACK, DEFENCE), 10, 11, 12, best(DEFENCE, STRENGTH), PRAYER].filter((at) => bonuses[at] > 0).slice(0, 4);
-  return picks.map((at) => [WORDS[at], shown(bonuses[at] + now[at], at), ...(more ? [shown(bonuses[at] + then[at], at)] : [])]);
+  const picks = [best(ATTACK, DEFENCE), 10, 11, 12, best(DEFENCE, STRENGTH), PRAYER].filter((at) => bonuses[at] + flat[at] > 0).slice(0, 4);
+  return picks.map((at) => [WORDS[at], shown(bonuses[at] + now[at] + flat[at], at), ...(more ? [shown(bonuses[at] + then[at], at)] : [])]);
 }
 function viewOf(player) {
   const things = thingsOf(player), which = Math.max(0, things.indexOf(chosen.get(player))), item = things[which];
@@ -63,7 +65,7 @@ function viewOf(player) {
   if (!item) return view;
   const level = Levels.levelOf(item), kind = Levels.kindOf(item.getId()), next = Rules.tryFor(kind, level), rises = Rules.ascensionOf(kind, level);
   return {
-    ...view, name: nameOf(item), level, most: Math.max(Math.min(level, Rules.MOST), Rules.mostFor(kind)), full: !next && !rises, rises: Boolean(rises), lines: linesOf(item, level), chance: next?.chance,
+    ...view, name: nameOf(item), level, most: Math.max(Math.min(level, Rules.MOST), Rules.mostFor(kind)), full: !next && !rises, rises: Boolean(rises), room: level > Rules.MOST && Levels.perksOf(item).length < Rules.PLACES, lines: linesOf(item, level), chance: next?.chance,
     note: next ? "If it fails,<br>you keep the item." : "", costs: (next?.costs ?? rises)?.map(({ id, short, need }) => ({ id, short, need, have: has(player, id) })),
   };
 }
@@ -92,11 +94,11 @@ const did = (player, kind, amount = 1) => api.emitCustomEvent("relics2010:did", 
 function found(player, boss) {
   const some = Rules.shardsFrom(boss, chance);
   (boss ? shards : banked).add(player, some && finds(player) ? fair(some * MORE) : some);
-  const which = Rules.coreFrom(boss, chance);
-  if (!which) return;
-  cores[which].add(player, 1);
-  save(player);
-  everybody(`${player.getDisplayName()} found ${aCore(which)} at ${boss}!`);
+  const which = Rules.coreFrom(boss, chance), stone = Rules.stoneFrom(boss, chance);
+  if (which) cores[which].add(player, 1);
+  if (stone) stones.add(player, 1);
+  if (which || stone) save(player);
+  for (const thing of [which && aCore(which), stone && `a ${Rules.STONE.name}`]) if (thing) everybody(`${player.getDisplayName()} found ${thing} at ${boss}!`);
 }
 /** So that not even a crash takes something this rare away. */
 const save = (player) => api.emitCustomEvent("persistence:save", { player, reason: "ascension" });
@@ -104,9 +106,9 @@ const aCore = (which) => { const { name } = Rules.CORES[which]; return name.incl
 function everybody(text) { for (const player of core.World.getPlayers()) player?.getPacketSender().sendTypedMessage(core.ChatType.BROADCAST, text); }
 
 /** Whether something is missing for what it takes, and says what. */
-function lacks(player, costs) {
-  const missing = costs.filter(({ id, need }) => has(player, id) < need);
-  if (missing.length) player.sendMessage(`You still need ${missing.map(({ id, name, need }) => `${(need - has(player, id)).toLocaleString("en-US")} x ${name}`).join(", ")}.`);
+function lacks(player, costs, count = (one) => has(player, one.id)) {
+  const missing = costs.filter((one) => count(one) < one.need);
+  if (missing.length) player.sendMessage(`You still need ${missing.map((one) => `${(one.need - count(one)).toLocaleString("en-US")} x ${one.name}`).join(", ")}.`);
   return missing.length > 0;
 }
 /** An ascension always works and is for good, so it asks first. */
@@ -141,7 +143,8 @@ function go(player) {
   if (!item) return void player.sendMessage("Wear or carry Barrows, dragon gear, a dragon tool, or something as good as an abyssal whip.");
   if (!near(player)) return void player.sendMessage("You're too far from the rune ring.");
   const level = Levels.levelOf(item), next = Rules.tryFor(Levels.kindOf(item.getId()), level);
-  if (!next) return Rules.ascensionOf(Levels.kindOf(item.getId()), level) ? ask(player, item) : void player.sendMessage(`Your ${nameOf(item)} is ${level > Rules.MOST ? "ascended already" : "at max level"}.`);
+  if (level > Rules.MOST) return perks.show(player, item);
+  if (!next) return Rules.ascensionOf(Levels.kindOf(item.getId()), level) ? ask(player, item) : void player.sendMessage(`Your ${nameOf(item)} is at max level.`);
   if (lacks(player, next.costs)) return;
   chosen.set(player, item);
   const name = item.getDefinition().getName(), before = viewOf(player), at = chance(), works = at * 100 < next.chance, less = !works && finds(player);
@@ -282,7 +285,7 @@ function look() {
     Levels.look(player);
     watch(player);
     shards.hand(player);
-    for (const one of Object.values(cores)) one.hand(player);
+    for (const one of [...Object.values(cores), stones]) one.hand(player);
     banked.hand(player);
     tell(player);
   }
@@ -311,6 +314,12 @@ module.exports = {
       full: () => `You found ${aCore(id)}! You get it as soon as you have room for it.`,
       got: (count, inBank) => `<col=6a1fa0>You find ${count > 1 ? `${count} x ${name}` : aCore(id)}!</col> ${inBank ? "It's in your bank." : "The rune ring at home can ascend a weapon with it."}`,
     })]));
+    stones = makeOwed({
+      api, item: Rules.STONE.item, locked, together: true, key: "upgrade2010:perk-stones",
+      full: () => `You found a ${Rules.STONE.name}! You get it as soon as you have room for it.`,
+      got: (count, inBank) => `<col=6a1fa0>You find ${count > 1 ? `${count} x` : "a"} ${Rules.STONE.name}!</col> ${inBank ? "It's in your bank." : "The rune ring at home can put a perk on an ascended weapon with it."}`,
+    });
+    perks = Perks.make({ api, near, nameOf, has, take, lacks, save, thingsOf, shine: (player) => player.performGraphic(new core.Graphic(TRAIL, core.GraphicHeight.HIGH)) });
     api.registerBonusProvider({ apply: Levels.strengthen });
     Tools.register(api, chance);
     api.onCustomEvent("prestige2010:killed", ({ player, boss }) => found(player, boss));

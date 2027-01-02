@@ -13,6 +13,8 @@ const CORES = {
   vitur: { item: 51060, name: "Vitur Core", examine: "Still warm, and still hungry. The rune ring at home can ascend a scythe of vitur with it." },
   tumeken: { item: 51061, name: "Tumeken's Core", examine: "A bit of sun that the desert forgot. The rune ring at home can ascend Tumeken's shadow with it." },
 };
+/** What a perk takes: this stone, and what `PERK_TAKES` says. */
+const STONE = { item: 51062, name: "Perk Stone", examine: "Whatever you ask of it, it keeps. The rune ring at home can put a perk on an ascended weapon with it." };
 const OWN_CORE = { "twisted bow": "twisted", "scythe of vitur": "vitur", "tumeken's shadow": "tumeken" };
 /** A staff whose best bonus is for hitting people with it. */
 const STAFFS = new Set(["twinflame staff"]);
@@ -156,6 +158,26 @@ const extra = (bonuses, level) => bonuses.map((bonus) => (bonus > 0 ? bonus * PE
 const MAGIC_DAMAGE = 12;
 const rounded = (bonus, at) => (at === MAGIC_DAMAGE ? Math.round(bonus * 10) / 10 : Math.round(bonus));
 
+/** An ascended weapon has room for two perks: small bonuses that stay forever, and never the same twice. What they add goes to these places among the fourteen bonuses. */
+const PLACES = 2, PERK_TAKES = { stones: 1, shards: 20, charms: 100, tokens: 20_000 };
+const perk = (key, name, gives, by, ...at) => ({ key, name, gives, by, at });
+const SAME = [perk("defence", "Defence", "+15 to all five defences", 15, 5, 6, 7, 8, 9), perk("prayer", "Prayer", "+3 prayer bonus", 3, 13)];
+const PERKS = {
+  melee: [perk("accuracy", "Accuracy", "+10 stab, slash and crush attack", 10, 0, 1, 2), perk("power", "Strength", "+6 strength bonus", 6, 10), ...SAME],
+  ranged: [perk("accuracy", "Accuracy", "+10 ranged attack", 10, 4), perk("power", "Ranged Strength", "+4 ranged strength", 4, 11), ...SAME],
+  magic: [perk("accuracy", "Accuracy", "+10 magic attack", 10, 3), perk("power", "Magic Damage", "+2% magic damage", 2, MAGIC_DAMAGE), ...SAME],
+};
+const OWN_STYLE = { twisted: "ranged", vitur: "melee", tumeken: "magic" };
+/** Which of the three lists of perks a weapon has, by its core. */
+const styleOf = (thing) => (thing?.core ? OWN_STYLE[thing.core] ?? thing.core : null);
+/** An item keeps its perks as words: "accuracy,prayer". */
+function perksIn(words, style) {
+  const keys = new Set(String(words ?? "").split(","));
+  return [...keys].flatMap((key) => (PERKS[style] ?? []).filter((one) => one.key === key)).slice(0, PLACES);
+}
+/** What perks add to the fourteen bonuses. */
+const flat = (perks) => Array.from({ length: 14 }, (_, at) => perks.reduce((sum, one) => sum + (one.at.includes(at) ? one.by : 0), 0));
+
 /** How many times as fast a tool is with a level: 5% for each. */
 const FASTER = 0.05;
 const speedOf = (level) => 1 + FASTER * level;
@@ -198,10 +220,10 @@ const SOMETIMES = 1 / 3, BELOW_DAEMONHEIM = 1 / 25;
 const shardsFrom = (boss, roll) => (!boss ? (roll() < BELOW_DAEMONHEIM ? 1 : 0) : HARDEST.has(boss) ? 3 : HARDER.has(boss) ? 1 : roll() < SOMETIMES ? 1 : 0);
 
 /** The raids and top bosses that have a core: how often one of the three kinds, and which of its own a raid has besides, by OWN. */
-const FROM_RAID = 1 / 50, FROM_TOP = 1 / 150, OWN = 1 / 100, SHARED = ["melee", "ranged", "magic"];
+const FROM_RAID = 1 / 50, FROM_TOP = 1 / 150, OWN = 1 / 100, STONE_RAID = 1 / 40, STONE_TOP = 1 / 120, SHARED = ["melee", "ranged", "magic"];
 const FROM = new Map([
-  ...[["Chambers of Xeric", "twisted"], ["Chambers of Xeric: Challenge Mode", "twisted"], ["Theatre of Blood", "vitur"], ["Theatre of Blood: Hard Mode", "vitur"], ["Tombs of Amascut", "tumeken"], ["Tombs of Amascut: Expert Mode", "tumeken"], ["Fractured Archive"]].map(([boss, own]) => [boss, { shared: FROM_RAID, own }]),
-  ...["Nex", "The Nightmare", "Phosani's Nightmare", "Yama", "Sol Heredit"].map((boss) => [boss, { shared: FROM_TOP }]),
+  ...[["Chambers of Xeric", "twisted"], ["Chambers of Xeric: Challenge Mode", "twisted"], ["Theatre of Blood", "vitur"], ["Theatre of Blood: Hard Mode", "vitur"], ["Tombs of Amascut", "tumeken"], ["Tombs of Amascut: Expert Mode", "tumeken"], ["Fractured Archive"]].map(([boss, own]) => [boss, { shared: FROM_RAID, own, stone: STONE_RAID }]),
+  ...["Nex", "The Nightmare", "Phosani's Nightmare", "Yama", "Sol Heredit"].map((boss) => [boss, { shared: FROM_TOP, stone: STONE_TOP }]),
 ]);
 /** Which core a kill brings, or null. One roll decides, so never two. */
 function coreFrom(boss, roll) {
@@ -212,4 +234,7 @@ function coreFrom(boss, roll) {
   return own && at < shared + OWN ? own : null;
 }
 
-module.exports = { TOKEN, SHARD, CORES, MOST, ASCENDED, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, isTool, mostFor, tryFor, ascensionOf, extra, rounded, speedOf, sooner, paysFor, givesBack, carried, related, shardsFrom, coreFrom };
+/** Whether a kill brings a perk stone: a roll of its own. */
+const stoneFrom = (boss, roll) => FROM.has(boss) && roll() < FROM.get(boss).stone;
+
+module.exports = { TOKEN, SHARD, CORES, STONE, PLACES, PERK_TAKES, PERKS, styleOf, perksIn, flat, MOST, ASCENDED, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, isTool, mostFor, tryFor, ascensionOf, extra, rounded, speedOf, sooner, paysFor, givesBack, carried, related, shardsFrom, coreFrom, stoneFrom };
