@@ -1,4 +1,9 @@
 [
+  { "id": 7, "date": "2027-01-02", "title": "A new prestige window", "lines": [
+    "Three steps in the temple, each higher than the last, with your pet, your pick of three and your weapon on them.",
+    "Light falls on the one you get next, and the ones you have say Done.",
+    "It names the skills you are closest to finishing."
+  ] },
   { "id": 6, "date": "2027-01-02", "title": "Updates in the console", "lines": [
     "The console has an Updates page. It lists what is ready to go out, and what each update does.",
     "Update now saves everybody, puts the update in and wakes the world again."

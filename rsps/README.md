@@ -278,6 +278,9 @@ unlocks. They must have taken off what they wear and sent their familiar away.
   staff's shape is our own: `prestige/staff.mjs` makes it, twisted wood with a crown of blades,
   and `prestige/shots.mjs` gives its spell the same colour.
 
+The window shows the three times as steps in the temple, with what each brings standing on it as the game's own models and light on
+the next one (`prestige/server/Window.Prestige.js`, drawings in `windows/prestige.mjs`, the temple itself in `windows/temple.py`).
+
 Names and rules are in `prestige/server/Ranks.Prestige.js`, the XP rates in `modes/server/Choices.Modes.js`.
 `prestige/items.mjs` makes the items, gives them their colours and sets how
 strong the weapons are; `prestige/server/Tools.Prestige.js` lists the tools a pet keeps. Still to come: perks.
@@ -385,7 +388,7 @@ The places are listed in `teleports/server/Places.Teleports.js`, and the monster
 `Beasts.Teleports.js`. `Crevices.Teleports.js` opens the rooms of the Lizardman Caves.
 `dungeoneering/server/Panels.Dungeoneering.js` puts all our windows together from the pictures that
 `windows/art.mjs` draws. A window is dark steel, dark brown (the dungeon ones and the pet's), red and gold
-(Dungeon Complete and what a prestige lets you pick) or white marble (Prestige): its `LOOKS`.
+(Dungeon Complete and what a prestige lets you pick) white marble (the Completionist cape) or the temple at dusk (Prestige): its `LOOKS`.
 
 ## Ground: how all of our land is made
 

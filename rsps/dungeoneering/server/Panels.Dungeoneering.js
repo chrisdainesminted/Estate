@@ -22,6 +22,8 @@ const LOOKS = {
   gold: { window: 31193, corners: [], rim: 0xe9c46a, colours: { [PALE]: 0xf3ead2, [DIM]: 0x9c917a, [GOLD]: 0xe9c46a, [RED]: 0xff6a5c, [GREEN]: 0x5fe096, [WELL]: 0x0c0906, [DARK]: 0x15130f, [EDGE]: 0x3a2d14, [BUTTON]: 0xc08a2c, [LIT]: 0x8a5a17, [EMBER]: 0xd9a441, [CHOSEN]: 0x5e4a22, [FAINT]: 0x6e6650 } },
   // A world boss's casket: black, in a gold frame.
   casket: { window: 31242, corners: [], rim: 0xe9c46a, colours: {} },
+  // The temple at home at dusk, for the prestige window.
+  temple: { window: 31266, corners: [], rim: 0xa97b2e, colours: { [PALE]: 0xe9e2d6, [DIM]: 0xb3a695, [GOLD]: 0xffcf5e, [RED]: 0xff6a55, [GREEN]: 0x8fe06a, [DARK]: 0x3a2d20, [EDGE]: 0x1a120c, [BUTTON]: 0x3a2d20, [LIT]: 0x7a5a24, [FAINT]: 0x6e6650 } },
   // And one in a frame of blood red.
   blood: { window: 31250, corners: [], rim: 0xc83a2c, colours: {} },
   // The player stores, as the exchange looked in 2010: names that change, so they are words and no drawing, and round buttons in a few sizes.

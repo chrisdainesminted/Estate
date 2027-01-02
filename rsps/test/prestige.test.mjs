@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -355,4 +356,22 @@ test("the pack counts the tools a pet keeps, and what takes one takes the pet's"
 test("a pet gets a short plain name", () => {
   const { named } = require("../prestige/server/Pet.Prestige.js");
   assert.deepEqual([" cinder ", "Old  Tom", "", "   ", "<col=ff0000>", "a name that is too long", undefined].map(named), ["Cinder", "Old Tom", null, null, null, null, null]);
+});
+
+test("the window has a place for everything a prestige brings, and a drawing for all it shows", () => {
+  const { STANDS, GROUP } = require("../prestige/server/Window.Prestige.js"), { BOONS, WEAPONS } = require("../prestige/server/Ranks.Prestige.js");
+  assert.equal(GROUP, 30118);
+  assert.deepEqual(Object.keys(STANDS).sort(), [...BOONS, ...WEAPONS].map(({ id }) => id).sort());
+  const drawn = readdirSync(new URL("../windows/sprites/", import.meta.url));
+  for (const number of [30148, 31266, 31267, 31268, 31269, 31270]) assert.equal(drawn.filter((name) => name.startsWith(`${number}-`)).length, 1, `drawing ${number}`);
+});
+
+test("it names the skills nearest to done, and only as many as fit beside the button", () => {
+  const { nextOf, halved, ROOM } = require("../prestige/server/Window.Prestige.js"), { short } = require("../prestige/server/Ranks.Prestige.js");
+  const plain = (levels) => nextOf(short(levels)).replace(/<[^>]*>/g, "");
+  assert.equal(plain([["Attack", 99], ["Agility", 62], ["Slayer", 93], ["Hunter", 84]]), "Next: Slayer 93, Hunter 84");
+  assert.equal(plain([["Dungeoneering", 98], ["Construction", 97], ["Attack", 1]]), "Next: Dungeoneering 98");
+  assert.ok(plain(Array.from({ length: 25 }, () => ["Dungeoneering", 98])).length <= ROOM);
+  assert.deepEqual(halved("Banks 28 things every 2 minutes."), ["Banks 28 things", "every 2 minutes."]);
+  assert.deepEqual(halved("Short."), ["Short."]);
 });
