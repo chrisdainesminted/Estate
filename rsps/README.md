@@ -52,6 +52,9 @@ that player, with Kick, Ban and Mute under Actions. The line at the top sends a 
 with the world; its other pages are left out, because they can stop or change the world behind the launcher's back. In the game, an Administrator or higher opens a panel with `::admin`.
 A Moderator has a crown but no commands of their own, an Administrator can make items, and only an Owner or Developer can kick, ban and mute.
 
+**Updates** beside Players lists what is ready to go out with what it does, and what is already in. **Update now** saves everybody, puts it in and turns the server on again; with friends playing it can wait a minute.
+The words come from `launcher/updates.json`. **Every push gets an entry there**, newest first with the next number, in words a player understands. Without one the console only says that small things are ready.
+
 ### Turning the server off and on
 
 **Shut down** in the launcher saves everybody, signs them out and turns the server off; the launcher stays open. With friends playing it can wait a minute, and they are told. **Start** gets what

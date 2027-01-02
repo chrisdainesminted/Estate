@@ -76,6 +76,23 @@ test("the console shows players only, and its button is on the launcher", () => 
   assert.match(read("launcher/launcher.mjs"), /const manage = \(\) => state\.kind === "ready" && !server\.on[^]*key\.key === "F10" && !server\.on\) \{ manage\(\)/);
 });
 
+test("the console lists what is ready to go out, and every update says what it does", async (t) => {
+  const { putApp, unseen } = await import("../launcher/setup.mjs"), list = JSON.parse(read("launcher/updates.json"));
+  assert.deepEqual(list.map(({ id }) => id), list.map((_, i) => list.length - i), "newest first, each with the next number");
+  for (const { title, date, lines } of list) { assert.ok(title && lines.length && lines.every(Boolean), title); assert.match(date, /^\d{4}-\d\d-\d\d$/); }
+  assert.deepEqual(unseen(list, list.slice(2)), list.slice(0, 2));
+  assert.deepEqual(unseen(list, list), []);
+  // A new list alone is no reason for the launcher to start again.
+  const app = mkdtempSync(join(tmpdir(), "dominion-"));
+  t.after(() => rmSync(app, { recursive: true }));
+  assert.equal(putApp(here(".."), app), true);
+  assert.equal(putApp(here(".."), app), false);
+  writeFileSync(join(app, "updates.json"), "[]");
+  assert.equal(putApp(here(".."), app), false);
+  assert.deepEqual(JSON.parse(readFileSync(join(app, "updates.json"), "utf8")), list);
+  assert.match(read("launcher/launcher.mjs"), /ipcMain\.on\("update", \(\) => shut\(true\)\)[^]*shut: \(\) => shut\(\)/);
+});
+
 test("a server from before that doesn't listen is ended, and only our own", { skip: process.platform !== "linux" }, async (t) => {
   const game = realpathSync(mkdtempSync(join(tmpdir(), "dominion-"))), file = join(game, "deaf.mjs");
   writeFileSync(file, 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000); console.log("on");');

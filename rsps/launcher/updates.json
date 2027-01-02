@@ -1,0 +1,18 @@
+[
+  { "id": 6, "date": "2027-01-02", "title": "Updates in the console", "lines": [
+    "The console has an Updates page. It lists what is ready to go out, and what each update does.",
+    "Update now saves everybody, puts the update in and wakes the world again."
+  ] },
+  { "id": 5, "date": "2027-01-02", "title": "HD comes with the game", "lines": [
+    "HD and smooth edges are on for everybody. They were missing because the list they were downloaded from went away.",
+    "A dead monster's health bar is empty.",
+    "Dungeoneering puts you on the middle circle, and the barriers in the castle always let you out.",
+    "The 2010 frame keeps trying until its pictures are there.",
+    "People and monsters no longer stay invisible after a slow login.",
+    "F10 opens the console while you play."
+  ] },
+  { "id": 4, "date": "2027-01-02", "title": "Faster updates", "lines": ["An update only changes what is new, instead of building the whole world again."] },
+  { "id": 3, "date": "2027-01-02", "title": "Shut down and Start", "lines": ["Shut down saves everybody and signs them out. Friends' launchers wait, and let them in when the server is back."] },
+  { "id": 2, "date": "2027-01-02", "title": "The console", "lines": ["All players in one list, with their ranks, and kick, ban and mute."] },
+  { "id": 1, "date": "2027-01-02", "title": "Choose how you play", "lines": ["The mode you pick stands there in full armour, with what it lets you do.", "Easy is 100 x XP and Hard is 10 x."] }
+]

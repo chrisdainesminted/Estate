@@ -34,16 +34,28 @@ export function place(home, log) {
 }
 const noted = (at) => (existsSync(at.note) ? readFileSync(at.note, "utf8").replace(/^\ufeff/, "").split(/\r?\n/).map((line) => line.trim()) : []);
 
+/** What an address says, or nothing without internet. */
+const hear = (...args) => new Promise((done) => {
+  let text = "";
+  const ask = spawn(WINDOWS ? "curl.exe" : "curl", ["-fsSL", "-m", "20", ...args], { windowsHide: true });
+  ask.stdout.setEncoding("utf8").on("data", (part) => { text += part; });
+  ask.on("error", () => done("")).on("close", (code) => done(code ? "" : text.trim()));
+});
 /** The newest of ours, or nothing without internet. */
 async function newest() {
   if (process.env.DOMINION_VERSION) return process.env.DOMINION_VERSION;
-  const said = await new Promise((done) => {
-    let text = "";
-    const ask = spawn(WINDOWS ? "curl.exe" : "curl", ["-fsSL", "-m", "20", "-H", "Accept: application/vnd.github.sha", `https://api.github.com/repos/${REPO}/commits/${BRANCH}`], { windowsHide: true });
-    ask.stdout.on("data", (part) => { text += part; });
-    ask.on("error", () => done("")).on("close", (code) => done(code ? "" : text.trim()));
-  });
+  const said = await hear("-H", "Accept: application/vnd.github.sha", `https://api.github.com/repos/${REPO}/commits/${BRANCH}`);
   return /^[0-9a-f]{40}$/.test(said) ? said : "";
+}
+
+/** The updates of `all` that `old` doesn't have yet. */
+export const unseen = (all, old) => all.filter(({ id }) => !old.some((one) => one.id === id));
+/** For the console: what is in, and what is ready to go in, each with what it does (`launcher/updates.json`). */
+export async function waiting(at) {
+  const read = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list : []; } catch { return []; } };
+  const file = join(at.app, "updates.json"), old = existsSync(file) ? read(readFileSync(file, "utf8")) : [], now = await newest();
+  if (!now || now === noted(at)[1]) return { online: Boolean(now), more: false, ready: [], old };
+  return { online: true, more: true, ready: unseen(read(await hear(`https://raw.githubusercontent.com/${REPO}/${now}/rsps/launcher/updates.json`)), old), old };
 }
 
 /** One sum over everything in some files and folders, so that only what changed is made again. `seen` is told when each file was written. */
@@ -114,7 +126,8 @@ export function putApp(ours, app) {
   for (const [source, name] of [...readdirSync(join(from, "launcher")).map((part) => [`launcher/${part}`, part]), ...PICTURES]) {
     if (readFileSync(join(from, source)).equals(was(name))) continue;
     cpSync(join(from, source), join(app, name));
-    changed = true;
+    // The list of updates is only read, so a new one is no reason to start again.
+    if (name !== "updates.json") changed = true;
   }
   const updates = join(from, "seren/updates"), news = readdirSync(updates).filter((name) => /^\d+\.json$/.test(name)).sort((a, b) => parseInt(b) - parseInt(a)).map((name) => JSON.parse(readFileSync(join(updates, name), "utf8"))).filter(({ line }) => line);
   writeFileSync(join(app, "news.json"), JSON.stringify(news.slice(0, 3).map(({ title, line }) => ({ title, line }))));

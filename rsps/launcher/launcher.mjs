@@ -1,14 +1,14 @@
 /** The launcher: a window that gets the game, keeps it new, starts the world on this PC and opens the game in a window of its own. */
-import { app, BrowserWindow, clipboard, dialog, ipcMain, powerSaveBlocker, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, powerSaveBlocker, session, shell, WebContentsView } from "electron";
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { closeConsole, openConsole, say } from "./console.mjs";
+import { closeConsole, openConsole, say, turnTo } from "./console.mjs";
 import { openDoor } from "./door.mjs";
 import { Friends, idAt, makeLink } from "./friends.mjs";
 import { Funnel, GET } from "./funnel.mjs";
 import { Server } from "./join.mjs";
-import { build, place, putApp, renew, update } from "./setup.mjs";
+import { build, place, putApp, renew, update, waiting } from "./setup.mjs";
 import { GAME, SITE, World } from "./world.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), home = process.env.DOMINION_HOME ?? join(process.env.LOCALAPPDATA ?? app.getPath("appData"), "DominionPS");
@@ -84,31 +84,32 @@ function watch() {
   };
   watching = setTimeout(look, 5000);
 }
-/** Turns the server off for everybody, and leaves the launcher open. */
-async function shut() {
+/** Turns the server off for everybody, and leaves the launcher open. For an update it turns on again by itself. */
+async function shut(updating = false) {
   if (busy || closing || server.on || state.kind !== "ready") return;
-  const playing = door?.playing().size ?? 0, choices = playing ? ["Keep it on", "In 1 minute", "Now"] : ["Keep it on", "Shut down"];
-  const { response } = await dialog.showMessageBox(window, { type: "question", title: "DominionPS", message: "Shut the server down?", buttons: choices, defaultId: 0, cancelId: 0, noLink: true,
-    detail: `${playing ? `${playing === 1 ? "A friend is" : `${playing} friends are`} playing. ` : ""}Everybody is saved and signed out. Your friends' launchers wait, and let them in again once you press Start.` });
+  const playing = door?.playing().size ?? 0, no = updating ? "Not now" : "Keep it on", choices = playing ? [no, "In 1 minute", "Now"] : [no, updating ? "Update now" : "Shut down"];
+  const { response } = await dialog.showMessageBox((updating && BrowserWindow.getFocusedWindow()) || window, { type: "question", title: "DominionPS", message: updating ? "Put the update in?" : "Shut the server down?", buttons: choices, defaultId: 0, cancelId: 0, noLink: true,
+    detail: `${playing ? `${playing === 1 ? "A friend is" : `${playing} friends are`} playing. ` : ""}Everybody is saved and signed out. ${updating ? "Then the update goes in and the server turns on again by itself. Your friends' launchers wait for it." : "Your friends' launchers wait, and let them in again once you press Start."}` });
   if (!response || busy || closing || leaving || state.kind !== "ready") return;
   closing = true;
   if (choices[response] === "In 1 minute") {
-    show({ kind: "busy", until: 1, seconds: 25, words: "Shutting down in 1 minute. Everybody playing has been told" });
-    for (const [words, time] of [["The server shuts down in 1 minute. Please finish what you are doing.", 50_000], ["The server shuts down in 10 seconds.", 10_000]]) {
+    show({ kind: "busy", until: 1, seconds: 25, words: `${updating ? "Updating" : "Shutting down"} in 1 minute. Everybody playing has been told` });
+    for (const [words, time] of [[updating ? "The server restarts for an update in 1 minute. Please finish what you are doing." : "The server shuts down in 1 minute. Please finish what you are doing.", 50_000], [`The server ${updating ? "restarts" : "shuts down"} in 10 seconds.`, 10_000]]) {
       await say(at.game, words).catch((error) => log(`[shut] ${error.message}\n`));
       await new Promise((done) => setTimeout(done, time));
       if (leaving) return;
     }
   }
-  show({ kind: "busy", until: 1, seconds: 4, words: "Saving everybody and shutting down" });
+  show({ kind: "busy", until: 1, seconds: 4, words: updating ? "Saving everybody before the update" : "Saving everybody and shutting down" });
   closeConsole();
   game?.destroy();
   await world.stop();
   closing = false;
+  if (updating) { window.show(); window.focus(); return ready(); }
   show({ kind: "off", words: "The server is off. Press Start to open it again" });
 }
 /** The owner's console. The launcher hides while the game is open, so F10 opens it from there. */
-const manage = () => state.kind === "ready" && !server.on && openConsole({ BrowserWindow, game: at.game, icon: ICON })?.catch((error) => log(`[console] ${error.message}\n`));
+const manage = () => state.kind === "ready" && !server.on && openConsole({ BrowserWindow, WebContentsView, game: at.game, icon: ICON })?.catch((error) => log(`[console] ${error.message}\n`));
 function play() {
   if (state.kind !== "ready") return;
   if (game) { game.show(); return game.focus(); }
@@ -178,9 +179,12 @@ else {
   ipcMain.handle("state", () => state);
   ipcMain.handle("news", () => { try { return JSON.parse(readFileSync(join(here, "news.json"), "utf8")); } catch { return []; } });
   ipcMain.handle("friends", friendsNow);
+  ipcMain.handle("updates", () => waiting(at));
+  ipcMain.on("console-page", (_, name) => turnTo(name));
+  ipcMain.on("update", () => shut(true));
   ipcMain.on("remove", (_, id) => { if (!Number.isInteger(id) || !friends.remove(id)) return; door?.look(); showFriends(); });
   const actions = { play, again: ready, small: () => window.minimize(), close: leave, log: () => shell.openPath(book), site: () => state.kind === "ready" && !server.on && shell.openExternal(SITE),
-    shut, console: manage,
+    shut: () => shut(), console: manage,
     "open-friends": () => openUp(true), "close-friends": closeUp, "new-link": () => { friends.newLink(); showFriends(); }, "copy-link": () => door && clipboard.writeText(friendsNow().link), "get-tailscale": () => shell.openExternal(GET) };
   for (const [name, act] of Object.entries(actions)) ipcMain.on(name, () => act());
   // Not awaited out here: the program only gets ready once this file has run to its end.

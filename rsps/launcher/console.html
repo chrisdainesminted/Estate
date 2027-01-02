@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>DominionPS console</title>
+<style>
+@font-face{font-family:Cinzel;src:url(cinzel.woff2)}@font-face{font-family:Barlow;src:url(barlow-400.woff2);font-weight:400}@font-face{font-family:Barlow;src:url(barlow-600.woff2);font-weight:600}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html{color-scheme:dark}body{height:100vh;display:flex;flex-direction:column;background:#140a07;color:#f6e9dc;font:18px/1.4 Barlow,sans-serif}
+nav{flex:none;height:56px;display:flex;gap:6px;padding:0 18px;background:#080305;border-bottom:1px solid #6b4309}
+button{font:600 18px Barlow;color:inherit;background:none;border:0;cursor:pointer}button:focus-visible{outline:2px solid #ffd987;outline-offset:-3px}
+nav button{padding:0 18px;color:#c9b6a3;border-bottom:3px solid transparent}nav button:hover{color:#fff}nav [aria-selected=true]{color:#ffc95a;border-color:#ffc95a}
+nav i{font-style:normal;display:inline-block;min-width:24px;margin-left:9px;padding:0 7px;border-radius:12px;background:#c8230f;color:#fff;font-size:16px;line-height:24px}
+main{flex:1;overflow:auto;padding:30px 34px}main>*{max-width:820px}
+h1{font:400 28px/1.2 Cinzel;color:#ffc95a}h2{font:400 21px/1.25 Cinzel;color:#ffc95a}
+.top{display:flex;gap:26px;align-items:center;justify-content:space-between}.top p{color:#c9b6a3;margin-top:4px}
+.gold{flex:none;padding:12px 28px;color:#1c0f03;background:linear-gradient(#ffd987,#e9a92f)}.gold:hover{filter:brightness(1.1)}
+.plain{flex:none;color:#ffc95a;text-decoration:underline;text-underline-offset:4px}.plain:disabled{color:#8d7761;cursor:default}
+article{padding:18px 0;border-top:1px solid #3a2410}article div{display:flex;justify-content:space-between;gap:20px;align-items:baseline}article small{color:#a8927d;font-size:16px;white-space:nowrap}
+article ul{margin-top:8px;padding-left:20px}article li{margin-top:4px}
+.new{margin-top:22px}.new article{padding:18px 22px;background:#22120b;border:0;box-shadow:inset 3px 0 #ffc95a}.new article+article{margin-top:10px}
+.old{margin-top:36px}.old h2{color:#c9b6a3}.old>h1{font-size:22px;color:#eadccd;margin-bottom:14px}
+</style>
+<nav role="tablist"><button role="tab" data-page="players" aria-selected="true">Players</button><button role="tab" data-page="updates" aria-selected="false">Updates<i hidden></i></button></nav>
+<main hidden>
+  <div class="top"><div><h1></h1><p role="status"></p></div><button class="gold" hidden>Update now</button><button class="plain">Look again</button></div>
+  <section class="new"></section>
+  <section class="old"><h1>Already in</h1><div></div></section>
+</main>
+<script type="module">
+const $ = (name) => document.querySelector(name), make = (name, text) => { const one = document.createElement(name); one.textContent = text; return one; };
+const day = (date) => new Date(`${date}T12:00`).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+const card = ({ title, date, lines }) => { const one = document.createElement("article"), head = document.createElement("div"), list = document.createElement("ul"); head.append(make("h2", title), make("small", day(date))); list.append(...lines.map((line) => make("li", line))); one.append(head, list); return one; };
+for (const tab of document.querySelectorAll("nav button")) tab.onclick = () => {
+  for (const one of document.querySelectorAll("nav button")) one.ariaSelected = one === tab;
+  $("main").hidden = tab.dataset.page !== "updates";
+  owner.page(tab.dataset.page);
+};
+async function look() {
+  const again = $(".plain");
+  again.disabled = true; again.textContent = "Looking…";
+  const { online, more, ready, old } = await owner.updates(), count = ready.length || Number(more);
+  $(".top h1").textContent = !online ? "Can't look for updates" : count > 1 ? `${count} updates are ready` : count ? "An update is ready" : "Everything is up to date";
+  $(".top p").textContent = !online ? "The internet didn't answer. Try again in a moment." : !more ? "New updates show up here with what they do." : ready.length ? `${count > 1 ? "They go in" : "It goes in"} when you press Update now. Everybody is saved first.` : "Only small things, without a description.";
+  $(".gold").hidden = !more; $("nav i").hidden = !count; $("nav i").textContent = count;
+  $(".new").replaceChildren(...ready.map(card));
+  $(".old div").replaceChildren(...old.map(card)); $(".old").hidden = !old.length;
+  again.disabled = false; again.textContent = "Look again";
+}
+$(".plain").onclick = look;
+$(".gold").onclick = () => owner.update();
+look();
+setInterval(look, 300_000);
+</script>
+</html>
