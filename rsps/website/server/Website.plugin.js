@@ -43,7 +43,7 @@ function open() {
   site = Http.make({
     folder: path.join(HOME, "page"), pages: (one) => PAGES.test(one), leave: (one) => (one === "/discord" ? book.discord() ?? "/?discord=soon" : null),
     ask: {
-      now, facts: () => facts, player: look, find,
+      now, facts: (_, __, friend) => ({ ...facts, download: friend }), player: look, find,
       board: (question) => Boards.board(saves.players(), question, facts.skills),
       free: ({ name = "" }, address) => { if (names.full(address)) return { no: null }; names.count(address); return { no: signup.taken(name) }; },
     },

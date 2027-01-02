@@ -45,7 +45,7 @@ async function newest() {
 }
 
 /** The launcher as it runs: a copy, because `ours` is replaced under it. True when something in it is different now. */
-const PARTS = ["main.mjs", "setup.mjs", "world.mjs", "stop.cjs", "key.mjs", "join.mjs", "preload.cjs", "index.html", "icon.ico", "package.json"];
+const PARTS = ["main.mjs", "setup.mjs", "world.mjs", "stop.cjs", "friends.mjs", "door.mjs", "funnel.mjs", "join.mjs", "preload.cjs", "index.html", "icon.ico", "package.json"];
 const PICTURES = [["website/page/f/cinzel.woff2", "cinzel.woff2"], ["website/page/f/barlow-400.woff2", "barlow-400.woff2"], ["website/page/f/barlow-600.woff2", "barlow-600.woff2"],
   ["website/page/img/bosses-wide.webp", "back.webp"], ["title/art/logo-wide.png", "logo.png"]];
 export function putApp(ours, app) {
@@ -62,7 +62,23 @@ export function putApp(ours, app) {
   return changed;
 }
 
-/** Only the launcher itself, for who plays on a server. Says true when it's new and should start again. Without internet it goes on as it is. */
+/** The page finds the world where the page itself comes from (`PAGE_EDITS` in install.mjs), so one page does for this PC and for friends. */
+const PAGE = { PUBLIC_URL: "/", CI: "false", REACT_APP_DEFAULT_SERVER_NAME: "DominionPS", REACT_APP_DEFAULT_SERVER_ADDRESS: "localhost:43594" };
+/** Builds the world and its page when something in them is new. */
+export async function build(at, tell) {
+  const built = join(at.home, "built.txt"), now = readFileSync(at.note, "utf8");
+  if (existsSync(built) && readFileSync(built, "utf8") === now) return;
+  const yarn = (folder) => [...at.npm.slice(1), "exec", "--yes", "--package", "@yarnpkg/cli-dist@4.12.0", "--", "yarn", "--cwd", folder, "build"];
+  rmSync(built, { force: true });
+  tell(0.82, 20, "Building the world");
+  await at.run("Building the world", at.npm[0], [...yarn("server")], { cwd: at.game });
+  tell(0.94, 90, "Building the game's page. This takes a few minutes");
+  await at.run("Building the page", at.npm[0], [...yarn("client")], { cwd: at.game, more: PAGE });
+  await at.run("Packing the page", at.nodeProgram, ["client/scripts/serve-build.mjs", "--precompress"], { cwd: at.game });
+  writeFileSync(built, now);
+}
+
+/** Only the launcher itself, for who plays in a friend's world. Says true when it's new and should start again. Without internet it goes on as it is. */
 export async function renew(at, tell) {
   const note = join(at.home, "launcher.txt"), now = await newest();
   if (!now || (existsSync(note) && readFileSync(note, "utf8") === now)) return false;

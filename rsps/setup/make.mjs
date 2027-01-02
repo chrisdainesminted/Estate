@@ -1,4 +1,4 @@
-/** Makes DominionSetup.exe, the one file to open on a Windows PC. It carries the launcher and fetches Electron. With `friend` the launcher asks for a key and joins the server. Needs NSIS (makensis). */
+/** Makes DominionSetup.exe, the one file to open on a Windows PC. It carries the launcher and fetches Electron. With `friend` it is the one that friends get: the door puts their link in its end (launcher/friends.mjs), and it joins with that. That one is kept as setup/DominionSetup.exe, because the PC that gives it out can't make it; the launcher in it renews itself. Needs NSIS (makensis). */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

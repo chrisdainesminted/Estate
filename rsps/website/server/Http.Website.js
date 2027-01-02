@@ -66,7 +66,7 @@ function make({ folder, ask, take, pages, leave }) {
       }
       if (request.method !== "GET") return json(response, 405, { error: "That can't be done here." });
       if (name === "live") return watch(request, response);
-      const said = Object.hasOwn(ask, name) ? await ask[name](Object.fromEntries(url.searchParams), address) : undefined;
+      const said = Object.hasOwn(ask, name) ? await ask[name](Object.fromEntries(url.searchParams), address, request.headers["x-dominion-visit"] === "1") : undefined;
       return said === undefined ? json(response, 404, { error: "There's nothing here." }) : json(response, 200, said);
     }
     if (request.method !== "GET" && request.method !== "HEAD") return send(response, 405, "");

@@ -18,7 +18,7 @@ const ask = async (what, query = {}) => {
   return answer.json();
 };
 let facts;
-const factsNow = async () => { if (!facts) { facts = await ask("facts"); document.querySelector("nav .go").hidden = !facts.accounts; } return facts; };
+const factsNow = async () => { if (!facts) { facts = await ask("facts"); const go = document.querySelector("nav .go"); go.hidden = !facts.accounts && !facts.download; if (facts.download) { go.textContent = "Download"; go.href = "/download"; go.dataset.out = ""; } } return facts; };
 function say(text) { note.textContent = text; note.classList.add("on"); clearTimeout(say.done); say.done = setTimeout(() => note.classList.remove("on"), 4500); }
 
 const MODES = { none: "Normal", ironman: "Ironman", hardcore: "Hardcore Ironman", ultimate: "Ultimate Ironman", group: "Group Ironman", "group-hardcore": "Hardcore Group" };
@@ -42,7 +42,9 @@ const hero = (online, news) => h`<header class="hero"><div class="picture" role=
 <div class="sides"><section class="g"><h2>Skilling and the world</h2><ul>${updates(news, "world")}</ul></section><section class="r"><h2>Bossing and the Wilderness</h2><ul>${updates(news, "boss")}</ul></section></div>
 <svg class="cover" fill="none" stroke-linejoin="bevel" aria-hidden="true"></svg></div>`;
 /** Until accounts can be made, early access goes through the Discord. */
-const EARLY = (head) => h`<div class="box early"><${new Html(head)}>Sign up for early access</${new Html(head)}><p>You can't make an account yet. Join the Discord, and you'll hear first when you can.</p><a class="dis big" href="/discord" data-out>${new Html(document.getElementById("discord-mark").outerHTML.replace(/ id="[^"]*"/, ""))}Join the Discord</a></div>`;
+/** Who came by a friend's link gets the setup (launcher/door.mjs). */
+const DOWNLOAD = (head) => h`<div class="box early"><${new Html(head)}>Play on your PC</${new Html(head)}><p>Download the setup and open it. Press Play, then choose a name and a password. Your account is saved for next time.</p><a class="go big" href="/download" data-out>Download for Windows</a><p class="warn">Windows may warn you, because the setup is new to it. Press "More info", then "Run anyway".</p></div>`;
+const EARLY = (head) => facts?.download ? DOWNLOAD(head) : h`<div class="box early"><${new Html(head)}>Sign up for early access</${new Html(head)}><p>You can't make an account yet. Join the Discord, and you'll hear first when you can.</p><a class="dis big" href="/discord" data-out>${new Html(document.getElementById("discord-mark").outerHTML.replace(/ id="[^"]*"/, ""))}Join the Discord</a></div>`;
 /** The best five of every game mode, by levels or by bosses. */
 const boards = (all) => Object.entries(MODES).map(([mode, name], i) => h`<div class="board"><h3>${name}</h3>${all[i].rows.length ? list(all[i].rows.slice(0, 5)) : h`<p class="none">Nobody yet. The first name here can be yours.</p>`}<a class="more" href="/leaderboard?mode=${mode}">Full list</a></div>`);
 const boardsOf = (side) => Promise.all(Object.keys(MODES).map((mode) => ask("board", { side, mode })));
@@ -162,7 +164,7 @@ async function profile(query, name) {
 
 /** Signing up makes a real account in the game. */
 async function signup(query) {
-  if (!(await factsNow()).accounts) return { title: "Early access", html: h`<div class="plain">${EARLY("h1")}</div>` };
+  if (!(await factsNow()).accounts) return { title: facts.download ? "Play" : "Early access", html: h`<div class="plain">${EARLY("h1")}</div>` };
   await factsNow();
   const choice = (name, one, on, inside) => h`<label><input type="radio" name="${name}" value="${one.id}"${on && new Html(" checked")}>${inside}</label>`;
   const field = (name, label, type, more, hint) => h`<label class="f" id="f-${name}">${label}<input name="${name}" type="${type}" ${new Html(more)} aria-describedby="h-${name}"><small id="h-${name}">${hint}</small></label>`;

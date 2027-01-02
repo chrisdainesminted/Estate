@@ -171,6 +171,11 @@ const LANDS = [[SQUARES.x * 64, SQUARES.y * 64, (SQUARES.x + SQUARES.size) * 64 
 // 117 HD knows where the sun shines from a list of the game's own places, and takes anything else for a room indoors:
 // no sun and no shadows. The game has that list, and the add-on has it too. That one comes as one checked file, so our own
 // land goes on its list after that check. A version of it without this list still works, only then home is dim again.
+/** A page that comes over https, as it does for friends (launcher/door.mjs), finds the world behind the same address. A browser wouldn't let it go anywhere less safe. */
+export const PAGE_EDITS = [["client/config/clientEnv.ts", [[
+  "    if (!pageHost || LOOPBACK_HOST.test(pageHost)) return address;\n",
+  "    if (!pageHost || LOOPBACK_HOST.test(pageHost)) return address;\n    if (window.location.protocol === \"https:\") return address.replace(/^(wss?:\\/\\/)?(localhost|127\\.0\\.0\\.1)(:\\d+)?(?=\\/|$)/i, (_, scheme) => `${scheme ? \"wss://\" : \"\"}${window.location.host}`);\n",
+]]]];
 export const SUN_EDITS = [["client/runelite/client/plugins/hubRelease.ts", [[
   'import { releaseApi } from "./releaseApi";', 'import { releaseApi } from "./releaseApi";\nimport { thicker } from "../../../game/plugins/uhd2010/grass";',
 ], [
@@ -381,6 +386,7 @@ export function install(tsps) {
   for (const [file, edits] of EFFECT_EDITS) edit(tsps, file, "effects on monsters", edits);
   done.push("effects on monsters");
 
+  for (const [file, edits] of PAGE_EDITS) edit(tsps, file, "the world's address", edits);
   for (const [file, edits] of SUN_EDITS) edit(tsps, file, "sunlight at home", edits);
   for (const part of ["settings", "shadows", "sharpness", "textures", "golden", "mirror", "rays", "grass", "evening", "firstpose"]) copy(`uhd/${part}.ts`, join(tsps, `client/game/plugins/uhd2010/${part}.ts`));
   copy("uhd/textures/list.ts", join(tsps, "client/game/plugins/uhd2010/textures/list.ts"));

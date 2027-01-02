@@ -1,5 +1,5 @@
 #!/bin/bash
-# Turns a fresh Ubuntu server into the home of a private DominionPS: only people with a key get in. Opening it again repairs or updates it.
+# Turns a fresh Ubuntu server into the home of a private DominionPS: only friends with the link get in, over Tailscale Funnel. Opening it again repairs or updates it.
 # It gets this branch and the base game; the base game fetches RuneScape's own files by itself, onto this server only.
 set -euo pipefail
 H=${DOMINION_HOME:-/opt/dominion}; REPO=chrisdainesminted/estate; BRANCH=claude/inspiring-ptolemy-3cmzpg; NODE=v22.24.0
@@ -22,8 +22,7 @@ $on"
 Environment=HOST=127.0.0.1 PORT=3000
 ExecStart=$H/node/bin/node scripts/serve-build.mjs
 $on"
-  unit door "the door" "AmbientCapabilities=CAP_NET_BIND_SERVICE
-ExecStart=$H/node/bin/node $H/ours/rsps/host/door.mjs
+  unit door "the door" "ExecStart=$H/node/bin/node $H/ours/rsps/host/dominion.mjs door
 $on"
   unit backup "a copy of all players" "Type=oneshot
 ExecStart=$H/node/bin/node $H/ours/rsps/host/dominion.mjs backup"
@@ -46,7 +45,7 @@ esac
 
 say "Getting ready"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq; apt-get install -y -qq curl tar xz-utils openssl ca-certificates unzip >/dev/null
+apt-get update -qq; apt-get install -y -qq curl tar xz-utils ca-certificates unzip >/dev/null
 id dominion >/dev/null 2>&1 || useradd --system --home-dir "$H" --shell /usr/sbin/nologin dominion
 mkdir -p "$H"; chown dominion: "$H"; chmod 750 "$H"
 as() { runuser -u dominion -- env HOME="$H" DOMINION_HOME="$H" NODE_NO_WARNINGS=1 PATH="$H/node/bin:/usr/bin:/bin" "$@"; }
@@ -55,29 +54,26 @@ if [ "$(cat "$H/node/ready.txt" 2>/dev/null)" != $NODE ]; then
   echo "$SUM  $H/node.tar.xz" | sha256sum -c --quiet || stop "Node.js did not arrive whole. Run this again."
   rm -rf "$H/node"; as mkdir "$H/node"; as tar -xJf "$H/node.tar.xz" --strip-components=1 -C "$H/node"; as sh -c "echo $NODE > '$H/node/ready.txt'; rm '$H/node.tar.xz'"
 fi
-if [ ! -s "$H/address.txt" ]; then
-  A=${DOMINION_ADDRESS:-$(curl -4fsS -m 20 https://api.ipify.org || true)}
-  [[ $A =~ ^[A-Za-z0-9.-]+$ ]] || stop "This server's public address wasn't found. Run it again with DOMINION_ADDRESS=the address in front of bash."
-  as sh -c "echo '$A' > '$H/address.txt'"
-fi
-# Made once: the keys of all friends know it by its print.
-[ -s "$H/cert.pem" ] || as sh -c "umask 077; openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 36500 -subj /CN=server -keyout '$H/key.pem' -out '$H/cert.pem' 2>/dev/null"
+say "Getting this server an address"
+command -v tailscale >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh >/dev/null
+# Shows a page to sign in on, the first time.
+tailscale up
+A=$(tailscale status --json | as node -e 'let t="";process.stdin.on("data",(d)=>t+=d).on("end",()=>console.log(JSON.parse(t).Self.DNSName.replace(/\.$/,"")))')
+[[ $A =~ ^[a-z0-9.-]+$ ]] || stop "Tailscale didn't say this server's address."
+as sh -c "echo '$A' > '$H/address.txt'"
+# And here it shows a page that asks for a yes, the first time.
+tailscale funnel --bg --yes --https=443 http://127.0.0.1:8433
 
 if [ ! -d "$H/ours/rsps/host" ]; then
   as curl -fsSL --retry 4 -o "$H/first.tar.gz" "https://codeload.github.com/$REPO/tar.gz/${DOMINION_VERSION:-refs/heads/$BRANCH}"
   as mkdir -p "$H/ours"; as tar -xzf "$H/first.tar.gz" --strip-components=1 -C "$H/ours"; as rm "$H/first.tar.gz"
-fi
-say "Opening the door's port. All others stay as they are"
-if command -v iptables >/dev/null && ! iptables -C INPUT -p tcp --dport 443 -j ACCEPT 2>/dev/null; then
-  iptables -I INPUT -p tcp --dport 443 -j ACCEPT; if command -v netfilter-persistent >/dev/null; then netfilter-persistent save >/dev/null 2>&1; fi
 fi
 units
 say "Getting the game. This takes about 15 minutes"
 dominion update
 systemctl enable -q dominion-world dominion-page dominion-door dominion-backup.timer
 systemctl start dominion-backup.timer
-say "Done. Your own key:"
-if as node "$H/ours/rsps/host/dominion.mjs" keys | grep -q "(owner)"; then echo "  You have one already. For a new one: sudo dominion key --owner yourname"; else dominion key --owner "${DOMINION_OWNER:-Owner}"; fi
-echo "  For a friend: sudo dominion key their name"
+say "Done. The link for your friends:"
+dominion link
 }
 main "$@" </dev/null

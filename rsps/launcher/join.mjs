@@ -1,46 +1,43 @@
-/** Plays on a server far away: keeps the key, knows the server by its certificate, and shows the key at its door. */
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+/** Plays in a friend's world: the setup brought the link (invite.txt), and with it this PC gets a secret of its own once (friend.json). */
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
-import { readKey } from "./key.mjs";
+import { readLink } from "./friends.mjs";
 
-const DAY = 86_400_000, KEEP = 14, read = (file) => (existsSync(file) ? readFileSync(file, "utf8").trim() : "");
+const read = (file) => (existsSync(file) ? readFileSync(file, "utf8").trim() : "");
 export class Server {
-  constructor(home, electron) { this.home = home; this.electron = electron; }
-  /** Whether the launcher plays on the server ("server") or on this PC ("here", as it was made for). */
-  get on() { return read(join(this.home, "mode.txt")) === "server"; }
-  set on(yes) { writeFileSync(join(this.home, "mode.txt"), yes ? "server" : "here"); }
-  get pasted() { return read(join(this.home, "key.txt")); }
-  get key() { return readKey(this.pasted); }
-  get url() { return `https://${this.key.host}`; }
-  keep(pasted) { writeFileSync(join(this.home, "key.txt"), pasted.replace(/\s+/g, ""), { mode: 0o600 }); }
-
-  /** The part of the browser that knows this one server. Its certificate is its own, so what counts is that it's the one in the key. */
-  async door({ host, print, secret }) {
-    const part = this.electron.session.fromPartition("persist:server"), name = host.replace(/:\d+$/, "").toLowerCase(), want = `sha256/${Buffer.from(print, "base64url").toString("base64")}`;
-    part.setCertificateVerifyProc((asked, answer) => answer(asked.hostname.toLowerCase() !== name ? -3 : asked.certificate.fingerprint === want ? 0 : -2));
+  constructor(home, electron) { this.file = (name) => join(home, name); this.electron = electron; }
+  /** Whether this PC plays in a friend's world, or has the world itself. The setup says which. */
+  get on() { return read(this.file("mode.txt")) === "server"; }
+  get pass() { try { const { host, secret } = JSON.parse(read(this.file("friend.json"))); return { host, secret }; } catch { return undefined; } }
+  get url() { return `https://${this.pass.host}`; }
+  async part({ host, secret }) {
+    const part = this.electron.session.fromPartition("persist:server");
     part.setPermissionRequestHandler((_, what, answer) => answer(["fullscreen", "pointerLock", "clipboard-sanitized-write"].includes(what)));
-    await part.cookies.set({ url: `https://${host}`, name: "dominion", value: secret, secure: true, httpOnly: true, sameSite: "strict", expirationDate: Date.now() / 1000 + 10 * 365 * 86_400 });
+    await part.clearStorageData({ storages: ["cookies"] });
+    if (secret) await part.cookies.set({ url: `https://${host}`, name: "dominion", value: secret, secure: true, httpOnly: true, sameSite: "strict", expirationDate: Date.now() / 1000 + 10 * 365 * 86_400 });
     return part;
   }
-  async ask(key = this.key) {
-    const part = await this.door(key);
-    let said;
-    try { said = await (await part.fetch(`https://${key.host}/door/me`, { signal: AbortSignal.timeout(15_000) })).json(); } catch { throw new Error("The server didn't answer. It may be off, or this key isn't valid any more."); }
-    if (!said.awake) throw new Error("The world is off or still starting. Try again in a few minutes.");
-    return { ...said, part };
+  /** A newer setup brings a newer link. It's used up once the server took it. */
+  async join() {
+    const link = readLink(read(this.file("invite.txt")));
+    if (!link) return;
+    const was = this.pass, part = await this.part(was?.host === link.host ? was : { host: link.host });
+    const said = await this.fetch(part, `https://${link.host}/door/join`, { method: "POST", headers: { "x-dominion-link": link.secret } });
+    if (said.status === 404) { if (was) return; throw new Error("This setup's link has changed. Ask your friend for the newest link, and download the setup again."); }
+    if (said.status === 429) throw new Error("Too many people are joining right now. Try again in an hour.");
+    const { secret, known } = said.ok ? await said.json() : {};
+    if (!secret && !known) throw new Error(OFF);
+    if (secret) writeFileSync(this.file("friend.json"), JSON.stringify({ host: link.host, secret }), { mode: 0o600 });
+    rmSync(this.file("invite.txt"));
   }
-  /** The owner's PC keeps a copy of all players too, one a day, in case the server is ever lost. */
-  async copy(part) {
-    const to = join(this.home, "backups"), mine = () => readdirSync(to).filter((name) => /^players-[\d-]+\.tar\.gz$/.test(name)).sort().reverse();
-    mkdirSync(to, { recursive: true });
-    const [, day] = /^players-(\d{4}-\d\d-\d\d)/.exec(mine()[0]) ?? [];
-    if (day && Date.now() - Date.parse(day) < DAY) return;
-    const said = await part.fetch(`${this.url}/door/backup`), name = said.headers.get("x-name") ?? "";
-    if (!said.ok || !/^players-[\d-]+\.tar\.gz$/.test(name)) return;
-    await pipeline(Readable.fromWeb(said.body), createWriteStream(join(to, "coming")));
-    renameSync(join(to, "coming"), join(to, name));
-    for (const old of mine().slice(KEEP)) rmSync(join(to, old));
+  async fetch(part, url, more) { try { return await part.fetch(url, { ...more, cache: "no-store", signal: AbortSignal.timeout(20_000) }); } catch { throw new Error(OFF); } }
+  async ask() {
+    await this.join();
+    if (!this.pass) throw new Error("Open the link your friend sent you, and download the setup there.");
+    const part = await this.part(this.pass), said = await this.fetch(part, `${this.url}/door/me`);
+    if (said.status === 404) throw new Error("You can't get in any more. Ask your friend for the newest link, and download the setup again.");
+    if (!said.ok || !(await said.json()).awake) throw new Error(OFF);
+    return part;
   }
 }
+const OFF = "DominionPS is off right now. Try again later. Your account is safe.";

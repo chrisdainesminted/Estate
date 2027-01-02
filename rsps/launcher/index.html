@@ -19,42 +19,57 @@ main{position:fixed;inset:auto 30px 28px}
 .words button{color:#ffc95a;text-decoration:underline;text-underline-offset:4px;margin-left:18px;white-space:nowrap}.wrong .words p{color:#ff8a78}
 .bar{height:12px;background:#000;box-shadow:0 0 0 1px #6b4309;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b4741a,#ffd987);box-shadow:0 0 16px #ffb13b}.wrong .bar i{background:#c8230f;box-shadow:none}
 .go{height:76px;margin-top:-34px;font:400 36px Cinzel;color:#1c0f03;background:linear-gradient(#ffd987,#e9a92f);box-shadow:inset 0 1px #fff3cf,inset 0 -3px #a86f12,0 8px 30px #000}.go:hover{filter:brightness(1.1)}.go:disabled{background:#2a1a10;color:#8d7761;box-shadow:inset 0 0 0 1px #5a3b1c;cursor:default;filter:none}
-form{position:fixed;inset:0;display:grid;place-items:center;background:#080305b8}form>div{width:620px;padding:34px 38px 30px;background:#140a07;box-shadow:0 0 0 1px #6b4309,0 20px 80px #000}
-h1{font:400 30px Cinzel;color:#ffc95a;margin-bottom:8px}textarea{width:100%;height:92px;margin:18px 0 8px;padding:12px;resize:none;background:#000;color:#f6e9dc;border:1px solid #6b4309;font:16px/1.4 Barlow;word-break:break-all;user-select:text}textarea:focus{outline:2px solid #ffd987}
-.say{min-height:50px;color:#ff8a78}form .row{display:flex;gap:26px;align-items:center}form .use{padding:12px 30px;color:#1c0f03;background:linear-gradient(#ffd987,#e9a92f)}form .use:disabled{filter:grayscale(.7) brightness(.6)}form .plain{color:#ffc95a;text-decoration:underline;text-underline-offset:4px}
+.over{position:fixed;inset:0;display:grid;place-items:center;background:#080305b8}.over>div{width:660px;padding:32px 38px 30px;background:#140a07;box-shadow:0 0 0 1px #6b4309,0 20px 80px #000}
+h1{font:400 30px Cinzel;color:#ffc95a;margin-bottom:8px}.plain{color:#ffc95a;text-decoration:underline;text-underline-offset:4px}.gold{padding:12px 28px;color:#1c0f03;background:linear-gradient(#ffd987,#e9a92f)}.gold:disabled{filter:grayscale(.7) brightness(.6);cursor:default}
+.row{display:flex;gap:26px;align-items:center;margin-top:24px}.row .last{margin-left:auto}.trouble{color:#ff8a78;margin-top:14px}
+.link{display:flex;gap:14px;margin-top:18px}.link output{flex:1;min-width:0;padding:12px 14px;background:#000;border:1px solid #6b4309;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text}
+.list{list-style:none;padding:0;margin-top:20px;max-height:200px;overflow:auto}.list li{display:flex;gap:12px;align-items:baseline;padding:9px 4px;border-top:1px solid #3a2410}.list small{color:#c9b6a3;font-size:16px;flex:1}.list .on{color:#58e07a}.none{margin-top:20px;color:#c9b6a3}
 </style>
 <body class="busy">
 <div class="back"></div>
 <header><img src="logo.png" alt="Dominion"><div><button data-do="small" aria-label="Make small"><svg width="14" height="14" stroke="currentColor" stroke-width="2"><path d="M1 10h12"/></svg></button><button class="x" data-do="close" aria-label="Close"><svg width="14" height="14" stroke="currentColor" stroke-width="2"><path d="M1 1l12 12M13 1L1 13"/></svg></button></div></header>
 <main>
   <ul class="news"></ul>
-  <div class="foot"><div><div class="words"><p role="status"></p><span><button data-open data-in="ready wrong">Server key</button><button data-do="site" data-in="ready">Website</button><button data-do="log" data-in="wrong">What happened</button></span></div><div class="bar"><i></i></div></div><button class="go" disabled>Play</button></div>
+  <div class="foot"><div><div class="words"><p role="status"></p><span><button data-open data-in="ready">Friends</button><button data-do="site" data-in="ready">Website</button><button data-do="log" data-in="wrong">What happened</button></span></div><div class="bar"><i></i></div></div><button class="go" disabled>Play</button></div>
 </main>
-<form hidden><div><h1>Your key</h1><p>Paste the key you were given. You only do this once.</p><textarea aria-label="Your key" spellcheck="false" autocomplete="off"></textarea><p class="say" role="status"></p><div class="row"><button class="use">Use this key</button><button type="button" class="plain" data-do="here">Play on this PC instead</button><button type="button" class="plain" data-shut>Back</button></div></div></form>
+<div class="over" role="dialog" aria-labelledby="friends" hidden><div><h1 id="friends">Friends</h1><p class="about"></p><p class="trouble" role="status"></p>
+<div class="shown"><div class="link"><output></output><button class="gold" data-do="copy-link">Copy link</button></div><ul class="list"></ul><p class="none">Nobody has joined yet.</p></div>
+<div class="row"><button class="gold" data-do="open-friends">Open to friends</button><button class="plain" data-do="get-tailscale">Get Tailscale</button><button class="plain" data-do="new-link">Change the link</button><button class="plain" data-do="close-friends">Close to friends</button><button class="plain last" data-shut>Back</button></div></div></div>
 <script type="module">
 const $ = (name) => document.querySelector(name), bar = $(".bar i"), go = $(".go");
-const form = $("form"), box = $("textarea"), say = $(".say");
-async function ask() {
-  const { key, far, here } = await launcher.kept();
-  box.value = key; say.textContent = ""; $("form [data-do=here]").hidden = !far || !here; $("[data-shut]").hidden = now.kind === "key"; form.hidden = false; box.focus(); box.select();
-}
-$("[data-open]").onclick = ask; $("[data-shut]").onclick = () => { form.hidden = true; };
-form.onsubmit = async (event) => { event.preventDefault(); const use = $(".use"); use.disabled = true; say.textContent = "Looking for the server…"; say.textContent = await launcher.key(box.value); use.disabled = false; if (say.textContent) { box.focus(); box.select(); } else form.hidden = true; };
+const over = $(".over"), act = (name) => $(`.over [data-do=${name}]`);
+$("[data-open]").onclick = () => { over.hidden = false; $("[data-shut]").focus(); }; $("[data-shut]").onclick = () => { over.hidden = true; };
+addEventListener("keydown", (event) => { if (event.key === "Escape") over.hidden = true; });
+const make = (name, text, kind = "") => { const one = document.createElement(name); one.textContent = text; one.className = kind; return one; };
+launcher.onFriends(({ open, opening, words = "", need, link, friends }) => {
+  $(".about").textContent = open ? "Send this link to your friends. They download the setup there and play. Keep it between you: everyone with the link can get in." : "Your friends play in your world while this launcher is open. They get one link, and nothing to type in but a name and a password.";
+  $(".trouble").textContent = opening ? "" : words; $(".link").hidden = !open; $(".link output").textContent = link; $(".none").hidden = !open || friends.length > 0;
+  for (const [name, seen] of [["open-friends", !open], ["get-tailscale", !open && need === "install"], ["new-link", open], ["close-friends", open]]) act(name).hidden = !seen;
+  act("open-friends").disabled = opening; act("open-friends").textContent = opening ? "One moment…" : "Open to friends";
+  $(".list").replaceChildren(...friends.map(({ id, name, also, since, playing }) => {
+    const row = document.createElement("li"), out = make("button", "Remove", "plain"), said = make("small", playing ? "Playing now" : also.length ? `Also ${also.join(", ")}` : `Since ${since}`, playing ? "on" : "");
+    out.onclick = () => { if (out.dataset.sure) launcher.remove(id); else { out.dataset.sure = 1; out.textContent = "Yes, remove"; said.textContent = "They're out at once, and the link changes"; said.className = ""; } };
+    row.append(make("b", name || "Not logged in yet"), said, out);
+    return row;
+  }));
+});
+let told;
+act("copy-link").addEventListener("click", ({ target }) => { target.textContent = "Copied"; clearTimeout(told); told = setTimeout(() => { target.textContent = "Copy link"; }, 2000); });
 let now = { kind: "busy", until: 0, seconds: 1 }, full = 0;
 launcher.onState((state) => {
   now = state;
   document.body.className = state.kind;
   $(".words p").textContent = state.words ?? "";
-  for (const button of document.querySelectorAll("[data-in]")) button.hidden = !button.dataset.in.split(" ").includes(state.kind) || (button.dataset.do === "site" && state.far);
-  go.disabled = ["busy", "key"].includes(state.kind); go.textContent = state.kind === "wrong" ? "Try again" : "Play"; go.style.fontSize = state.kind === "wrong" ? "28px" : "";
+  for (const button of document.querySelectorAll("[data-in]")) button.hidden = !button.dataset.in.split(" ").includes(state.kind) || state.far;
+  go.disabled = state.kind === "busy"; go.textContent = state.kind === "wrong" ? "Try again" : "Play"; go.style.fontSize = state.kind === "wrong" ? "28px" : "";
   if (state.kind === "ready") full = 1;
-  if (state.kind === "key") ask(); else if (!form.contains(document.activeElement) || state.kind === "busy") form.hidden = true;
+  if (state.kind !== "ready") over.hidden = true;
 });
 // The bar nears the end of a step in about the time it takes, and never stands still or goes back.
 let last = performance.now();
 (function move(time) { const passed = Math.min(1, (time - last) / 1000) || 0; last = time; if (now.kind === "busy" && now.until > full) full += (now.until - full) * (1 - Math.exp(-2 * passed / now.seconds)); bar.style.width = `${full * 100}%`; requestAnimationFrame(move); })(last);
 go.onclick = () => launcher.tell(now.kind === "wrong" ? "again" : "play");
-for (const button of document.querySelectorAll("[data-do]")) button.onclick = () => launcher.tell(button.dataset.do);
+for (const button of document.querySelectorAll("[data-do]")) button.onclick ??= () => launcher.tell(button.dataset.do);
 const news = await launcher.news();
 $(".news").replaceChildren(...news.map(({ title, line }) => { const one = document.createElement("li"), head = document.createElement("b"), text = document.createElement("span"); head.textContent = title; text.textContent = line; one.append(head, text); return one; }));
 </script>

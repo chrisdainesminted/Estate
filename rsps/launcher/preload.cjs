@@ -1,8 +1,9 @@
 const { contextBridge, ipcRenderer } = require("electron");
+const NAMES = ["play", "again", "small", "close", "log", "site", "open-friends", "close-friends", "new-link", "copy-link", "get-tailscale"], follow = (what) => (run) => { ipcRenderer.on(what, (_, said) => run(said)); ipcRenderer.invoke(what).then(run); };
 contextBridge.exposeInMainWorld("launcher", {
-  tell: (name) => { if (["play", "again", "small", "close", "log", "site", "here"].includes(name)) ipcRenderer.send(name); },
-  key: (pasted) => ipcRenderer.invoke("key", String(pasted)),
-  kept: () => ipcRenderer.invoke("kept"),
+  tell: (name) => { if (NAMES.includes(name)) ipcRenderer.send(name); },
+  remove: (id) => ipcRenderer.send("remove", Number(id)),
   news: () => ipcRenderer.invoke("news"),
-  onState: (run) => { ipcRenderer.on("state", (_, state) => run(state)); ipcRenderer.invoke("state").then(run); },
+  onState: follow("state"),
+  onFriends: follow("friends"),
 });

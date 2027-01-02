@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { EFFECT_EDITS, SHOP_EDITS, SKY_EDITS, SUN_EDITS, GROUND_EDITS, SMOOTH_EDITS, POSE_EDITS, install, KEEP_EDITS, LOOK_EDITS, TITLE_EDITS } from "../install.mjs";
+import { PAGE_EDITS, EFFECT_EDITS, SHOP_EDITS, SKY_EDITS, SUN_EDITS, GROUND_EDITS, SMOOTH_EDITS, POSE_EDITS, install, KEEP_EDITS, LOOK_EDITS, TITLE_EDITS } from "../install.mjs";
 import { addItems } from "../prestige/items.mjs";
 import { UPGRADE_EDITS } from "../upgrade/edits.mjs";
 import { STORE_EDITS } from "../stores/edits.mjs";
@@ -51,7 +51,7 @@ const CODE = {
     return this;
 `,
   "server/plugins/interface/SkillLevelUp.plugin.js": "const SKILL_LAYERS = [6,\n  14, 47, 36, 28, 4, 51, 45, 19, 43, 9, 32, 57];\nconst JINGLES = {\n  Hunter: [49, 50], Sailing: [831, 832],\n};\n",
-  "client/config/clientEnv.ts": `        name: read(process.env.REACT_APP_DEFAULT_SERVER_NAME) ?? "Local Development",\n`,
+  "client/config/clientEnv.ts": `        name: read(process.env.REACT_APP_DEFAULT_SERVER_NAME) ?? "Local Development",\n${PAGE_EDITS[0][1][0][0]}`,
   "client/game/login/renderer/constants.ts": `export const FALLBACK_SERVERS: ServerListEntry[] = [\n    {\n        name: "Local Development",\n    },\n];\n`,
   ...[...LOOK_EDITS, ...KEEP_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SURFACE_EDITS, ...SUN_EDITS, ...GROUND_EDITS, ...SMOOTH_EDITS, ...POSE_EDITS, ...SHOP_EDITS, ...TITLE_EDITS, ...RAID_EDITS, ...ROOM_EDITS, ...UPGRADE_EDITS, ...STORE_EDITS, ...RELIC_EDITS, ...ICON_EDITS, ...NAME_EDITS, ...COMPLETIONIST_EDITS].reduce((files, [file, edits]) => ({ ...files, [file]: `${files[file] ?? ""}${edits.map(([from]) => from).join("\n")}\n` }), {}),
 };
@@ -137,7 +137,7 @@ test("the prestige items join the game's extra items, once however often it runs
   const named = new Map(JSON.parse(first).map(({ id, objType }) => [id, objType?.name]));
   assert.deepEqual([...Object.values(PETS), SEAL].map(({ item }) => named.get(item)), ["Monkey (T1)", "Imp (T2)", "Gargoyle (T3)", "Royal seal"]);
   for (const { items, name } of [...BOONS, ...WEAPONS]) assert.deepEqual(Object.values(items).map((item) => named.get(item)), ["T1", "T2", "T3"].map((tier) => `${name} (${tier})`));
-  for (const [file, edits] of [...LOOK_EDITS, ...KEEP_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SURFACE_EDITS, ...SUN_EDITS, ...GROUND_EDITS, ...SMOOTH_EDITS, ...SHOP_EDITS, ...RAID_EDITS, ...ROOM_EDITS, ...UPGRADE_EDITS, ...STORE_EDITS, ...RELIC_EDITS, ...ICON_EDITS, ...NAME_EDITS, ...COMPLETIONIST_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
+  for (const [file, edits] of [...PAGE_EDITS, ...LOOK_EDITS, ...KEEP_EDITS, ...EFFECT_EDITS, ...SKY_EDITS, ...SURFACE_EDITS, ...SUN_EDITS, ...GROUND_EDITS, ...SMOOTH_EDITS, ...SHOP_EDITS, ...RAID_EDITS, ...ROOM_EDITS, ...UPGRADE_EDITS, ...STORE_EDITS, ...RELIC_EDITS, ...ICON_EDITS, ...NAME_EDITS, ...COMPLETIONIST_EDITS]) for (const [, to] of edits) assert.equal(read(dir, file).split(to).length, 2, file);
   const { BOLTS } = createRequire(import.meta.url)(join(dir, "server/plugins/imported/prestige/Weapons.Prestige.js"));
   const { assets } = JSON.parse(read(dir, "server/data/definitions/custom-definitions.json"));
   assert.deepEqual(assets.map(({ id }) => id), [50000, ...Object.values(BOLTS).flat()]);

@@ -42,12 +42,15 @@ test("the world saves and stops when the launcher leaves its sign", async (t) =>
   const folder = mkdtempSync(join(tmpdir(), "stop here-")), sign = join(folder, "stop"), file = join(folder, "Server.ts.cjs");
   t.after(() => rmSync(folder, { recursive: true }));
   writeFileSync(file, 'process.on("SIGTERM", () => { console.log("saved"); process.exit(0); }); setInterval(() => {}, 1000); console.log("on");');
-  const world = spawn(process.execPath, [file, "Server.ts"], { env: { ...process.env, DOMINION_STOP: sign, NODE_OPTIONS: `--require "${here("launcher/stop.cjs")}"` } });
+  const world = spawn(process.execPath, [file, "./dist/Server.js"], { env: { ...process.env, DOMINION_STOP: sign, NODE_OPTIONS: `--require "${here("launcher/stop.cjs")}"` } });
   let said = "";
   world.stdout.on("data", (text) => { said += text; if (String(text).includes("on\n")) writeFileSync(sign, ""); });
   const code = await new Promise((done) => world.on("close", done));
   assert.deepEqual([code, said], [0, "on\nsaved\n"]);
 });
-test("the real website has no download", () => {
-  for (const name of readdirSync(here("website/page")).filter((one) => /\.(js|html|json)$/.test(one))) assert.doesNotMatch(read(`website/page/${name}`), /data-play|DominionSetup/, name);
+test("the launcher can do all its window asks, and no more", () => {
+  const [, list] = /NAMES = \[([^\]]+)\]/.exec(read("launcher/preload.cjs")), names = JSON.parse(`[${list}]`), page = read("launcher/index.html"), main = read("launcher/main.mjs");
+  const [, actions] = /const actions = \{([\s\S]*?)\};\n/.exec(main);
+  for (const [, name] of page.matchAll(/data-do="([\w-]+)"/g)) assert.ok(names.includes(name), name);
+  for (const name of names) assert.match(actions, new RegExp(`(^|[\\s"])${name}("?:|,)`), name);
 });

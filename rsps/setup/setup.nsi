@@ -1,4 +1,4 @@
-; DominionSetup.exe: puts the launcher on a Windows PC. It needs no administrator. Made by make.mjs, which gives APP, OUT, SHELL, SUM and, for a friend, JOIN.
+; DominionSetup.exe: puts the launcher on a Windows PC. It needs no administrator. Made by make.mjs, which gives APP, OUT, SHELL, SUM and, for friends, JOIN.
 Unicode true
 SetCompressor /SOLID lzma
 !include LogicLib.nsh
@@ -100,6 +100,20 @@ Function .onInit
     MessageBox MB_OK|MB_ICONSTOP "DominionPS needs Windows 10 or 11, 64-bit."
     Abort
   ${EndIf}
+!ifdef JOIN
+  ; The friend's link stands in the last bytes (launcher/friends.mjs). Without it this setup is good for nothing.
+  ClearErrors
+  FileOpen $2 "$EXEPATH" r
+  FileSeek $2 -512 END
+  FileRead $2 $6
+  FileClose $2
+  StrCpy $5 $6 16
+  ${If} $5 != "DPSJOIN https://"
+    MessageBox MB_OK|MB_ICONSTOP "This download isn't whole. Open your friend's link and download it again."
+    Abort
+  ${EndIf}
+  StrCpy $6 $6 "" 8
+!endif
 FunctionEnd
 
 Section
@@ -127,9 +141,11 @@ Section
   File "${APP}\*.*"
   SetOutPath "$INSTDIR"
 !ifdef JOIN
-  ; A PC that runs a world of its own, or has chosen already, stays as it is.
-  ${IfNot} ${FileExists} "$INSTDIR\mode.txt"
-  ${AndIfNot} ${FileExists} "$INSTDIR\tsps\*.*"
+  ; A PC that runs a world of its own stays as it is.
+  ${IfNot} ${FileExists} "$INSTDIR\tsps\*.*"
+    FileOpen $2 "$INSTDIR\invite.txt" w
+    FileWrite $2 $6
+    FileClose $2
     FileOpen $2 "$INSTDIR\mode.txt" w
     FileWrite $2 "server"
     FileClose $2
@@ -154,6 +170,8 @@ Section Uninstall
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\window"
   Delete "$INSTDIR\key.txt"
+  Delete "$INSTDIR\invite.txt"
+  Delete "$INSTDIR\friend.json"
   Delete "$INSTDIR\mode.txt"
   Delete "$INSTDIR\launcher.txt"
   Delete "$INSTDIR\launcher.log"
