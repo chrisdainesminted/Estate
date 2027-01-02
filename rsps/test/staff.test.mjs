@@ -27,3 +27,13 @@ test("the rank counts offline, and for every character of the account", (t) => {
   assert.equal(refused(core, mod, "mod", "unmute"), true);
   assert.equal(said.length, 2);
 });
+
+test("a mute spares clan chat, a permamute doesn't, and ::unmute lifts both", async () => {
+  const { STAFF_EDITS } = await import("../staff/edits.mjs");
+  const of = (end) => STAFF_EDITS.find(([file]) => file.endsWith(end))[1].map(([, to]) => to).join("\n");
+  assert.match(of("FriendsChatManager.js"), /clan \? "permamuted" : "muted"/);
+  for (const file of ["Clans.plugin.js", "Chat.GroupIronman.js"]) assert.match(of(file), /allowChat\(player, text, true\)/);
+  const list = of("PlayerPunishment.ts");
+  assert.match(list, /if \(!this\.muted\(p\)\) this\.mute\(p\);/);
+  assert.match(list, /AccountsPermamuted = this\.AccountsPermamuted\.filter/);
+});

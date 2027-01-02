@@ -47,6 +47,8 @@ const OBELISK = on(EAST, -1, -12), PIKKUPSTIX = on(EAST, 4, -10);
 
 const ARRIVAL = on(MAIN, 0, -11);
 const TURAEL = on(MAIN, -6, 0), DURADEL = on(MAIN, 6, 0), JON = on(MAIN, 5, -7);
+/** The board of the Daily Oath (oath/server), a notice board of the game's own, west of the portal. */
+const BOARD = { id: 32655, at: on(MAIN, -9, -10), facing: "S" };
 /** The Dominion Guide, beside where players arrive. */
 const GUIDE = on(MAIN, 2, -9);
 
@@ -100,5 +102,5 @@ const ZONE = { minX: ORIGIN[0], maxX: ORIGIN[0] + TILES - 1, minY: ORIGIN[1], ma
 
 module.exports = {
   SQUARES, TILES, SKY, PORTAL, MAIN, TEMPLE, WEST, EAST, SOUTH, ISLANDS, FACING, turned, STANDS, CLERK, BANKER, COUNTER, BOOTHS, SHOPS, STALLS,
-  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, KING, ZONE, world, ETERNAL, GATE, STATION, HATCH, MAGE, USABLE, GUIDE,
+  POOL, ALTAR, OCCULT, OBELISK, PIKKUPSTIX, ARRIVAL, TURAEL, DURADEL, JON, HALL, HALL_AT, MARKET_AT, inHall, CIRCLE, KING, ZONE, world, ETERNAL, GATE, STATION, HATCH, MAGE, USABLE, GUIDE, BOARD,
 };

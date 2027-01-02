@@ -53,12 +53,12 @@ with the world; its other pages are left out, because they can stop or change th
 
 | Rank | What they can do (`staff/`) |
 | --- | --- |
-| Moderator | `::kick name`, `::mute name`, `::unmute name` |
+| Moderator | `::kick name`, `::mute name`, `::permamute name`, `::unmute name` |
 | Administrator | The same, `::ban name`, `::unban name`, and what an Administrator could already do, like making items |
 | Owner, Developer | Everything, also `::ipmute`, `::ipban` and their undoing |
 
 Nobody can use these on themselves or on somebody of the same rank or higher; the console in the launcher has no such limit. Each use is a `[staff]` line in the server's log.
-A mute and a ban stay until they are undone, also over a relog and a restart. A mute stops public chat, friends chat and yelling, not private messages or clan chat.
+A mute and a ban stay until they are undone, also over a relog and a restart. `::mute` stops public chat, friends chat, yelling and private messages, not clan chat or a Group Ironman group's own chat; `::permamute` stops those as well. `::unmute` lifts either.
 `::ban` closes one account, with all its characters when its first character's name is used. It does not block the PC, so a new account can still be made there; **Friends** in the launcher can remove that PC.
 
 **Updates** beside Players lists what is ready to go out with what it does, and what is already in. **Update now** saves everybody, puts it in and turns the server on again; with friends playing it can wait a minute.
@@ -417,6 +417,16 @@ you pick. Rewards go into your pack at home and your bank elsewhere; with room i
 Ultimate Ironmen have no bank, so their first step is a drink from the pool; their rewards only go in the pack.
 `guide/server/` has `Steps.Guide.js` (the steps and rewards), `Talk.Guide.js` (the words and arrow),
 `Window.Guide.js` (the window, drawn by `windows/guide.mjs`) and `Guide.plugin.js` (joins them to the game).
+
+## The Daily Oath
+
+A notice board on the square at home, west of the portal (`::oath` opens it from anywhere), with three tasks a
+day and a bigger one a week, picked to fit the player's levels: one of skilling, one of monsters, and a boss or a
+floor of Daemonheim. A task pays 25 upgrade tokens by itself when it is done, the week's 200 tokens and 5 rune
+shards: into the pack at home, into the bank elsewhere. With room in neither they stay owed (Ultimate Ironmen only
+get them in the pack, at home). New tasks come at midnight by the server's clock and a new week's on Monday; there
+is no streak to lose. `oath/server/` has `Rules.Oath.js` (the tasks and counting), `Window.Oath.js` and
+`Oath.plugin.js` (hears what players do).
 
 ## Ground: how all of our land is made
 

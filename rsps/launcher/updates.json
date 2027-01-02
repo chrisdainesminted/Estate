@@ -1,4 +1,14 @@
 [
+  { "id": 18, "date": "2027-01-02", "title": "Mutes leave clan chat alone", "lines": [
+    "::mute stops public chat, friends chat, yelling and private messages. Clan chat and an ironman group's own chat still work.",
+    "The new ::permamute stops those as well. ::unmute lifts either one.",
+    "Moderators and up can use all three."
+  ] },
+  { "id": 17, "date": "2027-01-02", "title": "The Daily Oath", "lines": [
+    "Read the new notice board at home, west of the portal, or type ::oath. Every day you get three tasks that fit your levels: a skill, a monster, and a boss or a dungeon floor.",
+    "Each one pays 25 upgrade tokens. A bigger task every week pays 200 tokens and 5 rune shards.",
+    "Rewards come by themselves, and missing a day costs nothing."
+  ] },
   { "id": 16, "date": "2027-01-02", "title": "Moderators and Administrators can keep the peace", "lines": [
     "Moderators can use ::kick, ::mute and ::unmute with a player's name. Administrators can also use ::ban and ::unban.",
     "Nobody can use these on themselves, or on somebody with the same rank or a higher one.",
