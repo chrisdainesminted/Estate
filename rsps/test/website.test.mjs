@@ -203,3 +203,10 @@ test("the pages say whose game it is, and load nothing from anywhere else", () =
   assert.match(files[0], /fan project. It isn.t made or approved by Jagex/);
   for (const one of files) assert.doesNotMatch(one.replace(/http:\/\/www\.w3\.org\S*/g, ""), /(?:src|href|url|import|fetch)\s*[=(]?\s*["'(]*https?:/);
 });
+
+test("the guide to the wheel knows which things stop at III, and what they take", () => {
+  const { upgrade } = require("../website/server/Facts.Website.js").make({ Skill: { values: () => [] } });
+  assert.equal(upgrade.groups.length, upgrade.tries.length);
+  assert.deepEqual(upgrade.tries.map(({ melee }) => melee.length), [3, 5, 5, 5, 5, 5]);
+  assert.deepEqual(upgrade.tries[0].melee.map(({ chance, costs: [tokens] }) => [chance, tokens.need]), [[90, 10], [75, 20], [60, 30]]);
+});

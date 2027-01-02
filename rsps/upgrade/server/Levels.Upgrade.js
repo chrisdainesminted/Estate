@@ -17,7 +17,7 @@ const plainId = (id) => core.ItemDefinition.unnotedId(id);
 function kindOf(id) {
   if (!kinds.has(id)) {
     const item = core.ItemDefinition.forId(plainId(id));
-    kinds.set(id, Rules.classify({ name: item.getName(), slot: item.getEquipmentType().getSlot(), level: Math.max(0, ...(item.getRequirements() ?? [])), bonuses: item.getBonuses(), stacks: item.isStackable() }));
+    kinds.set(id, Rules.classify({ name: item.getName(), slot: item.getEquipmentType().getSlot(), level: Math.max(0, ...(item.getRequirements() ?? [])), bonuses: item.getBonuses(), stacks: item.isStackable(), price: item.getGuidePrice() }));
   }
   return kinds.get(id);
 }
@@ -73,12 +73,12 @@ function look(player) {
   return moved;
 }
 
-/** Adds what the levels of worn items bring to the worn totals. */
+/** Adds what the levels of worn items bring to the worn totals. Tools only get faster: see Tools.Upgrade.js. */
 function strengthen({ player, bonuses }) {
   let more;
   for (const item of held(player.getEquipment())) {
     const level = levelOf(item);
-    if (!level || !kindOf(item.getId())) continue;
+    if (!level || !kindOf(item.getId()) || Rules.isTool(kindOf(item.getId()))) continue;
     more ??= bonuses.map(() => 0);
     Rules.extra(item.getDefinition().getBonuses(), level).forEach((bonus, at) => { more[at] += bonus; });
   }

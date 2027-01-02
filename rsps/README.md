@@ -442,12 +442,18 @@ The rune ring at home makes a weapon or a piece of armour stronger: 4% more on a
 to V, which goes behind its name: Abyssal whip (II). It takes what is as good as an abyssal whip or better: worn things that ask for level 70, raid drops and the best
 rings and amulets. Everything keeps its special attack or set effect.
 
+Dragon weapons and armour, Barrows and the dragon, infernal and crystal pickaxes, axes and harpoons stop at III and cost half as much: 10, 20 and then 30 tokens.
+Barrows pieces that had IV or V before keep it. Dragon claws, the dragon warhammer, the dragon hunter lance and crossbow and the dragonfire shields go to V. A tool gets 5% faster with each
+level and nothing else: it tries for an ore, a log or a fish that much more often, wielded or carried, with the same chance and XP (`Tools.Upgrade.js`). Rocks
+and minigames that set their own pace for everybody, as the salt mine does, stay as slow as they are.
+
 - The success rate is 90, 75, 60, 45 and then 30%. A wheel shows it, green as large as the chance: it turns for four
   seconds and stops where the chance fell, and a second click stops it at once. `windows/wheel.mjs` draws it and `upgrade/wheel.ts` turns it.
   It is settled the moment somebody clicks, so leaving halfway changes nothing. One that fails takes what it cost; the item stays as it was.
 - It costs upgrade tokens, rune shards and supplies: runite bars for melee, magic logs for ranged, blood runes for magic,
   dragonstones for rings and amulets. The better the item and the higher the level, the more.
 - The Dark mage gives 10 to 200 tokens for such an item, if players can trade it and it is worth at least 50,000 coins.
+  He gives none for dragon gear that stops at III, as shops sell some of it, nor for tools.
 - Bosses have the shards: one in every three kills, one every time from harder bosses, three from the hardest and from raids.
   A boss below Daemonheim has one in 25 kills, which goes straight to the bank.
 
@@ -455,7 +461,7 @@ rings and amulets. Everything keeps its special attack or set effect.
 itself, so it goes along to the bank or to another player. `Levels.Upgrade.js` moves it when the game makes something
 anew, as charging or repairing can; what grows into something dearer keeps as much as its tokens would have paid for. Shops refuse
 upgraded items, as they would pay for plain ones, and so do
-player stores. The Dark mage makes an item plain again and gives back 75% of the tokens its level took, but no shards or supplies. `upgrade/Upgrade2010Plugin.ts` puts the level in the item's name.
+player stores. A pet can't keep an upgraded tool, as it only remembers which one it was. The Dark mage makes an item plain again and gives back 75% of the tokens its level took, but no shards or supplies. `upgrade/Upgrade2010Plugin.ts` puts the level in the item's name.
 
 An upgraded item stays with whoever upgraded it: it can't be traded or staked, nobody else ever sees it on the ground, and
 somebody who takes it off a dead player gets it plain.

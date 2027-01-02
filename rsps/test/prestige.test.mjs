@@ -333,6 +333,10 @@ test("the pack counts the tools a pet keeps, and what takes one takes the pet's"
   Tools.lend(player, () => near);
   Tools.lend(player, () => near);
   assert.match(Tools.store(player, 1), /plain skilling tools/);
+  // An upgraded one would lose its level there.
+  slots[0].getMetaValue = (key) => (key === "upgrade2010:level" ? 2 : undefined);
+  assert.match(Tools.store(player, 0), /can't keep an upgraded tool/);
+  slots[0] = thing(AXE);
   assert.equal(Tools.store(player, 0), null);
   assert.deepEqual([slots[0], Tools.kept(player)], [null, [AXE]]);
   assert.ok(pack.contains(AXE) && pack.containsNumber(AXE) && !pack.contains(KNIFE));

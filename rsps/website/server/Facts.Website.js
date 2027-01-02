@@ -17,9 +17,9 @@ function make(core) {
     relics: Tree.COLUMNS,
     // The names of what is in each group, from the least to the best.
     upgrade: {
-      groups: ["Whip, Barrows and other level 70 gear", "Godswords, Bandos and Armadyl", "Fang, rapier, Masori and Ancestral", "Torva, Elysian and Zaryte crossbow", "Twisted bow, Scythe and Tumeken's shadow"],
-      kinds: Object.keys(Upgrade.KINDS), levels: Upgrade.NUMERALS.slice(1), perLevel: Upgrade.PER_LEVEL,
-      tries: Upgrade.GROUPS.map((_, group) => Object.fromEntries(Object.keys(Upgrade.KINDS).map((kind) => [kind, Upgrade.NUMERALS.slice(1).map((_, level) => { const { chance, costs } = Upgrade.tryFor({ group, kind }, level); return { chance, costs: costs.map(({ name, need }) => ({ name, need })) }; })]))),
+      groups: ["Barrows, dragon gear and dragon tools (to III)", "Whip and other level 70 gear", "Godswords, Bandos and Armadyl", "Fang, rapier, Masori and Ancestral", "Torva, Elysian and Zaryte crossbow", "Twisted bow, Scythe and Tumeken's shadow"],
+      kinds: Object.keys(Upgrade.KINDS), levels: Upgrade.NUMERALS.slice(1), perLevel: Upgrade.PER_LEVEL, faster: Upgrade.speedOf(1) - 1,
+      tries: Upgrade.GROUPS.map((_, group) => Object.fromEntries(Object.keys(Upgrade.KINDS).map((kind) => [kind, Upgrade.NUMERALS.slice(1, 1 + Upgrade.mostFor({ group })).map((_, level) => { const { chance, costs } = Upgrade.tryFor({ group, kind }, level); return { chance, costs: costs.map(({ name, need }) => ({ name, need })) }; })]))),
     },
   };
 }

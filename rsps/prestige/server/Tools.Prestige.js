@@ -33,9 +33,10 @@ function refuses(player, id) {
   if (keeps(player, id)) return "Your pet already keeps one of those.";
   return kept(player).length >= ROOM ? "Your pet can't carry any more tools." : null;
 }
-/** Moves one from the pack to the pet. Answers why not, or null. */
+/** Moves one from the pack to the pet. Answers why not, or null. The pet only remembers which tool it was, so an upgraded one would lose its level. */
 function store(player, slot) {
-  const pack = player.getInventory(), id = pack.getItems()[slot]?.getId() ?? -1, no = refuses(player, id);
+  const pack = player.getInventory(), item = pack.getItems()[slot], id = item?.getId() ?? -1;
+  const no = refuses(player, id) ?? (item.getMetaValue?.("upgrade2010:level") > 0 ? "Your pet can't keep an upgraded tool. Carry or wield it, and it works all the same." : null);
   if (no) return no;
   pack.deleteAtSlot(slot, 1);
   set(player, [...kept(player), id]);

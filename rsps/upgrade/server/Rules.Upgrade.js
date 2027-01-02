@@ -7,8 +7,12 @@ const NUMERALS = ["", "I", "II", "III", "IV", "V"];
 const named = (name, level) => (level ? `${name} (${NUMERALS[level]})` : name);
 /** For I, II and so on: how often a try works in per cent, and how many times a group's own amount it takes. */
 const CHANCES = [90, 75, 60, 45, 30], TIMES = [1, 2, 3, 4, 6], SHARDS = [1, 2, 3, 5, 8], SUPPLIES = [5, 10, 15, 20, 30];
-/** From the least to the best: `pays` for a sacrificed one, `tokens` for the first try, and how many times the shards and supplies. */
+/**
+ * From the least to the best: `pays` for a sacrificed one, `tokens` for the first try, and how many times the shards and supplies.
+ * The first is for Barrows, dragon gear and tools: half the price of the next, and it stops at III. What has more already keeps it.
+ */
 const GROUPS = [
+  { pays: 10, tokens: 10, shards: 0.5, supplies: 0.5, most: 3 },
   { pays: 10, tokens: 20, shards: 1, supplies: 1 },
   { pays: 25, tokens: 50, shards: 1, supplies: 1.6 },
   { pays: 60, tokens: 120, shards: 2, supplies: 2 },
@@ -48,18 +52,27 @@ const GROWN = [
   ["amulet of torture", "amulet of rancour"], ["necklace of anguish", "necklace of rupture"], ["tormented bracelet", "confliction gauntlets"],
   ["armadyl crossbow", "zaryte crossbow"], ["primordial boots", "avernic treads"], ["pegasian boots", "avernic treads"], ["eternal boots", "avernic treads"],
   ["blessed spirit shield", "arcane spirit shield"], ["blessed spirit shield", "spectral spirit shield"], ["blessed spirit shield", "elysian spirit shield"],
+  ["dragon boots", "primordial boots"], ["dragon defender", "avernic defender"],
+  ...["pickaxe", "axe", "harpoon"].map((tool) => [`dragon ${tool}`, `infernal ${tool}`]), ...["pickaxe", "axe", "felling axe", "harpoon"].map((tool) => [`dragon ${tool}`, `crystal ${tool}`]),
 ];
 
-/** Groups by name. What isn't here and counts is in the first. */
+/** The tools that a level makes faster, and nothing else. */
+const TOOLS = /^(dragon|infernal|crystal) (pickaxe|axe|felling axe|harpoon)$/;
+const isTool = ({ family }) => TOOLS.test(family);
+const BARROWS = /^(ahrim|dharok|guthan|karil|torag|verac)'s /;
+/** Dragon weapons and armour that ask for level 60: not the gloves from a quest, nor the wand for hunting dragons. */
+const DRAGON = /^dragon (?!hunter )/, DRAGON_LEVEL = 60;
+
+/** Groups by name. What isn't here and counts is in the second. */
 const BY_NAME = [
-  [4, ["twisted bow", "scythe of vitur", "tumeken's shadow", /^(solgrim|skarn)'s/]],
-  [3, [/^torva/, /^inquisitor's/, /^oathplate/, "kodai wand", "elysian spirit shield", "zaryte crossbow", "soulreaper axe", "ascension crossbows", "avernic treads", "confliction gauntlets", "necklace of rupture", "amulet of rancour", "obligator"]],
-  [2, [
+  [5, ["twisted bow", "scythe of vitur", "tumeken's shadow", /^(solgrim|skarn)'s/]],
+  [4, [/^torva/, /^inquisitor's/, /^oathplate/, "kodai wand", "elysian spirit shield", "zaryte crossbow", "soulreaper axe", "ascension crossbows", "avernic treads", "confliction gauntlets", "necklace of rupture", "amulet of rancour", "obligator"]],
+  [3, [
     /^masori (mask|body|chaps)/, /^justiciar/, /^ancestral/, /^virtus/, /^chaotic /, /^(eagle-eye|farseer) kiteshield/, /^(ultor|venator|magus|bellator) ring/, "osmumten's fang", "ghrazi rapier", "dragon hunter lance", "dragon hunter crossbow",
     "zaryte vambraces", "venator bow", "elder maul", "arcane spirit shield", "spectral spirit shield", "sanguinesti staff", "eye of ayak", "voidwaker", "nightmare staff", "noxious halberd", "bow of faerdhinen", "blade of saeldor",
     "avernic defender", "elidinis' ward", "ferocious gloves", "crimson kisten", "zorya's tome", "tonalztics of ralos", "arclight", "scorching bow", "purging staff", "dizana's quiver", "twinflame staff",
   ]],
-  [1, [
+  [2, [
     /godsword$/, /^armadyl (helmet|chestplate|chainskirt|crossbow)$/, /^bandos (chestplate|tassets|boots)$/, /^(statius|vesta|morrigan|zuriel)'s/, /^(blood|blue|eclipse) moon/, /^(berserker|archers|seers|warrior) ring/, /^crystal (helm|body|legs)/, "dragon claws", "burning claws", "dragon warhammer", "amulet of torture",
     "necklace of anguish", "tormented bracelet", "occult necklace", "ring of suffering", "brimstone ring", "primordial boots", "pegasian boots", "eternal boots", "webweaver bow", "ursine chainmace", "accursed sceptre", "toxic blowpipe", "trident",
     "staff of the dead", "abyssal bludgeon", "dragonfire shield", "dragonfire ward", "ancient wyvern shield", "twisted buckler", "dinh's bulwark", "serpentine helm", "heavy ballista", "zamorakian hasta", "blessed spirit shield",
@@ -68,19 +81,22 @@ const BY_NAME = [
 /** Raid drops, rings and amulets that ask for less than level 70 and count all the same. Those in the lists above do too. */
 const ALSO = new Set(["amulet of fury", "lightbearer", "ring of the gods", "treasonous ring", "tyrannical ring"]);
 /** What asks for level 70 and is still left out: what Daemonheim and other places lend, bits of old versions, capes for a skill, and what the last prestige brings: that has souls instead. */
-const NEVER = /katagon|gorgonite|promethium|primal|celestial|sagittarian|spiritbloom|tyrannoleather|^runic |megaleather|^ecto|stegoleather|^(catalytic|doomcore|hexhunter|grave creeper|empowered|entgallow|corpsethorn)|^(saika|maoma|koriff)'s|\((beta|basic|attuned|perfected|deadman|last man standing)\)|corrupted|blighted|d'hide|^(ancient|armadyl|bandos|guthix|saradomin|zamorak) (chaps|coif|bracers)|broken|mangled| \d+\/10|^new crystal|crystal (bow|shield|halberd) full|cape\b|^crystal (axe|pickaxe|harpoon)|^slayer's staff|^dominion /i;
+const NEVER = /katagon|gorgonite|promethium|primal|celestial|sagittarian|spiritbloom|tyrannoleather|^runic |megaleather|^ecto|stegoleather|^(catalytic|doomcore|hexhunter|grave creeper|empowered|entgallow|corpsethorn)|^(saika|maoma|koriff)'s|\((beta|basic|attuned|perfected|deadman|last man standing)\)|corrupted|blighted|d'hide|^(ancient|armadyl|bandos|guthix|saradomin|zamorak) (chaps|coif|bracers)|broken|mangled| \d+\/10|^new crystal|crystal (bow|shield|halberd) full|cape\b|^slayer's staff|^dominion /i;
+/** What a minigame lends for a while has the name of the real thing, but a price of next to nothing. */
+const LENT = 100;
 const LEVEL = 70, AMMUNITION = 13, AMULET = 2, RING = 12;
 
 const matches = (family, list) => list.some((one) => (typeof one === "string" ? one === family : one.test(family)));
 /**
  * What the ring makes of an item: null when it does nothing for it, or else its `group` and `kind`. `item` is
- * { name, slot, level, bonuses, stacks }: the slot it is worn in, the highest level it asks for and its fourteen bonuses.
+ * { name, slot, level, bonuses, stacks, price }: the slot it is worn in, the highest level it asks for, its fourteen bonuses and what it is worth.
  */
-function classify({ name, slot, level, bonuses, stacks }) {
+function classify({ name, slot, level, bonuses, stacks, price }) {
   if (slot < 0 || slot === AMMUNITION || stacks || !bonuses?.some((bonus) => bonus > 0) || NEVER.test(name)) return null;
   const family = familyOf(name), found = BY_NAME.find(([, list]) => matches(family, list))?.[0];
-  if (found === undefined && !(level >= LEVEL) && !ALSO.has(family)) return null;
-  return { family, group: found ?? 0, kind: kindOf(slot, bonuses) };
+  const least = found === undefined && (TOOLS.test(family) || BARROWS.test(family) || (DRAGON.test(family) && level >= DRAGON_LEVEL));
+  if (least ? price <= LENT : found === undefined && !(level >= LEVEL) && !ALSO.has(family)) return null;
+  return { family, group: least ? 0 : found ?? 1, kind: kindOf(slot, bonuses) };
 }
 /** Whatever it is best at. What only protects goes with melee. */
 function kindOf(slot, bonuses) {
@@ -90,13 +106,8 @@ function kindOf(slot, bonuses) {
   return best <= 0 || best === melee ? "melee" : best === ranged ? "ranged" : "magic";
 }
 
-/**
- * Things that stop short of the highest level there is (MOST), by family name: ["abyssal whip", 3] stops it at III.
- * One that has more than that already keeps it. Empty: everything goes to V.
- */
-const CAPS = new Map([]);
-/** The highest level something can be upgraded to. `family` is what `classify` answers. */
-const mostFor = ({ family }) => CAPS.get(family) ?? MOST;
+/** The highest level something can be upgraded to. One that has more already keeps it. */
+const mostFor = ({ group }) => GROUPS[group].most ?? MOST;
 
 /** What the try from `level` to the next one takes and how often it works, or null at the top. */
 function tryFor(thing, level) {
@@ -107,7 +118,7 @@ function tryFor(thing, level) {
     chance: CHANCES[level],
     costs: [
       { id: TOKEN.item, name: TOKEN.name, short: TOKEN.short, need: tokens * TIMES[level] },
-      { id: SHARD.item, name: SHARD.name, short: SHARD.short, need: shards * SHARDS[level] },
+      { id: SHARD.item, name: SHARD.name, short: SHARD.short, need: Math.ceil(shards * SHARDS[level]) },
       { id: item, name, short, need: Math.ceil(SUPPLIES[level] * supplies * times) },
     ],
   };
@@ -118,20 +129,27 @@ const extra = (bonuses, level) => bonuses.map((bonus) => (bonus > 0 ? bonus * PE
 const MAGIC_DAMAGE = 12;
 const rounded = (bonus, at) => (at === MAGIC_DAMAGE ? Math.round(bonus * 10) / 10 : Math.round(bonus));
 
+/** How many times as fast a tool is with a level: 5% for each. */
+const FASTER = 0.05;
+const speedOf = (level) => 1 + FASTER * level;
+/** A tool that needs `ticks` for a try, and by `chance` one less: how large that chance is for so many `times` as many tries. */
+const sooner = (ticks, chance, times) => ticks - (ticks - chance) / times;
+
 /** What costs less than this can't be given for tokens: anybody could buy it by the dozen. */
 const LEAST = 50_000;
-/** How many tokens an item brings, or 0. `price` is what the exchange asks for it. */
-const paysFor = (kind, price) => (kind && price >= LEAST ? GROUPS[kind.group].pays : 0);
+/** How many tokens an item brings, or 0. `price` is what the exchange asks for it. Dragon gear and tools bring none: shops sell some of it for coins. */
+const paysFor = (kind, price) => (kind && price >= LEAST && (kind.group || BARROWS.test(kind.family)) ? GROUPS[kind.group].pays : 0);
 
 /** How many tokens the tries that worked have taken so far. */
 const spent = (group, level) => TIMES.slice(0, level).reduce((sum, times) => sum + times * GROUPS[group].tokens, 0);
 /** What the mage gives back of them when he makes something plain again. */
 const BACK = 0.75;
-const givesBack = ({ group }, level) => Math.floor(spent(group, level) * BACK);
-/** The level something keeps when it turns into something of another group: never worth more tokens than went into it. */
+/** Barrows above III was upgraded when it still cost what the next group does. */
+const givesBack = ({ group }, level) => Math.floor(spent(level > mostFor({ group }) ? group + 1 : group, level) * BACK);
+/** The level something keeps when it turns into something of another group: never worth more tokens than went into it, nor above its highest. */
 function carried(level, from, to) {
   if (from === to) return level;
-  let kept = level;
+  let kept = Math.min(level, mostFor({ group: to }));
   while (kept > 0 && spent(to, kept) > spent(from, level)) kept--;
   return kept;
 }
@@ -151,4 +169,4 @@ const SOMETIMES = 1 / 3, BELOW_DAEMONHEIM = 1 / 25;
 /** How many shards one kill of a boss brings, or of one below Daemonheim, which has no name here. `roll` answers a number from 0 up to 1. */
 const shardsFrom = (boss, roll) => (!boss ? (roll() < BELOW_DAEMONHEIM ? 1 : 0) : HARDEST.has(boss) ? 3 : HARDER.has(boss) ? 1 : roll() < SOMETIMES ? 1 : 0);
 
-module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, CAPS, mostFor, tryFor, extra, rounded, paysFor, givesBack, carried, related, shardsFrom };
+module.exports = { TOKEN, SHARD, MOST, PER_LEVEL, NUMERALS, named, GROUPS, KINDS, HARDER, HARDEST, familyOf, classify, isTool, mostFor, tryFor, extra, rounded, speedOf, sooner, paysFor, givesBack, carried, related, shardsFrom };

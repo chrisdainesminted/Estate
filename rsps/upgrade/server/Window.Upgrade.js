@@ -37,7 +37,7 @@ function make(press) {
       p.presses.set(box, (player) => { const view = seen.get(player); if (view) press.choose(player, pageOf(player, view) * PAGE + i); });
       return { box, chosen, icon };
     });
-    const empty = p.text([RIGHT + 6, 90, WIDE - 12, 120], "You carry and wear<br>nothing that can be<br>upgraded.<br><br>It has to be as good<br>as an abyssal whip,<br>or better.", { ...middle, lineHeight: 15 });
+    const empty = p.text([RIGHT + 6, 90, WIDE - 12, 120], "You carry and wear<br>nothing that can be<br>upgraded.<br><br>Bring Barrows, dragon<br>gear or tools, or what<br>is as good as a whip.", { ...middle, lineHeight: 15 });
     // The wheel: only the coloured part turns. What flies off it lies under the item.
     const hidden = { isHidden: true, hidden: true };
     const wheels = Object.fromEntries([...Object.entries(ART.wheels), ["full", ART.full]].map(([chance, art]) => [chance, p.picture(around(MIDDLE, WHEEL), art, undefined, hidden)]));
@@ -46,7 +46,8 @@ function make(press) {
     const pointer = p.picture(around([MIDDLE[0], MIDDLE[1] - 96], 56), ART.pointer);
     const signs = { won: p.picture(around([MIDDLE[0], MIDDLE[1] + 52], 196, 34), ART.won, undefined, hidden), lost: p.picture(around([MIDDLE[0], MIDDLE[1] + 52], 196, 34), ART.lost, undefined, hidden) };
     const chance = p.text([MIDDLE[0] - 95, 230, 190, 16], "", { ...middle, fontId: 496 });
-    const pips = Array.from({ length: MOST }, (_, i) => [ART.off, ART.on].map((art) => p.picture(around([MIDDLE[0] + (i - 2) * 32, 260], PIP), art + i, undefined, hidden)));
+    // One row for each highest level, so that every row stands in the middle.
+    const pips = [3, 4, 5].map((most) => Array.from({ length: most }, (_, i) => [ART.off, ART.on].map((art) => p.picture(around([MIDDLE[0] + (i - (most - 1) / 2) * PIP, 260], PIP), art + i, undefined, hidden))));
     const at = around([MIDDLE[0], 293], 180, 30);
     p.presses.set(p.box(at, { opacity: 255, actions: ["Upgrade"], flags: 2 }), press.go);
     const buttons = Object.fromEntries(["upgrade", "turning", "again", "max"].map((one) => [one, p.picture(at, ART[one], undefined, one === "upgrade" ? {} : hidden)]));
@@ -88,7 +89,7 @@ function make(press) {
     for (const which of ["won", "lost"]) panel.show(player, signs[which], state === which);
     const shown = !one ? "upgrade" : view.full ? "max" : state === "turning" ? "turning" : state === "lost" ? "again" : "upgrade";
     for (const [which, picture] of Object.entries(buttons)) panel.show(player, picture, which === shown);
-    pips.forEach(([off, on], i) => panel.show(player, off, i >= level && i < (view.most ?? MOST)).show(player, on, i < level));
+    for (const row of pips) { const right = row.length === (view.most ?? MOST); row.forEach(([off, on], i) => panel.show(player, off, right && i >= level).show(player, on, right && i < level)); }
     panel.say(player, chance, view.full ? `<col=${INK.green}>Max level</col>` : view.chance ? `Success rate <col=${view.chance >= 60 ? INK.green : view.chance >= 40 ? INK.gold : INK.red}>${view.chance}%</col>` : "");
     panel.say(player, name, view.name ?? "").say(player, step, !one || view.full || state === "won" ? "" : `${level ? `(${NUMERALS[level]})` : "Not upgraded"} <col=${INK.dim}>to</col> <col=${INK.green}>(${NUMERALS[level + 1]})</col>`);
     lines.forEach(([what, words], i) => { const line = view.lines?.[i]; panel.say(player, what, (line?.[0] ?? "").replace("defence", "def.").replace(/ged strength/, "ged str.")).say(player, words, line ? (line[2] === undefined ? `${line[1]}` : `${line[1]} <col=${INK.dim}>to</col> <col=${INK.green}>${line[2]}</col>`) : ""); });

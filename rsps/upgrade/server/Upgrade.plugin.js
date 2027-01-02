@@ -1,10 +1,11 @@
 /**
- * The rune ring at home makes weapons and armour stronger, five times at most, for upgrade tokens, rune shards and
+ * The rune ring at home makes weapons and armour stronger and tools faster, three or five times at most, for upgrade tokens, rune shards and
  * supplies. The Dark mage beside it gives the tokens for what players sacrifice, and most of them back for making something
  * plain again. Bosses have the shards.
  */
 const Rules = require("./Rules.Upgrade");
 const Levels = require("./Levels.Upgrade");
+const Tools = require("./Tools.Upgrade");
 const { make } = require("./Window.Upgrade");
 const Islands = require("../home/Islands.Home");
 const { makeOwed } = require("../prestige/Owed.Prestige");
@@ -47,12 +48,14 @@ function take(player, id, count) {
 }
 
 const shown = (bonus, at) => { const tenths = Math.round(bonus * 10) / 10; return at === 12 ? `${tenths}%` : `${tenths}`; };
-/** The four bonuses that matter most: its best attack, its strengths, its best defence and prayer. */
+/** The four bonuses that matter most: its best attack, its strengths, its best defence and prayer. Of a tool, its speed. */
 function linesOf(item, level) {
+  const kind = Levels.kindOf(item.getId()), more = level < Rules.mostFor(kind);
+  if (Rules.isTool(kind)) return [["Speed", ...(more ? [level, level + 1] : [level]).map((one) => `${Math.round((Rules.speedOf(one) - 1) * 100)}%`)]];
   const bonuses = item.getDefinition().getBonuses(), now = Rules.extra(bonuses, level), then = Rules.extra(bonuses, level + 1);
   const best = (from, to) => { let at = from; for (let i = from; i < to; i++) if (bonuses[i] > bonuses[at]) at = i; return at; };
   const picks = [best(ATTACK, DEFENCE), 10, 11, 12, best(DEFENCE, STRENGTH), PRAYER].filter((at) => bonuses[at] > 0).slice(0, 4);
-  return picks.map((at) => [WORDS[at], shown(bonuses[at] + now[at], at), ...(level < Rules.mostFor(Levels.kindOf(item.getId())) ? [shown(bonuses[at] + then[at], at)] : [])]);
+  return picks.map((at) => [WORDS[at], shown(bonuses[at] + now[at], at), ...(more ? [shown(bonuses[at] + then[at], at)] : [])]);
 }
 function viewOf(player) {
   const things = thingsOf(player), which = Math.max(0, things.indexOf(chosen.get(player))), item = things[which];
@@ -95,7 +98,7 @@ function found(player, boss) {
 function go(player) {
   if (turning.has(player)) return stop(player);
   const things = thingsOf(player), item = things[Math.max(0, things.indexOf(chosen.get(player)))];
-  if (!item) return void player.sendMessage("Wear or carry something as good as an abyssal whip, or better.");
+  if (!item) return void player.sendMessage("Wear or carry Barrows, dragon gear, a dragon tool, or something as good as an abyssal whip.");
   if (!near(player)) return void player.sendMessage("You're too far from the rune ring.");
   const level = Levels.levelOf(item), next = Rules.tryFor(Levels.kindOf(item.getId()), level);
   if (!next) return void player.sendMessage(`Your ${nameOf(item)} is at max level.`);
@@ -237,7 +240,7 @@ function look() {
 
 module.exports = {
   name: "Upgrade",
-  description: "The rune ring at home makes weapons and armour stronger, for tokens from the Dark mage, shards from bosses and supplies.",
+  description: "The rune ring at home makes weapons and armour stronger and tools faster, for tokens from the Dark mage, shards from bosses and supplies.",
   register(given, { roll = Math.random, locked, clock = Date.now } = {}) {
     api = given;
     core = api.core;
@@ -254,6 +257,7 @@ module.exports = {
     shards = makeOwed({ ...owed, key: OWED });
     banked = makeOwed({ ...owed, key: BANKED, banked: true });
     api.registerBonusProvider({ apply: Levels.strengthen });
+    Tools.register(api, chance);
     api.onCustomEvent("prestige2010:killed", ({ player, boss }) => found(player, boss));
     api.onCustomEvent("upgrade2010:open", ({ player }) => show(player));
     api.onServerStartup(() => {

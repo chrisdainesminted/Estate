@@ -1,4 +1,10 @@
 [
+  { "id": 12, "date": "2027-01-02", "title": "Upgrade dragon gear, Barrows and tools", "lines": [
+    "The upgrading station takes dragon weapons and armour now, up to III, for half of what the cheapest gear costs: 10, 20 and 30 tokens.",
+    "Dragon, infernal and crystal pickaxes, axes and harpoons go up to III too. Each level makes them 5% faster, with the same XP for each ore, log and fish.",
+    "Barrows gear costs half as much as before and stops at III. Pieces that are IV or V already stay as they are.",
+    "Dragon claws, the dragon warhammer, the dragon hunter lance and crossbow and the dragonfire shields still go to V."
+  ] },
   { "id": 11, "date": "2027-01-02", "title": "The Dominion Guide and your first steps", "lines": [
     "The Dominion Guide stands beside where you arrive at home. They show you around, tell you how to get stronger, and can be skipped.",
     "Six first steps, in any order, each with a reward: lobsters, adamant tools, weapons with arrows and runes, potions, an amulet of glory and coins.",

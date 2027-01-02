@@ -10,14 +10,14 @@ const classify = (name, more) => Rules.classify({ name, slot: WEAPON, level: 70,
 
 test("the better something is, the more an upgrade takes, and the less often it works", () => {
   const whip = classify("Abyssal whip"), bow = classify("Twisted bow", { bonuses: [0, 0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 20, 0, 0] });
-  assert.deepEqual(whip, { family: "abyssal whip", group: 0, kind: "melee" });
+  assert.deepEqual(whip, { family: "abyssal whip", group: 1, kind: "melee" });
   const needs = (kind) => [0, 1, 2, 3, 4].map((level) => { const { chance, costs } = Rules.tryFor(kind, level); return [chance, ...costs.map(({ need }) => need)]; });
   assert.deepEqual(needs(whip), [[90, 20, 1, 5], [75, 40, 2, 10], [60, 60, 3, 15], [45, 80, 5, 20], [30, 120, 8, 30]]);
   assert.deepEqual(needs(bow)[4], [30, 2400, 32, 120]);
   assert.equal(bow.kind, "ranged");
   assert.equal(Rules.tryFor(whip, Rules.MOST), null);
   // One group after the other pays more.
-  assert.deepEqual(["Dharok's greataxe", "Bandos godsword", "Osmumten's fang", "Torva platebody", "Scythe of vitur"].map((name) => Rules.GROUPS[classify(name).group].pays), [10, 25, 60, 120, 200]);
+  assert.deepEqual(["Abyssal whip", "Bandos godsword", "Osmumten's fang", "Torva platebody", "Scythe of vitur"].map((name) => Rules.GROUPS[classify(name).group].pays), [10, 25, 60, 120, 200]);
 });
 
 test("the ring leaves out what is lent, broken or too weak", () => {
@@ -26,7 +26,7 @@ test("the ring leaves out what is lent, broken or too weak", () => {
   assert.equal(classify("Dragon arrow", { stacks: true }), null);
   assert.equal(classify("Dharok's platebody 25", { slot: BODY }).family, "dharok's platebody");
   // Cheap robes of the gods aren't Armadyl's armour.
-  assert.deepEqual([classify("Armadyl robe top").group, classify("Armadyl chestplate").group], [0, 1]);
+  assert.deepEqual([classify("Armadyl robe top").group, classify("Armadyl chestplate").group], [1, 2]);
   // The mage takes nothing that anybody could buy by the dozen.
   assert.deepEqual([Rules.paysFor(classify("Black salamander"), 200), Rules.paysFor(classify("Abyssal whip"), 1_500_000), Rules.paysFor(null, 9e9)], [0, 10, 0]);
 });
@@ -35,11 +35,15 @@ test("harder bosses have more shards", () => {
   assert.deepEqual([Rules.shardsFrom("Nex", () => 0.9), Rules.shardsFrom("Vorkath", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.9), Rules.shardsFrom("Giant Mole", () => 0.1), Rules.shardsFrom(null, () => 0.039), Rules.shardsFrom(null, () => 0.04)], [3, 1, 0, 1, 1, 0]);
 });
 
+const GREATAXE = 21, PICKAXE = 22, INFERNAL = 23, SCIMITAR = 24, LENT_AXE = 25, AXE = 26;
 const WHIP = 1, WHIP_NOTE = 2, MIX = 3, FURY = 4, TORTURE = 5, RANCOUR = 6, BREAD = 7, TOKEN = Rules.TOKEN.item, SHARD = Rules.SHARD.item, RUNITE = Rules.KINDS.melee.item;
 const NECK = [15, 15, 15, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 2];
 const THINGS = {
   [WHIP]: { name: "Abyssal whip", slot: WEAPON, bonuses: swing(82, 82), price: 1_500_000 }, [WHIP_NOTE]: { name: "Abyssal whip", plain: WHIP }, [MIX]: { name: "Volcanic abyssal whip", slot: WEAPON, bonuses: swing(82, 82), price: 1_500_000 },
   [TORTURE]: { name: "Amulet of torture", slot: 2, bonuses: NECK, price: 9e6 }, [RANCOUR]: { name: "Amulet of rancour", slot: 2, bonuses: NECK, price: 9e7 }, [FURY]: { name: "Amulet of fury", slot: 2, bonuses: NECK, price: 2e6 },
+  [GREATAXE]: { name: "Dharok's greataxe", slot: WEAPON, bonuses: swing(103, 105), price: 1_243_120 }, [SCIMITAR]: { name: "Dragon scimitar", slot: WEAPON, bonuses: swing(67, 66), price: 59_576 },
+  [PICKAXE]: { name: "Dragon pickaxe", slot: WEAPON, bonuses: swing(38, 42), price: 558_473 }, [INFERNAL]: { name: "Infernal pickaxe (uncharged)", slot: WEAPON, bonuses: swing(38, 42), price: 99_800 },
+  [AXE]: { name: "Crystal axe", slot: WEAPON, bonuses: swing(38, 42), price: 520_000 }, [LENT_AXE]: { name: "Crystal axe", slot: WEAPON, bonuses: swing(38, 42), price: 1 },
   [BREAD]: { name: "Bread" }, [TOKEN]: { name: "Upgrade token", stacks: true }, [SHARD]: { name: "Rune shard", stacks: true }, [RUNITE]: { name: "Runite bar", stacks: true },
 };
 class Item {
@@ -81,7 +85,7 @@ function game({ pack = [], worn = [] } = {}) {
   };
   const core = {
     World: { getPlayers: () => [undefined, ...players], getItems: () => ground, sendMessage() {} }, Item, Graphic: class {}, GraphicHeight: {}, TradeState: { TRADE_SCREEN: 2 }, BonusManager: { update() {} },
-    ItemDefinition: { forId: definition, unnotedId: (id) => THINGS[id]?.plain ?? id }, CacheDefinitions: { getItem: () => ({ note: -1, noteTemplate: -1, stackability: 1 }) }, Bank: { getTabForItem: () => 0, layout: () => [] }, encodePluginMessage: (channel, data) => ({ channel, data }),
+    ItemDefinition: { forId: definition, unnotedId: (id) => THINGS[id]?.plain ?? id }, Skill: { WOODCUTTING: "chop", FISHING: "fish", MINING: "mine" }, CacheDefinitions: { getItem: () => ({ note: -1, noteTemplate: -1, stackability: 1 }) }, Bank: { getTabForItem: () => 0, layout: () => [] }, encodePluginMessage: (channel, data) => ({ channel, data }),
     NpcDialogue: class { constructor(_, __, text) { this.text = text; } }, EndDialogue: class {},
     DialogueChainBuilder: class { lines = []; add({ text }) { if (text) this.lines.push(text); return this; } }, Task: class {}, TaskManager: { submit() {} },
   };
@@ -140,6 +144,7 @@ function start(options, roll) {
     if (name === "../home/Islands.Home") return Islands;
     if (name === "../prestige/Owed.Prestige") return require("../prestige/server/Owed.Prestige.js");
     if (name === "../dungeoneering/Common.Dungeoneering") return { everyTick: (act) => looks.push(act) };
+    if (name === "../prestige/Boons.Prestige") return require("../prestige/server/Boons.Prestige.js");
     if (name === "./Window.Upgrade") return { make: (press) => { world.press = press; return { panel: { register() {}, isOpen: () => world.open }, wheel: {}, show: (_, view) => { world.view = view; } }; } };
     return usual.call(this, name, ...rest);
   };
@@ -195,7 +200,7 @@ test("the Dark mage takes what is good enough, once the player says yes", () => 
 
 test("the Dark mage makes an upgraded item plain again for three quarters of its tokens", () => {
   // Every level from I to V, for the first group and the last.
-  assert.deepEqual([1, 2, 3, 4, 5].map((level) => [Rules.givesBack({ group: 0 }, level), Rules.givesBack({ group: 4 }, level)]), [[15, 300], [45, 900], [90, 1_800], [150, 3_000], [240, 4_800]]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((level) => [Rules.givesBack({ group: 1 }, level), Rules.givesBack({ group: 5 }, level)]), [[15, 300], [45, 900], [90, 1_800], [150, 3_000], [240, 4_800]]);
   const best = new Item(WHIP), { player, on, asked, spawned, tick } = start({ pack: [best, new Item(WHIP)] }, { now: 0 }), tokens = () => player.inventory.getAmount(TOKEN);
   const [mage] = spawned, hold = () => on.onItemOnNpc({ player, target: mage, slot: 0, itemId: WHIP });
   Levels.setLevel(best, 5); tick();
@@ -286,22 +291,90 @@ test("the station's window has a drawing for everything on it", async () => {
   for (let id = 31193; id <= 31241; id++) assert.ok(drawn.has(id), `${id}`);
 });
 
-test("something with a highest level of its own stops there, and keeps what it had", () => {
-  const whip = classify("Abyssal whip");
-  assert.equal(Rules.mostFor(whip), 5);
-  Rules.CAPS.set("abyssal whip", 3);
-  try {
-    assert.deepEqual([Rules.mostFor(whip), Rules.mostFor(classify("Twisted bow")), Rules.tryFor(whip, 2).chance, Rules.tryFor(whip, 3), Rules.tryFor(whip, 5)], [3, 5, 60, null, null]);
-    const world = start({ pack: [new Item(WHIP), ...supplies()] }, { now: 0 }), { player, press, on } = world, [item] = player.inventory.slots;
-    for (const level of [3, 5]) {
-      Levels.setLevel(item, level);
-      on["upgrade2010:open"]({ player });
-      assert.deepEqual([world.view.full, world.view.most, world.view.lines[0].length], [true, level, 2]);
-      press.go(player);
-      assert.deepEqual([Levels.levelOf(item), player.inventory.getAmount(TOKEN)], [level, 100]);
-      assert.match(player.said.at(-1), /is at max level/);
-    }
-    // V still counts in full.
-    assert.equal(world.view.lines[0][1], "98.4");
-  } finally { Rules.CAPS.clear(); }
+const numbers = (thing) => [0, 1, 2, 3, 4].map((level) => { const next = Rules.tryFor(thing, level); return next && [next.chance, ...next.costs.map(({ need }) => need)]; });
+
+test("dragon gear, Barrows and tools go to III for half the price, and what went to V still does", () => {
+  const some = (name, level = 60) => classify(name, { level, price: 50_000 });
+  const low = [
+    "Dragon scimitar", "Dragon scimitar (or)", "Dragon dagger(p++)", "Dragon spear(kp)", "Dragon 2h sword (cr)", "Dragon longsword", "Dragon mace", "Dragon battleaxe", "Dragon halberd", "Dragon hasta", "Dragon shortsword", "Dragon crossbow",
+    "Dragon med helm", "Dragon full helm (g)", "Dragon chainbody", "Dragon platebody", "Dragon platelegs", "Dragon plateskirt", "Dragon sq shield", "Dragon kiteshield", "Dragon boots", "Dragon defender (t)",
+    "Ahrim's hood", "Dharok's greataxe 25", "Guthan's warspear", "Karil's crossbow", "Torag's hammers 100", "Verac's brassard", "Echo ahrim's staff",
+  ];
+  const tools = ["Dragon pickaxe", "Dragon pickaxe (or)", "Dragon axe", "Dragon felling axe", "Dragon harpoon (or)", "Infernal pickaxe (uncharged)", "Infernal axe", "Infernal harpoon (or)", "Crystal pickaxe (inactive)", "Crystal axe", "Crystal felling axe", "Crystal harpoon"];
+  for (const name of [...low, ...tools]) assert.deepEqual([some(name)?.group, Rules.mostFor(some(name)), Rules.isTool(some(name))], [0, 3, tools.includes(name)], name);
+  for (const name of ["Dragon claws (cr)", "Dragon warhammer", "Dragon hunter lance", "Dragon hunter crossbow (t)", "Dragonfire shield", "Dragonfire ward"]) assert.equal(Rules.mostFor(some(name)), 5, name);
+  for (const name of ["Dragonstone platebody", "Dragon hunter wand", "Dragonic katana", "3rd Age pickaxe", "Echo pickaxe", "Trailblazer axe", "Rune pickaxe", "Corrupted dragon claws", "Primal pickaxe", "Zombie axe"]) assert.equal(some(name), null, name);
+  // The gloves of a quest ask for less, thrown things stack, and what a minigame lends is worth nothing.
+  assert.deepEqual([some("Dragon gloves", 40), classify("Dragon knife", { stacks: true }), classify("Dragon bolts", { slot: 13 }), classify("Dragon scimitar", { price: 30 }), classify("Crystal pickaxe", { price: 1 })], [null, null, null, null, null]);
+  // One kind of tool, whatever it's called.
+  assert.deepEqual([...new Set(["Infernal axe", "Infernal axe (or)", "Infernal axe (uncharged)"].map((name) => some(name).family))], ["infernal axe"]);
+  assert.deepEqual(numbers(some("Dragon pickaxe")), [[90, 10, 1, 3], [75, 20, 1, 5], [60, 30, 2, 8], null, null]);
+  assert.deepEqual(numbers(classify("Ahrim's robetop", { bonuses: [0, 0, 0, 30, 0, 0, 0, 0, 30, 0, 0, 0, 0, 0] })).slice(0, 3), [[90, 10, 1, 25], [75, 20, 1, 50], [60, 30, 2, 75]]);
+  // No tokens for what a shop sells, or for a tool.
+  assert.deepEqual(["Dragon scimitar", "Dragon platebody", "Dragon pickaxe", "Crystal axe", "Dharok's greataxe", "Dragon claws"].map((name) => Rules.paysFor(some(name), 1e6)), [0, 0, 0, 0, 10, 25]);
+  // What was paid, and never more: above III it cost twice as much.
+  assert.deepEqual([1, 2, 3, 4, 5].map((level) => Rules.givesBack({ group: 0 }, level)), [7, 22, 45, 150, 240]);
+});
+
+test("Barrows gear above III keeps what it has, and goes no further", () => {
+  const world = start({ pack: [new Item(GREATAXE), ...supplies()] }, { now: 0 }), { player, press, on } = world, [axe] = player.inventory.slots;
+  for (const level of [3, 4, 5]) {
+    Levels.setLevel(axe, level);
+    on["upgrade2010:open"]({ player });
+    assert.deepEqual([world.view.full, world.view.most, world.view.lines[0].length], [true, level, 2]);
+    press.go(player);
+    assert.deepEqual([Levels.levelOf(axe), player.inventory.getAmount(TOKEN)], [level, 100]);
+    assert.match(player.said.at(-1), /is at max level/);
+  }
+  // V still counts in full: 105 and 20% more.
+  assert.equal(world.view.lines[1][1], "126");
+});
+
+test("the Dark mage has no use for dragon gear and tools, but makes them plain again", () => {
+  const { player, on, asked, spawned, tick } = start({ pack: [new Item(SCIMITAR), new Item(PICKAXE)] }, { now: 0 }), [mage] = spawned;
+  const hold = (slot) => on.onItemOnNpc({ player, target: mage, slot, itemId: player.inventory.slots[slot].id });
+  hold(0); hold(1);
+  assert.equal(asked.length, 0);
+  assert.match(player.said.at(-1), /no use for that/);
+  Levels.setLevel(player.inventory.slots[0], 3); tick();
+  hold(0); asked.at(-1)[2]();
+  assert.deepEqual([player.inventory.getAmount(TOKEN), Levels.levelOf(player.inventory.slots[0])], [45, 0]);
+});
+
+test("a tool gets faster and nothing else, and keeps its level when it turns into another", () => {
+  const roll = { now: 0.5 }, world = start({ pack: [new Item(PICKAXE), new Item(LENT_AXE)] }, roll), { player, on, core, tick } = world, pack = player.inventory.slots;
+  const row = (id = PICKAXE) => { const request = { player, pickaxe: { id, attemptIntervalTicks: 3, fastRollChance: 1 / 6 } }; on["mining:pickaxe-row"](request); return request.pickaxe; };
+  const plain = row(), pace = ({ attemptIntervalTicks, fastRollChance }) => attemptIntervalTicks - fastRollChance;
+  assert.equal(plain.fastRollChance, 1 / 6);
+  for (const level of [1, 2, 3]) {
+    Levels.setLevel(pack[0], level);
+    // In the pack or in the hand.
+    assert.ok(Math.abs(pace(plain) / pace(row()) - Rules.speedOf(level)) < 1e-9 && row().fastRollChance < 1);
+    on["upgrade2010:open"]({ player });
+    assert.deepEqual(world.view.lines, [["Speed", ...[["5%", "10%"], ["10%", "15%"], ["15%"]][level - 1]]]);
+  }
+  assert.equal(world.view.most, 3);
+  // Another kind of pickaxe isn't any faster for it.
+  assert.equal(row(INFERNAL).fastRollChance, 1 / 6);
+  player.equipment.slots[0] = pack[0];
+  const all = swing(38, 42); Levels.strengthen({ player, bonuses: all });
+  assert.deepEqual(all, swing(38, 42));
+  player.equipment.slots[0] = new Item(-1, 0);
+  tick(); pack[0] = new Item(INFERNAL); tick();
+  assert.equal(Levels.levelOf(pack[0]), 3);
+  assert.ok(row(INFERNAL).fastRollChance > 1 / 2);
+  // An axe: 4 ticks a try, over many of them.
+  const emit = world.api.emitCustomEvent;
+  world.api.emitCustomEvent = (name, query) => { if (name === "woodcutting:axe") query.axe = { id: AXE }; else emit?.(name, query); };
+  const chop = () => { let sum = 0; for (let i = 0; i < 1000; i++) { roll.now = i / 1000; const request = { player, skill: core.Skill.WOODCUTTING, kind: "chop", ticks: 4 }; on["skills:action-interval"](request); sum += request.ticks; } return sum / 1000; };
+  assert.equal(chop(), 4);
+  // A plain one of the same kind beside it changes nothing.
+  pack[2] = new Item(AXE); pack[3] = new Item(AXE); Levels.setLevel(pack[3], 2);
+  assert.ok(Math.abs(chop() - 4 / 1.1) < 0.002);
+});
+
+test("tools turn into each other, and dragon boots never come out above III", () => {
+  for (const [before, now] of [["Dragon axe", "Infernal axe"], ["Dragon pickaxe", "Crystal pickaxe"], ["Crystal harpoon (inactive)", "Dragon harpoon"], ["Dragon felling axe", "Crystal felling axe"], ["Infernal axe", "Infernal axe (uncharged)"], ["Dragon boots", "Primordial boots"]]) assert.ok(Rules.related(before, now), `${before} ${now}`);
+  assert.ok(!Rules.related("Dragon axe", "Infernal pickaxe"));
+  assert.deepEqual([Rules.carried(3, 0, 0), Rules.carried(5, 0, 0), Rules.carried(3, 0, 2), Rules.carried(5, 2, 0), Rules.carried(1, 2, 0)], [3, 5, 1, 3, 1]);
 });
