@@ -1,4 +1,11 @@
 [
+  { "id": 13, "date": "2027-01-02", "title": "Solgrim and Skarn wake sooner and pay better", "lines": [
+    "Solgrim wakes after 25 boss kills, and 10 more for each player online. It was 100.",
+    "Skarn wakes after 10 boss kills in the Wilderness, and 5 more for each player online.",
+    "Everybody who helps enough finds 3 rune shards and 50 upgrade tokens in the casket, every time.",
+    "Their own casket is in 1 of 25 kills and gear in 1 of 5 of those caskets. Their pets come 1 in 500.",
+    "The titles Sunbreaker and Untamed take 25 times in the top three."
+  ] },
   { "id": 12, "date": "2027-01-02", "title": "Upgrade dragon gear, Barrows and tools", "lines": [
     "The upgrading station takes dragon weapons and armour now, up to III, for half of what the cheapest gear costs: 10, 20 and 30 tokens.",
     "Dragon, infernal and crystal pickaxes, axes and harpoons go up to III too. Each level makes them 5% faster, with the same XP for each ore, log and fish.",

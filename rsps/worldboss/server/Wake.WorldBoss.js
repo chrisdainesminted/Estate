@@ -5,9 +5,9 @@
 const fs = require("fs");
 const path = require("path");
 
-/** So many kills with up to `few` players online, and `each` more for every further player, but never more than `most`. */
-const NEEDED = { base: 100, few: 10, each: 10, most: 500 };
-const needed = (online) => Math.min(NEEDED.most, NEEDED.base + Math.max(0, online - NEEDED.few) * NEEDED.each);
+/** For each boss: so many kills, and `each` more for every player online. */
+const NEEDED = { solgrim: { base: 25, each: 10 }, skarn: { base: 10, each: 5 } };
+const needed = (name, online) => NEEDED[name].base + online * NEEDED[name].each;
 /** Everybody hears of it when so much of it is done. */
 const TOLD = [0.5, 0.9];
 
@@ -27,7 +27,7 @@ class Sleep {
   }
   get awake() { return this.state.awake; }
   get kills() { return this.state.kills; }
-  get needed() { return needed(this.online()); }
+  get needed() { return needed(this.name, this.online()); }
   /** Somebody killed a boss. */
   kill() {
     if (this.awake) return;

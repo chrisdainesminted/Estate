@@ -105,20 +105,21 @@ class Boss {
 const solgrim = () => new Boss({
   boss: SOLGRIM, place: Place, Fight: Solgrim.Fight, comes: 100, sky: (fight) => (fight?.dark ? Place.ECLIPSE : Place.SKY),
   says: {
-    stirs: (left) => `Solgrim stirs in his sleep. ${left} more boss kills will wake him.`,
+    stirs: (left) => `Solgrim stirs in his sleep. ${left} more boss kill${left === 1 ? "" : "s"} will wake him.`,
     wakes: () => "Solgrim is waking! He comes to the Fallen throne in one minute. It's under World bosses, in the B teleports.",
     awake: () => "Solgrim is awake on the Fallen throne! He is under World bosses, in the B teleports.",
     gone: "Nobody could beat Solgrim, and he sleeps again.",
     stairs: "A staircase opens under the throne.",
     soon: "The ground trembles. Solgrim will be here any moment.",
-    sleeps: ({ kills, needed }) => `Solgrim sleeps. ${kills} of the ${needed} boss kills that wake him are done, by all players together.`,
+    // Fewer players need fewer kills, so there can be more done than it takes: the next one wakes him.
+    sleeps: ({ kills, needed }) => `Solgrim sleeps. ${Math.min(kills, needed - 1)} of the ${needed} boss kills that wake him are done, by all players together.`,
   },
 });
 const skarn = () => new Boss({
   // Three minutes, as everybody has to find his cave first.
   boss: SKARN, place: Den, Fight: Skarn.Fight, comes: 300, counts: ({ player }) => api.core.Wilderness.isIn(player), opens: () => mouth.begin(), shuts: () => mouth.end(),
   says: {
-    stirs: (left) => `Something stirs under the Wilderness. ${left} more boss kills there will wake Skarn.`,
+    stirs: (left) => `Something stirs under the Wilderness. ${left} more boss kill${left === 1 ? "" : "s"} there will wake Skarn.`,
     wakes: () => `Skarn is waking! The mouth of his cave has opened somewhere in the Wilderness. ${mouth.hint}`,
     awake: () => `Skarn is awake in his cave under the Wilderness! ${mouth.hint}`,
     gone: "Nobody could beat Skarn, and he sleeps again. His cave falls in.",
@@ -142,7 +143,7 @@ module.exports = {
     for (const part of [Fight, Solgrim, Skarn, Titles, Bow]) part.attach(api);
     Loot.attach(api, { owed: new Owed(all, save), windows });
     for (const window of Object.values(windows)) window.panel.register(api);
-    Common.everyTick(() => { for (const window of Object.values(windows)) window.watch(); });
+    Common.everyTick(() => { for (const window of Object.values(windows)) window.watch(); Loot.look(players()); });
     for (const boss of bosses) boss.register();
     api.onBeforeObjectInteraction((event) => { if (mouth.use(event.player, event.objectId) || bosses.some(({ vault }) => vault.use(event.player, event.objectId))) event.handled = true; });
     // The only way out of the cave is the way in: the Wilderness is part of it.

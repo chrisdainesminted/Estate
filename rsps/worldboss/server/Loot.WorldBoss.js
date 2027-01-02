@@ -1,29 +1,35 @@
 /** What a world boss leaves behind: who gets what, how they get it, and its pet. Everything owed says which `boss` it is from. */
 const Common = require("../dungeoneering/Common.Dungeoneering");
 const Bank = require("../prestige/Bank.Prestige");
+const { makeOwed } = require("../prestige/Owed.Prestige");
 const { BOSSES, bossOf, COINS, SUPPLIES, NEED, helpers, chest, hoard, petDrops } = require("./Rules.WorldBoss");
 const { VAULT, OWN, KILL, PET: OWN_PET } = require("./Owed.WorldBoss");
 const Titles = require("./Titles.WorldBoss");
 
 let api, core, owed, windows;
+/** The numbers of upgrade tokens and rune shards, and what waits for somebody who had no room at all: item -> its list. */
+let TOKEN, SHARD;
+const waiting = new Map();
 const numbers = new Map();
 const noted = (id) => { const { note, noteTemplate, stackability } = core.CacheDefinitions.getItem(id); return stackability !== 1 && !(noteTemplate >= 0) && note > 0 ? note : id; };
 const online = (name) => { const player = core.World.getPlayerByName(name); return player?.isRegistered() ? player : null; };
 function everybody(text) { for (const player of core.World.getPlayers()) player?.getPacketSender().sendTypedMessage(core.ChatType.BROADCAST, text); }
 
 /** Everything in it, the best first: [{ id, count }…]. */
-function thingsOf({ boss, coins, things, casket, gear }) {
+function thingsOf({ boss, coins, shards, tokens, things, casket, gear }) {
   const best = gear ? [{ id: gear, count: 1 }] : casket ? [{ id: bossOf(boss).casket.item, count: 1 }] : [];
-  return [...best, { id: COINS, count: coins }, ...things.map(([name, count]) => ({ id: numbers.get(name), count })).filter(({ id }) => id)];
+  const upgrades = [{ id: SHARD, count: shards }, { id: TOKEN, count: tokens }].filter(({ count }) => count);
+  return [...best, { id: COINS, count: coins }, ...upgrades, ...things.map(([name, count]) => ({ id: numbers.get(name), count })).filter(({ id }) => id)];
 }
 const nameOf = ({ boss, gear, casket }) => (gear ? core.CacheDefinitions.getItem(gear).name : casket ? bossOf(boss).casket.name : "");
 
-/** Into the pack, as bank notes where there are any; what doesn't fit goes to the bank, or else on the ground where only they see it. */
+/** Into the pack, as bank notes where there are any; what doesn't fit goes to the bank, or else on the ground where only they see it. Tokens and shards wait instead. */
 function give(player, { id, count }, straight) {
   const pack = player.getInventory(), note = noted(id), piles = core.CacheDefinitions.getItem(note).stackability === 1;
   if (!straight && (pack.getFreeSlots() > 0 || (piles && pack.contains(note))) && pack.getAmount(note) + count <= 2 ** 31 - 1) { pack.add(new core.Item(note, count), true); return "pack"; }
   const spot = Bank.spotFor(api, player, id, { any: true });
   if (spot) { spot.to.add(new core.Item(spot.id, count), true); return "bank"; }
+  if (waiting.has(id)) { waiting.get(id).add(player, count); return "kept"; }
   core.ItemOnGroundManager.registerNonGlobals(player, new core.Item(note, count), player.getLocation().clone());
   return "ground";
 }
@@ -39,8 +45,12 @@ function hand(player, caskets, straight) {
   }
   if (!straight && where.has("bank")) player.sendMessage("What you couldn't carry is in your bank.");
   if (where.has("ground")) player.sendMessage("<col=b03000>There was no room for all of it. The rest is at your feet.</col>");
+  if (where.has("kept")) player.sendMessage("<col=b03000>You have no room for your upgrade tokens and rune shards. You get them as soon as you do.</col>");
   api.emitCustomEvent("persistence:save", { player, reason: "world boss casket" });
 }
+
+/** Hands over what waited for room. To be called every tick. */
+function look(players) { for (const player of players) for (const one of waiting.values()) one.hand(player); }
 
 /** `boss` is dead: everybody who did enough has a casket waiting underground, and some have more. Answers the names of the best. */
 function share(boss, damage, random = Math.random) {
@@ -99,6 +109,12 @@ function attach(given, parts) {
   api = given;
   core = api.core;
   ({ owed, windows } = parts);
+  const Upgrade = require("../upgrade/Rules.Upgrade");
+  ({ item: TOKEN } = Upgrade.TOKEN);
+  ({ item: SHARD } = Upgrade.SHARD);
+  for (const [item, key, what] of [[TOKEN, "worldboss2010:tokens", "upgrade tokens"], [SHARD, "worldboss2010:shards", "rune shards"]]) {
+    waiting.set(item, makeOwed({ api, key, item, together: true, full: () => `Your ${what} wait until you have room for them.`, got: () => `<col=6a1fa0>You get the ${what} that waited for you.</col>` }));
+  }
   api.onCustomEvent("pets:extensions", (request) => request.pets.push(...BOSSES.map(({ pet }) => ({ petId: pet.npc, itemId: pet.item, enumName: pet.called, reclaimable: false }))));
   api.onServerStartup(() => {
     const wanted = new Set(SUPPLIES.map(([name]) => name));
@@ -111,4 +127,4 @@ function attach(given, parts) {
   });
 }
 
-module.exports = { attach, share, settle, waits, openVault, openOwn, take, forgotten, back, thingsOf };
+module.exports = { attach, look, share, settle, waits, openVault, openOwn, take, forgotten, back, thingsOf };

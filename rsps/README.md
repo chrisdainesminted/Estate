@@ -561,18 +561,20 @@ not in channel or clan chat.
 
 There are two (`worldboss/`). What they share is in `Fight.WorldBoss.js`, `Vault.WorldBoss.js` and `Loot.WorldBoss.js`, and
 `WorldBoss.plugin.js` says what makes each different. Solgrim is a dragon of our own colours on an island of his own, the Fallen throne, under World bosses in the B
-teleports. All players' boss kills together wake him: 100, and more when many are online. The bar at the top shows his health, and the list
-beside it the five who did the most damage.
+teleports. All players' boss kills together wake him: 25, and 10 more for each player online (35 with one player; computer
+players don't count). The bar at the top shows his health, and the list beside it the five who did the most damage.
 
 When he dies, a staircase opens under him for five minutes. It leads down to a vault with a casket like a dragon's jaws, which everybody who
-did 500 damage can open once: coins and supplies, and with 1 in 100 "Solgrim's casket", a chest to keep, sell or open. That one holds a big
-pile of coins and supplies, and with 1 in 10 a piece of his gear. His pet comes by itself, with 1 in 2,500. What nobody fetched goes to the bank. All
+did 500 damage can open once: 3 rune shards, 50 upgrade tokens, coins and supplies, and with 1 in 25 "Solgrim's casket", a chest to keep,
+sell or open. That one holds a big pile of coins and supplies, and with 1 in 5 a piece of his gear. His pet comes by itself, with 1 in 500.
+What nobody fetched goes to the bank; an Ultimate Ironman with no room gets the shards and tokens as soon as there is some. All
 numbers of both bosses stand in `worldboss/server/Rules.WorldBoss.js`; `vault.mjs` builds the vault and paints both caskets.
 
-The best three get the kill counted, and at 100 the title Sunbreaker: "Chris the Sunbreaker", behind the name in the chat and nowhere
+The best three get the kill counted, and at 25 the title Sunbreaker: "Chris the Sunbreaker", behind the name in the chat and nowhere
 else. Only the title has a colour, his own for each boss (`title` in the rules). It is switched off in the journal, under Icons, and whoever has two titles picks one there.
 
-Skarn is a beast of bone and blood under the Wilderness, twice the size of the largest in the game. Only bosses killed in the Wilderness wake him. The mouth
+Skarn is a beast of bone and blood under the Wilderness, twice the size of the largest in the game. Only bosses killed in the Wilderness wake him: 10, and 5 more for each
+player online. The mouth
 of his cave then opens at one of twelve places there (`MOUTHS` in `Den.WorldBoss.js`), never the same one twice in a row, and everybody reads a hint such as "The ground
 shakes near old graves". Every mouth leads to the same cave. Players can't attack each other in it, and outside they can; nobody can teleport out of it. He comes three
 minutes later. He drags whoever is furthest away to him, breaks the floor open along cracks, marks one player whose blood bursts over

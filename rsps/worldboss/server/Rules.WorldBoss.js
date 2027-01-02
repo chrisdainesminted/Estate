@@ -13,7 +13,7 @@ const SOLGRIM = {
   // What the casket underneath sometimes has in it: one to keep, to open or to sell.
   casket: { item: 51047, name: "Solgrim's casket", examine: "A black and gold chest from under his throne. Something in it shines." },
   // The colour is that of the title in the chat, dark enough for its pale ground.
-  title: { name: "Sunbreaker", kills: 100, colour: "8a5a00" },
+  title: { name: "Sunbreaker", kills: 25, colour: "8a5a00" },
 };
 /** The beast of the Wilderness. */
 const SKARN = {
@@ -28,7 +28,7 @@ const SKARN = {
   ],
   pet: { item: 51054, npc: 40_006, name: "Little Skarn", examine: "He has only a very small chain.", called: "DOMINION_SKARN" },
   casket: { item: 51055, name: "Skarn's casket", examine: "A chest of bone and blood from under his cave. Something in it rattles." },
-  title: { name: "Untamed", kills: 100, colour: "b00000" },
+  title: { name: "Untamed", kills: 25, colour: "b00000" },
 };
 const BOSSES = [SOLGRIM, SKARN], bossOf = (key) => BOSSES.find((boss) => boss.key === key);
 
@@ -38,9 +38,11 @@ const NEED = 500;
  * One in so many, the same for everybody: a casket to keep, from the one underground; a piece of his gear, from one of
  * those; and his pet, which comes by itself as he dies.
  */
-const ODDS = { casket: 100, gear: 10, pet: 2500 };
+const ODDS = { casket: 25, gear: 5, pet: 500 };
 /** The best three get the kill: enough of those make the title. */
 const BEST = 3;
+/** What everybody who did enough finds underground as well, every time. */
+const ALWAYS = { shards: 3, tokens: 50 };
 const COINS = 995;
 /** By name: [what, least, most]. As bank notes where there is one. */
 const SUPPLIES = [
@@ -58,8 +60,8 @@ function lying({ coins, kinds, times }, random) {
   for (let i = 0; i < kinds; i++) { const [[name, ...range]] = left.splice(Math.floor(random() * left.length), 1); things.push([name, between(range) * times]); }
   return { coins: between(coins), things };
 }
-/** What somebody finds underground: { coins, things: [[name, count]…], casket }. `random` answers from 0 up to 1. */
-const chest = (random = Math.random) => ({ casket: luck(ODDS.casket, random), ...lying(CHEST, random) });
+/** What somebody finds underground: { shards, tokens, coins, things: [[name, count]…], casket }. `random` answers from 0 up to 1. */
+const chest = (random = Math.random) => ({ casket: luck(ODDS.casket, random), ...ALWAYS, ...lying(CHEST, random) });
 /** What is in a boss's casket to keep: { coins, things, gear }, with the number of a piece of his gear or null. Any of his gear can be in it. */
 const hoard = ({ gear }, random = Math.random) => ({ gear: luck(ODDS.gear, random) ? gear[Math.floor(random() * gear.length)].item : null, ...lying(HOARD, random) });
 const petDrops = (random = Math.random) => luck(ODDS.pet, random);
@@ -71,4 +73,4 @@ function top(damage) {
   return all.slice(0, SHOWN).map(([name, done]) => ({ name, damage: done, part: done / sum, beside: done / (all[0][1] || 1) }));
 }
 
-module.exports = { SHOWN, top, SOLGRIM, SKARN, BOSSES, bossOf, NEED, ODDS, BEST, COINS, SUPPLIES, CHEST, HOARD, helpers, chest, hoard, petDrops };
+module.exports = { SHOWN, top, SOLGRIM, SKARN, BOSSES, bossOf, NEED, ODDS, BEST, ALWAYS, COINS, SUPPLIES, CHEST, HOARD, helpers, chest, hoard, petDrops };

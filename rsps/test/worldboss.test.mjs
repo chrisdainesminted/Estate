@@ -13,21 +13,30 @@ import { writeModel } from "../cache/model.mjs";
 
 // Once installed, the folders stand beside each other and are called something else.
 const resolve = Module._resolveFilename;
-Module._resolveFilename = function (name, ...rest) { return resolve.call(this, name.replace(/^\.\.\/(dungeoneering|prestige|completionist|home)\/(?!server\/)/, "../../$1/server/"), ...rest); };
+Module._resolveFilename = function (name, ...rest) { return resolve.call(this, name.replace(/^\.\.\/(dungeoneering|prestige|completionist|home|upgrade)\/(?!server\/)/, "../../$1/server/"), ...rest); };
 const require = createRequire(import.meta.url), of = (name) => require(`../worldboss/server/${name}.WorldBoss.js`);
 const { Sleep, needed, load, save } = of("Wake"), Rules = of("Rules"), Place = of("Place"), Den = of("Den"), Solgrim = of("Solgrim"), { Owed } = of("Owed"), { rowOf, MOST, WINDOWS } = of("Casket");
 
-test("a world boss takes 100 kills, more when it is busy, and never more than 500", () => {
-  assert.deepEqual([0, 1, 10, 11, 25, 50, 1000].map(needed), [100, 100, 100, 110, 250, 500, 500]);
+test("a world boss takes more kills for every player online, and Skarn fewer than Solgrim", () => {
+  assert.deepEqual([1, 2, 5].map((online) => needed("solgrim", online)), [35, 45, 75]);
+  assert.deepEqual([1, 2, 5].map((online) => needed("skarn", online)), [15, 20, 35]);
+});
+
+test("a saved count that is past the new need wakes it on the next kill, not on load", () => {
+  let woken = 0;
+  const sleep = new Sleep("skarn", { online: () => 1, wake: () => woken++, tell() {}, all: { skarn: { kills: 80 } }, keep() {} });
+  assert.deepEqual([sleep.awake, woken], [false, 0]);
+  sleep.kill();
+  assert.deepEqual([sleep.awake, sleep.kills, woken], [true, 0, 1]);
 });
 
 test("the kills are everybody's, are kept, and wake it once", () => {
   const said = [], kept = [];
   let woken = 0;
   const sleep = new Sleep("solgrim", { online: () => 1, wake: () => woken++, tell: (left) => said.push(left), all: {}, keep: (all) => kept.push(JSON.stringify(all)) });
-  for (let i = 0; i < 99; i++) sleep.kill();
-  assert.deepEqual([sleep.kills, sleep.awake, woken, said], [99, false, 0, [50, 10]]);
-  assert.equal(JSON.parse(kept.at(-1)).solgrim.kills, 99);
+  for (let i = 0; i < 34; i++) sleep.kill();
+  assert.deepEqual([sleep.kills, sleep.awake, woken, said], [34, false, 0, [17, 3]]);
+  assert.equal(JSON.parse(kept.at(-1)).solgrim.kills, 34);
   sleep.kill();
   assert.deepEqual([sleep.kills, sleep.awake, woken], [0, true, 1]);
   // While it is awake, nothing counts.
@@ -60,18 +69,19 @@ test("500 damage opens the casket underground, and the best three of those get t
 const always = (n) => () => n;
 function dice(seed = 1) { return () => (seed = (seed * 48271) % 2147483647) / 2147483647; }
 
-test("underground lie coins and two supplies, and one time in a hundred a casket to keep, the same for everybody", () => {
+test("underground lie coins and two supplies, and one time in 25 a casket to keep, the same for everybody", () => {
   const { CHEST, ODDS, chest } = Rules, least = chest(always(0)), most = chest(always(0.999999));
   assert.deepEqual([least.coins, most.coins], CHEST.coins);
   assert.equal(new Set(least.things.map(([name]) => name)).size, 2);
-  assert.deepEqual([least.casket, most.casket, ODDS.casket], [true, false, 100]);
+  assert.deepEqual([least.casket, most.casket, ODDS.casket], [true, false, 25]);
+  assert.deepEqual([least.shards, least.tokens], [3, 50]);
   const random = dice(), times = 200_000;
   let found = 0;
   for (let i = 0; i < times; i++) if (chest(random).casket) found++;
-  assert.ok(Math.abs(found / times - 0.01) < 0.001, `one in ${times / found}`);
+  assert.ok(Math.abs(found / times - 0.04) < 0.002, `one in ${times / found}`);
 });
 
-test("a casket to keep has any piece of his gear one time in ten, and always a big pile", () => {
+test("a casket to keep has any piece of his gear one time in five, and always a big pile", () => {
   const { HOARD, CHEST, ODDS, hoard, SOLGRIM: { gear: GEAR } } = Rules, random = dice(7), times = 60_000, found = new Map();
   for (let i = 0; i < times; i++) {
     const { gear, coins, things } = hoard(Rules.SOLGRIM, random);
@@ -83,7 +93,7 @@ test("a casket to keep has any piece of his gear one time in ten, and always a b
   const all = [...found.values()].reduce((sum, n) => sum + n);
   assert.ok(Math.abs(all / times - 1 / ODDS.gear) < 0.005, `one in ${times / all}`);
   for (const n of found.values()) assert.ok(Math.abs(n / all - 1 / GEAR.length) < 0.03);
-  assert.deepEqual([Rules.petDrops(always(0.00039)), Rules.petDrops(always(0.00041))], [true, false]);
+  assert.deepEqual([Rules.petDrops(always(0.0019)), Rules.petDrops(always(0.0021))], [true, false]);
   assert.equal(new Set(Rules.SUPPLIES.map(([name]) => name)).size, Rules.SUPPLIES.length);
 });
 
@@ -110,7 +120,7 @@ function game(names, { room = 28, boss = Rules.SOLGRIM } = {}) {
       getAttribute: (key) => marks.get(key), setAttribute: (key, value) => marks.set(key, value), getPacketSender: () => ({ sendTypedMessage: (_, text) => said.push([name, text]) }), getSession: () => null, getLocation: () => ({ clone: () => ({}) }) };
   };
   const players = names.map(make), names_ = [...Rules.SUPPLIES.map(([name]) => name)];
-  const items = new Map([[995, { name: "Coins", stackability: 1 }], ...names_.map((name, i) => [2000 + i, { name, stackability: 0, note: 4000 + i, noteTemplate: -1 }]), ...names_.map((name, i) => [4000 + i, { name, stackability: 1, note: 2000 + i, noteTemplate: 799 }]),
+  const items = new Map([[995, { name: "Coins", stackability: 1 }], [51024, { name: "Upgrade token", stackability: 1 }], [51025, { name: "Rune shard", stackability: 1 }], ...names_.map((name, i) => [2000 + i, { name, stackability: 0, note: 4000 + i, noteTemplate: -1 }]), ...names_.map((name, i) => [4000 + i, { name, stackability: 1, note: 2000 + i, noteTemplate: 799 }]),
     ...Rules.BOSSES.flatMap(({ gear, casket }) => [...gear, casket]).map(({ item, name }) => [item, { name, stackability: 0, note: -1, noteTemplate: -1 }])]);
   const core = { World: { getPlayers: () => players, getPlayerByName: (name) => players.find((one) => one.name === name && one.here) }, ChatType: {}, Item: class { constructor(id, count) { Object.assign(this, { id, count }); } }, Bank: { getTabForItem: () => 0 },
     CacheDefinitions: { getItem: (id) => items.get(id) ?? null }, ItemOnGroundManager: { registerNonGlobals() { throw new Error("On the ground."); } }, encodePluginMessage: (...all) => all };
@@ -137,7 +147,8 @@ test("a beaten Solgrim owes everybody who did 500 a casket, once, and only the b
   assert.equal(d.pack.things.size, 0);
   Loot.take(d); Loot.take(d);
   assert.equal(d.pack.getAmount(995), shown[0][1][0].count);
-  assert.equal(d.pack.things.size, 3);
+  assert.equal(d.pack.things.size, 5);
+  assert.deepEqual([d.pack.getAmount(51025), d.pack.getAmount(51024), a.pack.things.size], [3, 50, 0]);
   assert.deepEqual([Loot.waits(d), owed.of("d"), pets], [false, [], []]);
   assert.equal(a.pack.things.size, 0);
 });
@@ -148,7 +159,7 @@ test("what somebody forgets underground goes to their bank, also when they left 
   Loot.share(new Map([["a", 900], ["b", 800], ["c", 700]]), always(0.5));
   Loot.openVault(c);
   Loot.forgotten();
-  assert.equal(a.bank.things.size, 3);
+  assert.equal(a.bank.things.size, 5);
   assert.equal(a.pack.things.size, 0);
   assert.deepEqual(owed.names(), ["b", "c"]);
   // While the stairs are open, somebody who comes back can still open theirs.
@@ -156,11 +167,22 @@ test("what somebody forgets underground goes to their bank, also when they left 
   Loot.back(b, true);
   assert.deepEqual([b.getAttribute("worldboss2010:kills"), Loot.waits(b), b.bank.things.size], [1, true, 0]);
   Loot.back(b, false);
-  assert.deepEqual([Loot.waits(b), b.bank.things.size], [false, 3]);
+  assert.deepEqual([Loot.waits(b), b.bank.things.size], [false, 5]);
   // One who left while looking at theirs has it in the bank.
   Loot.back(c, true);
-  assert.equal(c.bank.things.size, 3);
+  assert.equal(c.bank.things.size, 5);
   assert.deepEqual(owed.names(), []);
+});
+
+test("with no bank and a full pack, tokens and shards wait instead of lying on the ground", () => {
+  const { Loot, api, players: [a] } = game(["a"], { room: 0 });
+  api.core.ItemOnGroundManager.registerNonGlobals = () => {};
+  const emit = api.emitCustomEvent;
+  api.emitCustomEvent = (name, event) => (name === "ironman:mode" ? (event.mode = "ultimate") : emit(name, event));
+  Loot.share(new Map([["a", 5000]]), always(0.5));
+  Loot.openVault(a);
+  Loot.take(a);
+  assert.deepEqual([a.getAttribute("worldboss2010:tokens"), a.getAttribute("worldboss2010:shards"), a.bank.things.size], [50, 3, 0]);
 });
 
 test("a casket to keep is gone when it is opened, and what was in it comes once", () => {
@@ -185,19 +207,19 @@ test("a full pack sends the rest to the bank", () => {
   Loot.share(new Map([["a", 5000]]), always(0.5));
   Loot.openVault(a);
   Loot.take(a);
-  assert.deepEqual([a.pack.things.size, a.bank.things.size], [1, 2]);
+  assert.deepEqual([a.pack.things.size, a.bank.things.size], [1, 4]);
 });
 
-test("the title comes with the hundredth time among the best three, and can be switched off", () => {
+test("the title comes with the 25th time among the best three, and can be switched off", () => {
   const { api, players: [a], said } = game(["a", "b"]), ask = () => { const query = { player: a }; api.emitCustomEvent("worldboss2010:title", query); return [query.done, query.has, query.shows]; };
   api.emitCustomEvent("worldboss2010:switch-title", { player: a });
   assert.deepEqual(ask(), [0, false, false]);
-  for (let i = 0; i < 99; i++) of("Titles").count(a, Rules.SOLGRIM);
-  assert.deepEqual([ask(), said.length], [[99, false, false], 0]);
+  for (let i = 0; i < 24; i++) of("Titles").count(a, Rules.SOLGRIM);
+  assert.deepEqual([ask(), said.length], [[24, false, false], 0]);
   of("Titles").count(a, Rules.SOLGRIM);
-  assert.deepEqual([ask(), said.map(([name]) => name)], [[100, true, true], ["b"]]);
+  assert.deepEqual([ask(), said.map(([name]) => name)], [[25, true, true], ["b"]]);
   api.emitCustomEvent("worldboss2010:switch-title", { player: a });
-  assert.deepEqual(ask(), [100, true, false]);
+  assert.deepEqual(ask(), [25, true, false]);
 });
 
 test("only the title after a name in the chat has a colour, and the name stays as it is", async () => {
@@ -216,6 +238,8 @@ test("the row in the window is centred, with its large thing in the middle when 
     assert.equal(all.length, count);
   }
   assert.ok(MOST >= Rules.HOARD.kinds + 2);
+  // The one underground: a casket, coins, shards, tokens and the supplies.
+  assert.ok(MOST >= Rules.CHEST.kinds + 4);
 });
 
 test("the numbers of the stairs and the caskets are nobody else's, and the game can send them", () => {
@@ -302,11 +326,11 @@ test("a title without a name is counted and never shown, and with two of them on
   const times = (boss, n) => { for (let i = 0; i < n; i++) Titles.count(a, boss); };
   try {
     SKARN.title.name = null;
-    times(SKARN, 100);
+    times(SKARN, 25);
     assert.deepEqual(ask(), ["Sunbreaker", false, 0]);
     SKARN.title.name = "Tester";
     assert.deepEqual(ask(), ["Tester", true, 1]);
-    times(SOLGRIM, 100);
+    times(SOLGRIM, 25);
     const seen = [];
     for (let i = 0; i < 4; i++) { seen.push(ask()[1] ? ask()[0] : null); api.emitCustomEvent("worldboss2010:switch-title", { player: a }); }
     assert.deepEqual(seen, ["Sunbreaker", "Tester", null, "Sunbreaker"]);
