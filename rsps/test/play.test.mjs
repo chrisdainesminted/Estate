@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { keyOf, ONLY } from "../launcher/console.mjs";
 import { BASE, BRANCH, putApp, REPO } from "../launcher/setup.mjs";
 import { PIECES, pieces, SIZE, SUM } from "../setup/make.mjs";
 
@@ -60,4 +61,16 @@ test("a launcher from before can still bring itself up to date", () => {
   for (const name of old) assert.ok(readdirSync(here("launcher")).includes(name), name);
   for (const [, name] of first.matchAll(/^import .* from "\.\/([\w.]+)"/gm)) assert.ok(old.includes(name), name);
   for (const name of readdirSync(here("launcher")).filter((one) => /js$/.test(one) && !old.includes(one))) assert.ok(first.includes(`"${name}"`), name);
+});
+
+test("the console shows players only, and its button is on the launcher", () => {
+  const game = mkdtempSync(join(tmpdir(), "dominion-"));
+  mkdirSync(join(game, "server/data/definitions"), { recursive: true });
+  writeFileSync(join(game, "server/data/definitions/world-admin.token"), "a-key\n");
+  assert.equal(keyOf(game), "a-key");
+  rmSync(game, { recursive: true });
+  for (const part of ["#sidebar", "#server-power", "#server-restart"]) assert.ok(ONLY.includes(part), part);
+  assert.match(read("launcher/index.html"), /data-do="console" data-in="ready"/);
+  assert.match(read("launcher/preload.cjs"), /"console"/);
+  assert.match(read("launcher/launcher.mjs"), /console: \(\) => state\.kind === "ready" && !server\.on/);
 });

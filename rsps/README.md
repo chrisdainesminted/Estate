@@ -45,6 +45,13 @@ launcher does everything: it gets Node.js, TSPS and this branch, fetches what is
 (`launcher/stop.cjs`), because a world that is cut off loses what its players did since the last save, up to ten minutes. The launcher was tried on Linux and the setup in Wine;
 neither yet on Windows itself. The downloads stand only in the preview that its owner can see: the real pages have none.
 
+### The owner's console
+
+**Console** in the launcher opens a list of all players, also those who are offline (`launcher/console.mjs`). Pick a rank beside a name to make somebody staff. A click on the name shows
+that player, with Kick, Ban and Mute under Actions. The line at the top sends a message to everybody. It is the players' page of TSPS's own control page, which only answers on the PC
+with the world; its other pages are left out, because they can stop or change the world behind the launcher's back. In the game, an Administrator or higher opens a panel with `::admin`.
+A Moderator has a crown but no commands of their own, an Administrator can make items, and only an Owner or Developer can kick, ban and mute.
+
 ### For friends
 
 The world stands on one PC, and friends play in it while the launcher there is open. In the launcher, **Friends** and then **Open to friends** gives one link. Who opens it sees

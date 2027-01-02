@@ -3,6 +3,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, powerSaveBlocker, sessi
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openConsole } from "./console.mjs";
 import { openDoor } from "./door.mjs";
 import { Friends, idAt, makeLink } from "./friends.mjs";
 import { Funnel, GET } from "./funnel.mjs";
@@ -134,6 +135,7 @@ else {
   ipcMain.handle("friends", friendsNow);
   ipcMain.on("remove", (_, id) => { if (!Number.isInteger(id) || !friends.remove(id)) return; door?.look(); showFriends(); });
   const actions = { play, again: ready, small: () => window.minimize(), close: leave, log: () => shell.openPath(book), site: () => state.kind === "ready" && !server.on && shell.openExternal(SITE),
+    console: () => state.kind === "ready" && !server.on && openConsole({ BrowserWindow, game: at.game, icon: ICON })?.catch((error) => log(`[console] ${error.message}\n`)),
     "open-friends": () => openUp(true), "close-friends": closeUp, "new-link": () => { friends.newLink(); showFriends(); }, "copy-link": () => door && clipboard.writeText(friendsNow().link), "get-tailscale": () => shell.openExternal(GET) };
   for (const [name, act] of Object.entries(actions)) ipcMain.on(name, () => act());
   // Not awaited out here: the program only gets ready once this file has run to its end.
