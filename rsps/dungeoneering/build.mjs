@@ -15,6 +15,7 @@ import { addCourt } from "../completionist/court.mjs";
 import { addCrypt } from "../worldboss/crypt.mjs";
 import { addDen } from "../worldboss/den.mjs";
 import { addSkarn } from "../worldboss/skarn.mjs";
+import { addFigures } from "../modes/figures.mjs";
 import { addSolgrim } from "../worldboss/solgrim.mjs";
 import { addThrone } from "../worldboss/throne.mjs";
 import { addVault } from "../worldboss/vault.mjs";
@@ -23,7 +24,7 @@ import { changeShop } from "../skills/shop.mjs";
 import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 45;
+export const VERSION = 46;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 /** Where the store keeps its items. */
@@ -88,6 +89,7 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   addSolgrim(store);
   addDen(store, addCrypt(store));
   addSkarn(store);
+  addFigures(store);
   changeShop(store);
   store.save();
   store.close();

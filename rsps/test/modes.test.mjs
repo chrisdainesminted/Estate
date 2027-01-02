@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
+import { FIGURES, paint } from "../modes/figures.mjs";
 
-const { MODES, RATES, USUAL, refusal, modeOf, rateOf, timesOf } = createRequire(import.meta.url)("../modes/server/Choices.Modes.js");
+const { MODES, RATES, RULES, USUAL, refusal, modeOf, rateOf, timesOf } = createRequire(import.meta.url)("../modes/server/Choices.Modes.js");
 
 test("there is a normal way to play, every kind of Ironman, and three XP rates", () => {
   assert.deepEqual(MODES.map(({ id }) => id), ["none", "ironman", "hardcore", "ultimate", "group", "group-hardcore"]);
@@ -32,6 +34,20 @@ test("only the listed choices are taken", () => {
 });
 
 test("each prestige slows the XP a little", () => {
-  assert.deepEqual(RATES.map(({ id }) => [0, 1, 2, 3].map((prestige) => timesOf(id, prestige))), [[150, 125, 100, 75], [50, 42, 34, 25], [15, 10, 5, 2]]);
+  assert.deepEqual(RATES.map(({ id }) => [0, 1, 2, 3].map((prestige) => timesOf(id, prestige))), [[100, 83, 67, 50], [50, 42, 34, 25], [10, 7, 4, 2]]);
   assert.equal(timesOf(null, 2), 1);
+});
+
+test("each mode has its figure, its stage and a rule for everything that is listed", () => {
+  assert.deepEqual(MODES.map(({ id, figure }) => [id, figure]), Object.entries(FIGURES).map(([id, { npc }]) => [id, npc]));
+  MODES.forEach(({ id, rules }, i) => {
+    assert.equal(rules.length, RULES.length, id);
+    assert.ok(existsSync(new URL(`../windows/sprites/${31258 + i}-stage-${id === "none" ? "normal" : id}.png`, import.meta.url)), id);
+  });
+});
+
+test("a figure's colours change all at once", () => {
+  const model = { points: [], faces: [24, 61, 41, 7].map((colour) => ({ colour })) };
+  assert.deepEqual(paint(model, [[24, 61], [61, 33], [41, 24]]).faces.map(({ colour }) => colour), [61, 33, 24, 7]);
+  assert.deepEqual(model.faces.map(({ colour }) => colour), [24, 61, 41, 7]);
 });

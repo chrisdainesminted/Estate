@@ -99,7 +99,7 @@ module.exports = {
   register(given) {
     api = given;
     core = api.core;
-    window = Window.make(core.ItemIdentifiers, current, choose);
+    window = Window.make(current, choose);
     window.panel.register(api);
     api.persistAttribute(RATE, null);
     api.onCanGainExperience((event) => { event.multiplier *= timesOf(event.player.getAttribute(RATE), prestigeOf(event.player)); });

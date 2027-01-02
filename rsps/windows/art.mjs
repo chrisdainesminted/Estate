@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { wheelPictures } from "./wheel.mjs";
 import { casketPictures } from "./casket.mjs";
+import { modePictures } from "./modes.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -112,7 +113,7 @@ const PICTURES = {
   "30121-tab-bosses": emblem("bosses", 28), "30122-tab-skilling": emblem("skilling", 28), "30123-tab-training": emblem("training", 28), "30124-tab-wilderness": emblem("wilderness", 28), "30125-tab-cities": emblem("cities", 28), "30126-tab-dungeons": emblem("dungeons", 28),
   "30130-window": backdrop, "30131-tab": glass(96, 42, { foot: false }), "30132-tab-chosen": chosenTab, "30133-card": glass(112, 114, { label: 32 }), "30134-close": cross,
   "30135-shade": shade, ...Object.fromEntries(CORNERS.map(([name, turn], i) => [`${30136 + i}-corner-${name}`, corner(turn)])),
-  ...wheelPictures(WIDTH, HEIGHT, grain), ...casketPictures(WIDTH, HEIGHT, grain),
+  ...wheelPictures(WIDTH, HEIGHT, grain), ...casketPictures(WIDTH, HEIGHT, grain), ...modePictures(),
   "30150-window-brown": brown, "30151-window-royal": royal, "30160-window-marble": marble,
   ...Object.fromEntries(CORNERS.flatMap(([name, turn], i) => [[`${30152 + i}-brown-corner-${name}`, corner(turn, "#211e18", "#5d5443")], [`${30156 + i}-royal-corner-${name}`, corner(turn, "#350a0d", "#8a6034")], [`${30161 + i}-marble-corner-${name}`, corner(turn, "#cfc9ba", "#8a6a2c")]])),
   ...Object.fromEntries(Object.entries(TITLES).map(([words, number]) => [`${number}-title-${words.toLowerCase().replaceAll("'", "").replaceAll(" ", "-")}`, title(words)])),

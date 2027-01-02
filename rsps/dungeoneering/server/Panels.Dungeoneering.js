@@ -113,8 +113,8 @@ class Panel {
     return [this.box(at, { color: CHOSEN, ...more }, parent), this.picture(at, ART.shade, parent, more), this.rim(at, parent, { color: GOLD, mouseOverColor: GOLD, opacity: 0, ...more })];
   }
   /** A body of a monster, moving, as large as fits. */
-  beast(at, npc, animation, parent) {
-    return this.put(6, at, { modelType: 2, modelId: npc, npcTypeId: npc, isNpcChathead: true, npcFullBody: true, rotationX: 128, rotationY: 1870, sequenceId: animation, animationId: animation }, parent);
+  beast(at, npc, animation, parent, more) {
+    return this.put(6, at, { modelType: 2, modelId: npc, npcTypeId: npc, isNpcChathead: true, npcFullBody: true, rotationX: 128, rotationY: 1870, sequenceId: animation, animationId: animation, ...more }, parent);
   }
   /** Places for things, `columns` wide: a click is `press(player, which, all)`. Answers their pictures, for `fill`. `ground` is what they lie on. */
   slots(left, top, columns, count, words, press, ground = DARK) {

@@ -200,8 +200,8 @@ Cinzel for the loading text (`art/text.woff2`) and Cinzel Decorative for the log
 ## Game modes
 
 Everybody chooses once, right after making their character: Normal, Ironman, Hardcore,
-Ultimate, Group or Hardcore Group Ironman, and an XP rate. Easy is 150 times the usual XP,
-Normal 50 times and Hard 15 times. The numbers are in `modes/server/Choices.Modes.js`.
+Ultimate, Group or Hardcore Group Ironman, and an XP rate. Easy is 100 times the usual XP,
+Normal 50 times and Hard 10 times. The numbers are in `modes/server/Choices.Modes.js`.
 
 Adventurer Jon, by the fountain at home, changes either one later, but only to something easier,
 so an Ironman or a Hard rate always means what it says. `::mode` opens the same window. Jon
@@ -215,10 +215,10 @@ unlocks. They must have taken off what they wear and sent their familiar away.
 
 | Prestige | What it brings | Gem | Easy | Normal | Hard |
 |---|---|---|---|---|---|
-| Start | | | 150 x | 50 x | 15 x |
-| First | A pet: monkey, imp or gargoyle, by the rate | Orange | 125 x | 42 x | 10 x |
-| Second | A pick of three: loot ring, quick gloves or Slayer gem | Blue | 100 x | 34 x | 5 x |
-| Third | Dominion weapon | Pink | 75 x | 25 x | 2 x |
+| Start | | | 100 x | 50 x | 10 x |
+| First | A pet: monkey, imp or gargoyle, by the rate | Orange | 83 x | 42 x | 7 x |
+| Second | A pick of three: loot ring, quick gloves or Slayer gem | Blue | 67 x | 34 x | 4 x |
+| Third | Dominion weapon | Pink | 50 x | 25 x | 2 x |
 
 - **Pet:** a monkey on Easy (T1), an imp on Normal (T2) or a gargoyle on Hard (T3). Drop it and it follows, and
   the first time it asks for a name: everybody sees that name over it, and Name on its menu changes it.

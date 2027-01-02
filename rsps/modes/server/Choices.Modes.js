@@ -1,21 +1,25 @@
+/** What a mode lets you do: trade, the Grand Exchange and a bank (yes, no or a word), and what dying costs. */
+const FREE = [true, true, true, "No limit"], ALONE = [false, false, true, "No limit"];
+/** What those are about, and each mode's number for its figure in the window (`modes/figures.mjs`). */
+const RULES = ["Trade", "Grand Exchange", "Bank", "Dying"];
 /**
  * The game modes and XP rates a player picks from. Change a rate's `times` to make the world
  * faster or slower: the first is how a player starts, the others are for after each prestige. The rules of the Ironman modes themselves are the game's own.
  */
 const MODES = [
-  { id: "none", name: "Normal", item: "RUNE_SCIMITAR", lines: ["Play the way you like.", "Trade with everybody, use the Grand Exchange, and fight side by side."] },
-  { id: "ironman", name: "Ironman", item: "IRONMAN_HELM", lines: ["You stand alone.", "No trading, no loot from other players, and no help with your kills. Everything you own, you earn yourself."] },
-  { id: "hardcore", name: "Hardcore Ironman", item: "HARDCORE_IRONMAN_HELM", lines: ["An Ironman with one life.", "Die a dangerous death and you play on as a standard Ironman. Deaths inside the dungeons of Daemonheim are safe."] },
-  { id: "ultimate", name: "Ultimate Ironman", item: "ULTIMATE_IRONMAN_HELM", lines: ["An Ironman without a bank.", "You carry all you own, and drop it all when you die."] },
-  { id: "group", name: "Group Ironman", item: "GROUP_IRONMAN_HELM", lines: ["Ironmen together, two to five of you.", "Trade and share a storage inside your group only. You start on an island called The Node, where groups are made."] },
-  { id: "group-hardcore", name: "Hardcore Group", item: "HARDCORE_GROUP_IRONMAN_HELM", lines: ["A group that shares its lives.", "Each dangerous death takes one from all of you. You start on an island called The Node, where groups are made."] },
+  { id: "none", name: "Normal", figure: 40007, colour: 0x3f93a8, rules: FREE, lines: ["Play the way you like.", "Trade with everybody, use the Grand Exchange, and fight side by side."] },
+  { id: "ironman", name: "Ironman", figure: 40008, colour: 0xa39a98, rules: ALONE, lines: ["You stand alone.", "No trading, no loot from other players, and no help with your kills. Everything you own, you earn yourself."] },
+  { id: "hardcore", name: "Hardcore Ironman", figure: 40009, colour: 0xd23c34, rules: [false, false, true, "One life"], lines: ["An Ironman with one life.", "Die a dangerous death and you play on as a standard Ironman. Deaths inside the dungeons of Daemonheim are safe."] },
+  { id: "ultimate", name: "Ultimate Ironman", figure: 40010, colour: 0xe6e6ea, rules: [false, false, false, "Lose it all"], lines: ["An Ironman without a bank.", "You carry all you own, and drop it all when you die."] },
+  { id: "group", name: "Group Ironman", figure: 40011, colour: 0x3b78c8, rules: ["Your group", false, true, "No limit"], lines: ["Ironmen, two to five of you.", "Trade and share a storage inside your group only. You start on an island called The Node, where groups are made."] },
+  { id: "group-hardcore", name: "Hardcore Group", figure: 40012, colour: 0xb04038, rules: ["Your group", false, true, "Shared lives"], lines: ["A group that shares its lives.", "Each dangerous death takes one from all of you. You start on an island called The Node, where groups are made."] },
 ];
 
 /** From fastest to slowest. */
 const RATES = [
-  { id: "easy", name: "Easy", times: [150, 125, 100, 75], line: "Fast levels. High-level bosses are never far away." },
+  { id: "easy", name: "Easy", times: [100, 83, 67, 50], line: "Fast levels. High-level bosses are never far away." },
   { id: "normal", name: "Normal", times: [50, 42, 34, 25], line: "Quick enough to keep moving, slow enough to matter." },
-  { id: "hard", name: "Hard", times: [15, 10, 5, 2], line: "The slow road. Every level is earned." },
+  { id: "hard", name: "Hard", times: [10, 7, 4, 2], line: "The slow road. Every level is earned." },
 ];
 const USUAL = { mode: "none", rate: "normal" };
 
@@ -42,4 +46,4 @@ function refusal(from, to) {
   return null;
 }
 
-module.exports = { MODES, RATES, USUAL, EASIER, modeOf, rateOf, timesOf, prestigeOf, PRESTIGE, refusal };
+module.exports = { MODES, RULES, RATES, USUAL, EASIER, modeOf, rateOf, timesOf, prestigeOf, PRESTIGE, refusal };

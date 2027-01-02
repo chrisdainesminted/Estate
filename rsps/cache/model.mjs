@@ -91,8 +91,28 @@ export function readModel(data, averages = []) {
   return { points, faces, groups: { points: pointGroups === 1, faces: faceGroups === 1 } };
 }
 
+/** The same, as it is stored when it has been in the game from long ago. */
+function readOlder(data) {
+  const end = new Reader(data, data.length - 23), pointCount = end.u16(), faceCount = end.u16();
+  const [maps, looks, order, clear, faceGroups] = Array.from({ length: 7 }, () => end.u8()), [xSize, ySize, , cornerSize, groupSize] = Array.from({ length: 5 }, () => end.u16());
+  let at = 0;
+  const take = (size) => (at += size) - size, flagsAt = take(pointCount), kindsAt = take(faceCount);
+  if (order === 255) take(faceCount);
+  if (faceGroups === 1) take(faceCount);
+  const looksAt = looks === 1 ? take(faceCount) : -1;
+  take(groupSize);
+  const clearAt = clear === 1 ? take(faceCount) : -1, cornersAt = take(cornerSize), coloursAt = take(faceCount * 2);
+  take(maps * 6);
+  const xAt = take(xSize), yAt = take(ySize), points = readPoints(data, flagsAt, xAt, yAt, at, pointCount);
+  // A face that shows a picture has the picture's number where others have their colour.
+  const faces = Array.from({ length: faceCount }, (_, i) => ({ shade: 0, order: 0, group: 0, clear: clearAt >= 0 ? data[clearAt + i] : 0, colour: looksAt >= 0 && data[looksAt + i] & 2 ? 0 : data.readUInt16BE(coloursAt + 2 * i) }));
+  readFaces(data, kindsAt, cornersAt, faces);
+  return { points, faces, groups: { points: false, faces: false } };
+}
+
 /** One of the game's own of today, without its pictures and what moves it: its points, and each face with its colour. */
 export function readTodays(data) {
+  if (data[data.length - 2] === 255 && data[data.length - 1] === 254) return readOlder(data);
   if (data[data.length - 1] !== 253 || data[data.length - 2] !== 255) throw new Error("This model is stored in another way.");
   const end = new Reader(data, data.length - 26), pointCount = end.u16(), faceCount = end.u16();
   const [maps, shades, order, clear, faceGroups, textured] = Array.from({ length: 8 }, () => end.u8()), [xSize, ySize, , cornerSize, mapSize, groupSize] = Array.from({ length: 6 }, () => end.u16());
