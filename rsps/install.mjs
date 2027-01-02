@@ -16,10 +16,12 @@ import { RAID_EDITS } from "./raids/edits.mjs";
 import { ROOM_EDITS } from "./dungeoneering/edits.mjs";
 import { UPGRADE_EDITS } from "./upgrade/edits.mjs";
 import { STORE_EDITS } from "./stores/edits.mjs";
+import { CONTRACT_EDITS } from "./contracts/edits.mjs";
 import { RELIC_EDITS } from "./relics/edits.mjs";
 import { NAME_EDITS } from "./names/edits.mjs";
 import { ICON_EDITS } from "./icons/edits.mjs";
 import { COMPLETIONIST_EDITS } from "./completionist/edits.mjs";
+import { STAFF_EDITS } from "./staff/edits.mjs";
 import { SHARD, TOKEN } from "./upgrade/shapes.mjs";
 import { RUNE_MODELS } from "./completionist/runes.mjs";
 import { installPlugin, installStore } from "./dungeoneering/build.mjs";
@@ -437,7 +439,7 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"], ["worldboss", "worldboss/server"], ["website", "website/server"], ["guide", "guide/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"], ["worldboss", "worldboss/server"], ["website", "website/server"], ["guide", "guide/server"], ["contracts", "contracts/server"], ["staff", "staff/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }
@@ -459,6 +461,7 @@ export function install(tsps) {
   writeFileSync(shots, addShots(readFileSync(shots, "utf8")));
   const items = join(data, "definitions/custom-items.json");
   writeFileSync(items, addItems(readFileSync(items, "utf8")));
+  for (const [file, edits] of CONTRACT_EDITS) edit(tsps, file, "Slayer contracts", edits);
   for (const [file, edits] of RAID_EDITS) edit(tsps, file, "raids for one", edits);
   for (const [file, edits] of ROOM_EDITS) edit(tsps, file, "dungeon rooms that wait for the screen", edits);
   copy("upgrade/levels.ts", join(tsps, "client/game/plugins/upgrade2010/levels.ts"));
@@ -475,6 +478,7 @@ export function install(tsps) {
   for (const [file, edits] of ICON_EDITS) edit(tsps, file, "the icons before names", edits);
   copy("icons/crisp.ts", join(tsps, "client/game/plugins/icons2010/crisp.ts"));
   for (const [file, edits] of COMPLETIONIST_EDITS) edit(tsps, file, "a player's shadow", edits);
+  for (const [file, edits] of STAFF_EDITS) edit(tsps, file, "what the staff may do", edits);
   done.push("home, its teleports, Summoning, the game modes, prestige, upgrading, the player stores, achievements, relics and chat icons");
 
   // HOST covers the game page, WEBSOCKET_BIND_HOST the server. Without them, other devices

@@ -48,12 +48,14 @@ function giveUp(player) {
   const request = { player, quiet: true, cancelled: false };
   free = true;
   try { api.emitCustomEvent("slayer:cancel-task", request); } finally { free = false; }
+  if (request.cancelled) api.emitCustomEvent("contracts2010:gave-up", { player });
   return request.cancelled;
 }
 function take(player, wanted) {
   const giver = giverOf(player, wanted);
   if (!chooses(player) || !giver || (currentOf(player) && !giveUp(player))) return;
-  slayer("Tasks").assignPicked(player, giver.master, giver.entry, wanted.boss ?? 0, null);
+  player.fromGem = true;
+  try { slayer("Tasks").assignPicked(player, giver.master, giver.entry, wanted.boss ?? 0, null); } finally { player.fromGem = false; }
   player.sendMessage(`Your new task is to kill <col=a05a00>${inWords(currentOf(player))}</col>, as if ${giver.master.names[0]} had given it to you.`);
 }
 const shut = (player) => player.getPacketSender().sendInterfaceRemoval();

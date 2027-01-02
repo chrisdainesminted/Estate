@@ -50,7 +50,16 @@ neither yet on Windows itself. The downloads stand only in the preview that its 
 **Console** in the launcher, or F10 while playing on the PC with the world, opens a list of all players, also those who are offline (`launcher/console.mjs`). Pick a rank beside a name to make somebody staff. A click on the name shows
 that player, with Kick, Ban and Mute under Actions. The line at the top sends a message to everybody. It is the players' page of TSPS's own control page, which only answers on the PC
 with the world; its other pages are left out, because they can stop or change the world behind the launcher's back. In the game, an Administrator or higher opens a panel with `::admin`.
-A Moderator has a crown but no commands of their own, an Administrator can make items, and only an Owner or Developer can kick, ban and mute.
+
+| Rank | What they can do (`staff/`) |
+| --- | --- |
+| Moderator | `::kick name`, `::mute name`, `::unmute name` |
+| Administrator | The same, `::ban name`, `::unban name`, and what an Administrator could already do, like making items |
+| Owner, Developer | Everything, also `::ipmute`, `::ipban` and their undoing |
+
+Nobody can use these on themselves or on somebody of the same rank or higher; the console in the launcher has no such limit. Each use is a `[staff]` line in the server's log.
+A mute and a ban stay until they are undone, also over a relog and a restart. A mute stops public chat, friends chat and yelling, not private messages or clan chat.
+`::ban` closes one account, with all its characters when its first character's name is used. It does not block the PC, so a new account can still be made there; **Friends** in the launcher can remove that PC.
 
 **Updates** beside Players lists what is ready to go out with what it does, and what is already in. **Update now** saves everybody, puts it in and turns the server on again; with friends playing it can wait a minute.
 A red number on **Console** says how many wait. Nothing new goes in before that, also not when the launcher opens. Only a first install, an update that was cut off, and **Try again** after something went wrong go on by themselves (`update` in `launcher/setup.mjs`).
@@ -468,6 +477,20 @@ player stores. A pet can't keep an upgraded tool, as it only remembers which one
 
 An upgraded item stays with whoever upgraded it: it can't be traded or staked, nobody else ever sees it on the ground, and
 somebody who takes it off a dead player gets it plain.
+
+## Slayer contracts
+
+One in three new tasks from a Slayer master comes with a contract (`contracts/`). The master offers it once the talk
+is over: **Yes, I'll take it** or **No, just the task**. It asks for one thing: no prayer while fighting the task's
+monsters, one fighting style only, or a finish within a number of minutes of play (at least 10, more for longer and
+tougher tasks). Finishing it gives half again the task's Slayer points and 2 rune shards. Breaking it loses only the
+bonus. Checking the task (gem, ring, helmet or a master) says how it stands.
+
+- A task that is cancelled, skipped, blocked, stored or swapped ends its contract.
+- After a skip with the Slayer gem, or a swap by Turael, there is no new contract until a task is finished. Tasks
+  picked with the gem and tasks shared with a Slayer partner have none.
+- Only your own attacks count for the style: burns, poison, thralls and familiars don't. A cannon counts as ranged.
+- Nothing impossible is asked: bosses only get the time limit, Jad and Zuk get none.
 
 ## Achievements and relics
 
