@@ -42,7 +42,7 @@ function make({ see, go, replace }) {
   const panel = new Panel(GROUP, "Prestige", (p) => {
     p.text(at(104, 37, 300, 16), "Skills start over from level 1. You keep the rest.", { fontId: 494, xTextAlignment: 1 });
     const lights = STEPS.map((step) => lightOn(p, step, HIDDEN));
-    const pets = Object.fromEntries(Object.entries(PETS).map(([rate, { base }]) => [rate, p.beast(standing(STEPS[0], PET_STANDS[rate]), base, -1, undefined, { ...HIDDEN, rotationX: 40, rotationY: 170 })]));
+    const pets = Object.fromEntries(Object.entries(PETS).map(([rate, { stands: [npc, moves] }]) => [rate, p.beast(standing(STEPS[0], PET_STANDS[rate]), npc, moves, undefined, { ...HIDDEN, rotationX: 40, rotationY: 170 })]));
     /** For each rate, every thing of a time together, and each of them alone. */
     const choices = [null, BOONS, WEAPONS].map((things, i) => things && Object.fromEntries(Object.keys(PETS).map((rate) => {
       const each = (how) => things.map(({ id, items }) => stand(p, STEPS[i], id, items[rate], how));

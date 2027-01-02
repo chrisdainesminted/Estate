@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { FIGURES, paint } from "../modes/figures.mjs";
+import { CALM, FIGURES, paint } from "../modes/figures.mjs";
 
 const { MODES, RATES, RULES, USUAL, refusal, modeOf, rateOf, timesOf } = createRequire(import.meta.url)("../modes/server/Choices.Modes.js");
 
@@ -39,7 +39,7 @@ test("each prestige slows the XP a little", () => {
 });
 
 test("each mode has its figure, its stage and a rule for everything that is listed", () => {
-  assert.deepEqual(MODES.map(({ id, figure }) => [id, figure]), Object.entries(FIGURES).map(([id, { npc }]) => [id, npc]));
+  assert.deepEqual(MODES.map(({ id, figure }) => [id, figure]), Object.entries(FIGURES).map(([id, { npc }], i) => [id, [npc, CALM.first + i]]));
   MODES.forEach(({ id, rules }, i) => {
     assert.equal(rules.length, RULES.length, id);
     assert.ok(existsSync(new URL(`../windows/sprites/${31258 + i}-stage-${id === "none" ? "normal" : id}.png`, import.meta.url)), id);

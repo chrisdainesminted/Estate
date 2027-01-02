@@ -10,11 +10,12 @@ const tierName = (name, rate) => `${name} (${TIERS[rate] ?? TIERS.normal})`;
 /**
  * The first time brings a pet, another for each XP rate. `room` is how many spaces its bag has, `rest` how many
  * minutes it needs after a trip to the bank. `npc` is its own number as a creature and `base` that of the game's it looks like.
+ * `stands` is its body in the prestige window and what makes that breathe (`prestige/pets.mjs`).
  */
 const PETS = {
-  easy: { name: "Monkey", item: 51022, npc: 51002, base: 2848, room: 14, rest: 20 },
-  normal: { name: "Imp", item: 51001, npc: 51001, base: 3134, room: 21, rest: 10 },
-  hard: { name: "Gargoyle", item: 51023, npc: 51003, base: 412, room: 28, rest: 2 },
+  easy: { name: "Monkey", item: 51022, npc: 51002, base: 2848, stands: [40014, 35037], room: 14, rest: 20 },
+  normal: { name: "Imp", item: 51001, npc: 51001, base: 3134, stands: [40015, 35038], room: 21, rest: 10 },
+  hard: { name: "Gargoyle", item: 51023, npc: 51003, base: 412, stands: [40016, 35039], room: 28, rest: 2 },
 };
 for (const pet of Object.values(PETS)) Object.assign(pet, { line: `Banks ${pet.room} things every ${pet.rest} minutes.`, examine: `Keeps your tools, and carries ${pet.room} things to the bank for you.` });
 const petFor = (rate) => PETS[rate] ?? PETS.normal;

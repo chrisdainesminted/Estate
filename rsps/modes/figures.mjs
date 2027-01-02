@@ -1,9 +1,19 @@
 // The six figures of the window where a player picks a game mode: a body in each mode's own armour.
 // The armour is the game's own, put together on the player's PC from the game files that are there.
+import { Calm, ease } from "../cache/calm.mjs";
 import { joinModels, readTodays, writeModel } from "../cache/model.mjs";
 import { writeMonster } from "../cache/convert.mjs";
 
 const MODELS = 7, SETTINGS = 2, MONSTER = 9, FIRST = 1_714_601;
+/** How they breathe and sway: a movement for each, from the first number on, so that no two go in step. */
+export const CALM = { first: 35_031, frames: 30_001, rig: 30_001 };
+/** They breathe with the chest, and the head and arms go with it; the feet stay where they are. */
+export function breathes(up, out, ahead) {
+  const arm = ease(0.06, 0.1, Math.abs(out)) * ease(0.34, 0.48, up), chest = ease(0.5, 0.78, up);
+  // A sword held out keeps its tip where it is.
+  const near = 1 - ease(0.2, 0.3, Math.hypot(out, ahead));
+  return [-Math.sign(out) * arm * near * 0.006 * (1 - ease(0.5, 0.75, up)), Math.max(arm, chest) * 0.011, ease(0.05, 1, up) * near * 0.009];
+}
 const same = (id) => id, IDS = { model: same, animation: same, frames: same };
 const STEEL = [[61, 33], [41, 24], [57, 33]], PLATE = [[24, 61], [61, 33], [41, 24]];
 const RUNE = 36_133, HANDS = [176], BOOTS = [4954, [[61, 33]]];
@@ -24,11 +34,12 @@ export function paint(model, changes = []) {
 }
 
 export function addFigures(store) {
-  const monsters = store.files(SETTINGS, MONSTER), part = ([id, changes]) => paint(readTodays(Buffer.from([...store.files(MODELS, id).values()][0])), changes);
+  const calm = new Calm(), monsters = store.files(SETTINGS, MONSTER), part = ([id, changes]) => paint(readTodays(Buffer.from([...store.files(MODELS, id).values()][0])), changes);
   Object.values(FIGURES).forEach(({ npc, parts }, i) => {
-    store.put(MODELS, FIRST + i, new Map([[0, writeModel(joinModels(parts.map(part)))]]));
-    // They stand still, and are nowhere on the map.
+    store.put(MODELS, FIRST + i, new Map([[0, writeModel(calm.body(joinModels(parts.map(part)), breathes))]]));
+    // They are nowhere on the map.
     monsters.set(npc, writeMonster({ models: [FIRST + i], name: "", size: 1, options: [], level: 0, hidden: true, ambient: 20, contrast: 10 }, {}, IDS));
   });
   store.put(SETTINGS, MONSTER, monsters);
+  calm.put(store, CALM);
 }

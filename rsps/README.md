@@ -239,6 +239,8 @@ Cinzel for the loading text (`art/text.woff2`) and Cinzel Decorative for the log
 Everybody chooses once, right after making their character: Normal, Ironman, Hardcore,
 Ultimate, Group or Hardcore Group Ironman, and an XP rate. Easy is 100 times the usual XP,
 Normal 50 times and Hard 10 times. The numbers are in `modes/server/Choices.Modes.js`.
+The figures of its window (`modes/figures.mjs`) breathe and sway a little, slowly, and keep the size and the pose they stand in: `cache/calm.mjs`
+moves any body like that, by where its points are.
 
 Adventurer Jon, by the fountain at home, changes either one later, but only to something easier,
 so an Ironman or a Hard rate always means what it says. `::mode` opens the same window. Jon
@@ -293,7 +295,7 @@ unlocks. They must have taken off what they wear and sent their familiar away.
   and `prestige/shots.mjs` gives its spell the same colour.
 
 The window shows the three times as steps in the temple, with what each brings standing on it as the game's own models and light on
-the next one (`prestige/server/Window.Prestige.js`, drawings in `windows/prestige.mjs`, the temple itself in `windows/temple.py`). The windows to pick in show the same temple, with the three steps as high as each other (`prestige/server/Picker.Prestige.js`);
+the next one. The pet on its step breathes slowly: `prestige/pets.mjs` (`prestige/server/Window.Prestige.js`, drawings in `windows/prestige.mjs`, the temple itself in `windows/temple.py`). The windows to pick in show the same temple, with the three steps as high as each other (`prestige/server/Picker.Prestige.js`);
 how each thing stands on a step is in `prestige/server/Steps.Prestige.js`.
 
 Names and rules are in `prestige/server/Ranks.Prestige.js`, the XP rates in `modes/server/Choices.Modes.js`.

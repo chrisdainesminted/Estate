@@ -41,7 +41,7 @@ function make(current, choose) {
       p.text([LIST.x + 14, y, LIST.width - 16, LIST.row], mode.name);
     });
     const [x, y, width, height] = SCENE, hidden = { isHidden: true, hidden: true };
-    parts.scenes = MODES.map(({ figure }, i) => [p.picture(SCENE, STAGE + i, undefined, hidden), p.beast([x + 1, y - 2, width - 2, height + 2], figure, -1, undefined, { ...hidden, rotationX: 40, rotationY: 170 })]);
+    parts.scenes = MODES.map(({ figure: [npc, moves] }, i) => [p.picture(SCENE, STAGE + i, undefined, hidden), p.beast([x + 1, y - 2, width - 2, height + 2], npc, moves, undefined, { ...hidden, rotationX: 40, rotationY: 170 })]);
 
     const left = SHEET.x + 10, wide = SHEET.width - 18;
     p.plate([SHEET.x, SHEET.y, SHEET.width, SHEET.height], { color: DARK });

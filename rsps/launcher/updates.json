@@ -1,4 +1,7 @@
 [
+  { "id": 19, "date": "2027-01-02", "title": "The characters in the windows breathe", "lines": [
+    "The character in the game mode window and your pet in the prestige window now breathe and sway, slightly and slowly."
+  ] },
   { "id": 18, "date": "2027-01-02", "title": "Mutes leave clan chat alone", "lines": [
     "::mute stops public chat, friends chat, yelling and private messages. Clan chat and an ironman group's own chat still work.",
     "The new ::permamute stops those as well. ::unmute lifts either one.",

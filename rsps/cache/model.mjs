@@ -92,12 +92,12 @@ export function readModel(data, averages = []) {
 }
 
 /** The same, as it is stored when it has been in the game from long ago. */
-function readOlder(data) {
+function readOlder(data, whole) {
   const end = new Reader(data, data.length - 23), pointCount = end.u16(), faceCount = end.u16();
   const [maps, looks, order, clear, faceGroups] = Array.from({ length: 7 }, () => end.u8()), [xSize, ySize, , cornerSize, groupSize] = Array.from({ length: 5 }, () => end.u16());
   let at = 0;
   const take = (size) => (at += size) - size, flagsAt = take(pointCount), kindsAt = take(faceCount);
-  if (order === 255) take(faceCount);
+  const orderAt = order === 255 ? take(faceCount) : -1;
   if (faceGroups === 1) take(faceCount);
   const looksAt = looks === 1 ? take(faceCount) : -1;
   take(groupSize);
@@ -105,22 +105,23 @@ function readOlder(data) {
   take(maps * 6);
   const xAt = take(xSize), yAt = take(ySize), points = readPoints(data, flagsAt, xAt, yAt, at, pointCount);
   // A face that shows a picture has the picture's number where others have their colour.
-  const faces = Array.from({ length: faceCount }, (_, i) => ({ shade: 0, order: 0, group: 0, clear: clearAt >= 0 ? data[clearAt + i] : 0, colour: looksAt >= 0 && data[looksAt + i] & 2 ? 0 : data.readUInt16BE(coloursAt + 2 * i) }));
+  const faces = Array.from({ length: faceCount }, (_, i) => ({ shade: whole && looksAt >= 0 ? data[looksAt + i] & 1 : 0, order: whole ? (orderAt >= 0 ? data[orderAt + i] : order) : 0, group: 0, clear: clearAt >= 0 ? data[clearAt + i] : 0, colour: looksAt >= 0 && data[looksAt + i] & 2 ? 0 : data.readUInt16BE(coloursAt + 2 * i) }));
   readFaces(data, kindsAt, cornersAt, faces);
   return { points, faces, groups: { points: false, faces: false } };
 }
 
-/** One of the game's own of today, without its pictures and what moves it: its points, and each face with its colour. */
-export function readTodays(data) {
-  if (data[data.length - 2] === 255 && data[data.length - 1] === 254) return readOlder(data);
+/**
+ * One of the game's own of today, without its pictures and what moves it: its points, and each face with its colour.
+ * `whole` also keeps which faces are drawn over others, and which are one flat colour.
+ */
+export function readTodays(data, { whole = false } = {}) {
+  if (data[data.length - 2] === 255 && data[data.length - 1] === 254) return readOlder(data, whole);
   if (data[data.length - 1] !== 253 || data[data.length - 2] !== 255) throw new Error("This model is stored in another way.");
   const end = new Reader(data, data.length - 26), pointCount = end.u16(), faceCount = end.u16();
   const [maps, shades, order, clear, faceGroups, textured] = Array.from({ length: 8 }, () => end.u8()), [xSize, ySize, , cornerSize, mapSize, groupSize] = Array.from({ length: 6 }, () => end.u16());
   let at = maps;
   const take = (size) => (at += size) - size, flagsAt = take(pointCount);
-  if (shades === 1) take(faceCount);
-  const kindsAt = take(faceCount);
-  if (order === 255) take(faceCount);
+  const shadesAt = shades === 1 ? take(faceCount) : -1, kindsAt = take(faceCount), orderAt = order === 255 ? take(faceCount) : -1;
   if (faceGroups === 1) take(faceCount);
   take(groupSize);
   const clearAt = clear === 1 ? take(faceCount) : -1, cornersAt = take(cornerSize);
@@ -128,7 +129,7 @@ export function readTodays(data) {
   take(mapSize);
   const coloursAt = take(faceCount * 2), xAt = take(xSize), yAt = take(ySize);
   const points = readPoints(data, flagsAt, xAt, yAt, at, pointCount);
-  const faces = Array.from({ length: faceCount }, (_, i) => ({ shade: 0, order: 0, group: 0, clear: clearAt >= 0 ? data[clearAt + i] : 0, colour: data.readUInt16BE(coloursAt + 2 * i) }));
+  const faces = Array.from({ length: faceCount }, (_, i) => ({ shade: whole && shadesAt >= 0 ? data[shadesAt + i] : 0, order: whole ? (orderAt >= 0 ? data[orderAt + i] : order) : 0, group: 0, clear: clearAt >= 0 ? data[clearAt + i] : 0, colour: data.readUInt16BE(coloursAt + 2 * i) }));
   readFaces(data, kindsAt, cornersAt, faces);
   return { points, faces, groups: { points: false, faces: false } };
 }
