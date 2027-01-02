@@ -165,6 +165,8 @@ export class Store {
   #indexes = new Map();
   #tables = new Map();
   #changed = new Set();
+  #waiting = [];
+  #held = 0;
 
   /** `options.write` lets it change files; `options.bzip2` unpacks the groups packed that way. */
   constructor(directory, { write = false, bzip2 } = {}) {
@@ -182,6 +184,15 @@ export class Store {
     return this.#indexes.get(index);
   }
 
+  /** Writes what's waiting at the end of the data file, in one go. Thousands of small writes take many times as long. */
+  #flush() {
+    if (!this.#held) return;
+    const data = Buffer.concat(this.#waiting, this.#held);
+    for (let done = 0; done < data.length;) done += writeSync(this.file, data, done, data.length - done, this.end * SECTOR - data.length + done);
+    this.#waiting = [];
+    this.#held = 0;
+  }
+
   /** A group as it is stored: packed. */
   raw(index, group) {
     const at = group * 6;
@@ -190,6 +201,7 @@ export class Store {
     const size = list.readUIntBE(at, 3);
     let sector = list.readUIntBE(at + 3, 3);
     if (!sector) return null;
+    if (sector * SECTOR >= this.end * SECTOR - this.#held) this.#flush();
     const head = group > 65535 ? 10 : 8;
     const out = Buffer.allocUnsafe(size);
     const block = Buffer.allocUnsafe(SECTOR);
@@ -222,11 +234,13 @@ export class Store {
       out[to + head - 1] = index;
       data.copy(out, to + head, i * room, (i + 1) * room);
     }
-    writeSync(this.file, out, 0, out.length, this.end * SECTOR);
+    this.#waiting.push(out);
+    this.#held += out.length;
     list.writeUIntBE(data.length, at, 3);
     list.writeUIntBE(this.end, at + 3, 3);
     this.end += sectors;
     this.#changed.add(index);
+    if (this.#held > 16e6) this.#flush();
   }
 
   table(index) {
@@ -246,15 +260,16 @@ export class Store {
     const plain = join1(ids.map((id) => files.get(id)));
     const data = pack(plain);
     const before = table.groups.get(group);
+    const names = new Map(before?.fileNames ? before.files.map((id, i) => [id, before.fileNames[i]]) : []);
     table.groups.set(group, {
       ...before, id: group, crc: crc32(data) | 0, plainCrc: crc32(plain) | 0, size: data.length, plainSize: plain.length,
-      version: (before?.version ?? 0) + 1, files: ids, fileNames: ids.map((id) => before?.fileNames?.[before.files.indexOf(id)] ?? 0),
+      version: (before?.version ?? 0) + 1, files: ids, fileNames: ids.map((id) => names.get(id) ?? 0),
     });
     this.#write(index, group, data);
     table.changed = true;
   }
 
-  /** Writes the index lists of everything that changed. */
+  /** Writes everything that changed, and the index lists. */
   save() {
     for (const [index, table] of this.#tables) {
       if (!table.changed) continue;
@@ -262,9 +277,10 @@ export class Store {
       table.changed = false;
       this.#write(META, index, pack(writeTable(table)));
     }
+    this.#flush();
     for (const index of this.#changed) writeFileSync(join(this.directory, `main_file_cache.idx${index}`), this.#indexes.get(index));
     this.#changed.clear();
   }
 
-  close() { closeSync(this.file); }
+  close() { this.#flush(); closeSync(this.file); }
 }

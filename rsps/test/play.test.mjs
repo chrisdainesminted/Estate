@@ -94,3 +94,34 @@ test("a friend's launcher waits for a server that is off, and has an end for one
   assert.match(page, /off: "Start", waiting: "Waiting"/);
   assert.match(page, /data-do="shut" data-in="ready"/);
 });
+
+test("an update puts back only what isn't as it came, and builds only what changed", async (t) => {
+  const { execFileSync } = await import("node:child_process"), { oursOf, pageOf, putBack, worldOf } = await import("../launcher/setup.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "dominion-")), from = join(dir, "base-1"), game = join(dir, "game"), pack = join(dir, "base.tar.gz"), long = `client/${"long-name/".repeat(14)}a.ts`;
+  t.after(() => rmSync(dir, { recursive: true }));
+  const put = (root, name, text) => { mkdirSync(join(root, name, ".."), { recursive: true }); writeFileSync(join(root, name), text); }, get = (name) => readFileSync(join(game, name), "utf8");
+  const files = { "client/a.ts": "one", "server/src/b.ts": "two", "server/plugins/c.js": "three", [long]: "four", "client/empty.ts": "" };
+  for (const [name, text] of Object.entries(files)) put(from, name, text);
+  execFileSync("tar", ["-czf", pack, "--format=pax", "--mtime=2026-01-01", "-C", dir, "base-1"]);
+  assert.equal(await putBack(pack, game), 5);
+  for (const [name, text] of Object.entries(files)) assert.equal(get(name), text);
+  assert.equal(await putBack(pack, game), 0);
+  const [page, world] = [pageOf(game), worldOf(game)];
+  put(game, "client/a.ts", "ONE");
+  put(game, "server/data/saves/players.sqlite", "players");
+  rmSync(join(game, "server/plugins/c.js"));
+  assert.notEqual(pageOf(game), page);
+  assert.equal(worldOf(game), world);
+  assert.equal(await putBack(pack, game), 2);
+  assert.equal(pageOf(game), page);
+  assert.equal(get("server/data/saves/players.sqlite"), "players");
+  put(game, "server/src/b.ts", "TWO");
+  assert.notEqual(worldOf(game), world);
+  assert.equal(pageOf(game), page);
+  put(dir, "rsps/modes/x.js", "1");
+  const ours = oursOf(dir);
+  put(dir, "rsps/launcher/y.js", "1");
+  assert.equal(oursOf(dir), ours);
+  put(dir, "rsps/modes/x.js", "2");
+  assert.notEqual(oursOf(dir), ours);
+});

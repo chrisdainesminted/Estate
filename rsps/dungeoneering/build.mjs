@@ -66,7 +66,9 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   const from = stock(tsps, note, fetchStock);
   // The client tells one store from the next by its date, so ours is dated to when the dungeons are from.
   const name = from.replace(/_.*$/, "_") + new Date(Date.UTC(2010, 11, VERSION)).toISOString().slice(0, 10);
-  if (note?.name === name && note.from === from && existsSync(join(caches, name, "info.json"))) return false;
+  // An update puts the game's own name back in there, so ours is written down again even when the store itself stands.
+  const use = () => writeFileSync(join(tsps, "server/target.txt"), `${name}\n`);
+  if (note?.name === name && note.from === from && existsSync(join(caches, name, "info.json"))) { use(); return false; }
 
   const to = join(caches, name);
   rmSync(to, { recursive: true, force: true });
@@ -95,7 +97,7 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   store.close();
   mkdirSync(dirname(noted), { recursive: true });
   writeFileSync(noted, JSON.stringify({ name, from, objects: [...merge.objects] }));
-  writeFileSync(join(tsps, "server/target.txt"), `${name}\n`);
+  use();
   if (note?.name && note.name !== name) rmSync(join(caches, note.name), { recursive: true, force: true });
   return true;
 }

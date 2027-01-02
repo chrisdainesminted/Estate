@@ -1,8 +1,10 @@
 /** Gets the game and keeps it new. Everything stands in one folder: `node-...` runs the game, `tsps` is the game with its players, `ours` is this repository, `app` the launcher itself. */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, extname, join } from "node:path";
+import { promisify } from "node:util";
+import { brotliCompress, constants, gunzip, gzip } from "node:zlib";
 
 export const NODE = "v22.24.0", NODE_SUM = "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366";
 export const BASE = "c6eb23518a88b15f2031c30f774af91e325de47f", REPO = "chrisdainesminted/estate", BRANCH = "claude/inspiring-ptolemy-3cmzpg";
@@ -44,6 +46,64 @@ async function newest() {
   return /^[0-9a-f]{40}$/.test(said) ? said : "";
 }
 
+/** One sum over everything in some files and folders, so that only what changed is made again. `seen` is told when each file was written. */
+export function sumOf(root, parts, leave = [], seen = () => {}) {
+  const sum = createHash("sha256");
+  const add = (name) => {
+    const path = join(root, name);
+    if (leave.includes(name) || !existsSync(path)) return;
+    const now = statSync(path);
+    if (now.isDirectory()) { for (const one of readdirSync(path).sort()) add(name === "." ? one : `${name}/${one}`); return; }
+    seen(now.mtimeMs);
+    const data = readFileSync(path);
+    sum.update(`${name}\n${data.length}\n`).update(data);
+  };
+  parts.forEach(add);
+  return sum.digest("hex");
+}
+/** What of ours goes into the game: the launcher, the setup and the tests don't. */
+export const oursOf = (ours) => sumOf(join(ours, "rsps"), ["."], ["launcher", "setup", "host", "test", "README.md"]);
+/** What the game's page is built from. Three of the world's files are in it too. */
+export const pageOf = (game, seen) => sumOf(game, ["client", "scripts/run-with-env.mjs", "server/plugins/world/ContinuousMotion.FreeMovement.js", "server/plugins/items/BlightedItems.js", "server/plugins/items/data/food.json"],
+  ["client/node_modules", "client/build", "client/tests", "client/.plugin-preview", "client/.yarn", "client/public/browser-host/interfaces"], seen);
+/** What the world is built from, without the file its own build writes. What's in `server/plugins` is read as it is. */
+export const worldOf = (game, seen) => sumOf(game, ["server/src", "server/package.json", "server/tsconfig.json", "server/scripts/prepare-editor-generation.cjs", "client/game/plugins/editmode/generation"],
+  ["server/src/main/typescript/elvarg/ClientVersion.generated.ts"], seen);
+
+/** Puts the files of a packed folder back that aren't as they came: another size or time, or gone. The thousands of others stay. Says how many. */
+export async function putBack(pack, folder) {
+  const data = await promisify(gunzip)(readFileSync(pack)), text = (at, size) => data.toString("utf8", at, at + size).replace(/\0.*$/s, "");
+  let count = 0, long;
+  for (let at = 0; at + 512 <= data.length && data[at];) {
+    const size = parseInt(text(at + 124, 12), 8) || 0, kind = String.fromCharCode(data[at + 156] || 48), from = at + 512, body = data.subarray(from, from + size);
+    if (kind === "x") long = /^\d+ path=(.*)$/m.exec(body.toString("utf8"))?.[1];
+    else if (kind !== "g") {
+      const name = (long ?? [text(at + 345, 155), text(at, 100)].filter(Boolean).join("/")).split("/").slice(1).join("/"), time = parseInt(text(at + 136, 12), 8);
+      long = undefined;
+      if (name.split("/").includes("..")) throw new Error("The download isn't right.");
+      if (kind === "0") {
+        const path = join(folder, name), now = statSync(path, { throwIfNoEntry: false });
+        if (now?.size !== size || Math.floor(now.mtimeMs / 1000) !== time) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, body); utimesSync(path, time, time); count++; }
+      }
+    }
+    at = from + Math.ceil(size / 512) * 512;
+  }
+  return count;
+}
+/** Packs the page's files beside themselves, for friends who get them over the internet. */
+export async function packPage(folder) {
+  const files = readdirSync(folder, { recursive: true }).filter((name) => [".js", ".css", ".html", ".json", ".svg", ".wasm", ".txt"].includes(extname(name))).map((name) => join(folder, name));
+  await Promise.all(files.map(async (file) => {
+    const data = readFileSync(file);
+    const [small, smaller] = await Promise.all([promisify(gzip)(data), promisify(brotliCompress)(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: data.length } })]);
+    writeFileSync(`${file}.gz`, small);
+    writeFileSync(`${file}.br`, smaller);
+  }));
+  return files.length;
+}
+const made = (at) => { try { return JSON.parse(readFileSync(join(at.home, "made.json"), "utf8")); } catch { return {}; } };
+const keep = (at, more) => writeFileSync(join(at.home, "made.json"), JSON.stringify({ ...made(at), ...more }));
+
 /** The launcher as it runs: a copy, because `ours` is replaced under it. True when something in it is different now. */
 const PICTURES = [["website/page/f/cinzel.woff2", "cinzel.woff2"], ["website/page/f/barlow-400.woff2", "barlow-400.woff2"], ["website/page/f/barlow-600.woff2", "barlow-600.woff2"],
   ["website/page/img/bosses-wide.webp", "back.webp"], ["title/art/logo-wide.png", "logo.png"]];
@@ -67,13 +127,26 @@ const PAGE = { PUBLIC_URL: "/", CI: "false", REACT_APP_DEFAULT_SERVER_NAME: "Dom
 export async function build(at, tell) {
   const built = join(at.home, "built.txt"), now = readFileSync(at.note, "utf8");
   if (existsSync(built) && readFileSync(built, "utf8") === now) return;
-  const yarn = (folder) => [...at.npm.slice(1), "exec", "--yes", "--package", "@yarnpkg/cli-dist@4.12.0", "--", "yarn", "--cwd", folder, "build"];
+  const { world: oldWorld, page: oldPage } = made(at), page = pageOf(at.game), world = worldOf(at.game), server = join(at.game, "server"), client = join(at.game, "client");
+  const newWorld = world !== oldWorld || !existsSync(join(server, "dist", "Server.js")), newPage = page !== oldPage || !existsSync(join(client, "build", "index.html"));
   rmSync(built, { force: true });
-  tell(0.82, 20, "Building the world");
-  await at.run("Building the world", at.npm[0], [...yarn("server")], { cwd: at.game });
-  tell(0.94, 90, "Building the game's page. This takes a few minutes");
-  await at.run("Building the page", at.npm[0], [...yarn("client")], { cwd: at.game, more: PAGE });
-  await at.run("Packing the page", at.nodeProgram, ["client/scripts/serve-build.mjs", "--precompress"], { cwd: at.game });
+  if (newWorld || newPage) tell(0.94, 30, "Building what's new");
+  const node = (what, cwd, more, ...args) => at.run(what, at.nodeProgram, args, { cwd, more });
+  // Side by side, and without checking the code again: that was done before the update was sent. One that fails waits for the other, so nothing is left running.
+  const done = await Promise.allSettled([newWorld && (async () => {
+    keep(at, { world: undefined });
+    await node("Building the world", server, {}, "../scripts/client-version.mjs");
+    await node("Building the world", server, {}, "scripts/prepare-editor-generation.cjs");
+    await node("Building the world", server, {}, "node_modules/typescript/bin/tsc", "-p", ".", "--noCheck");
+    keep(at, { world });
+  })(), newPage && (async () => {
+    keep(at, { page: undefined });
+    await node("Building the page", client, PAGE, "../scripts/run-with-env.mjs", "production", "node_modules/@craco/craco/dist/bin/craco.js", "build", "--config", join(at.ours, "rsps", "launcher", "page.cjs"));
+    await packPage(join(client, "build"));
+    keep(at, { page });
+  })()]);
+  const wrong = done.find(({ status }) => status === "rejected");
+  if (wrong) throw wrong.reason;
   writeFileSync(built, now);
 }
 
@@ -111,18 +184,38 @@ export async function update(at, tell) {
   // Until it's done, the note says that our part isn't whole.
   if (base) writeFileSync(at.note, `${base}\n\n`);
   const pack = join(at.home, "pack.tar.gz"), fresh = join(at.home, "ours-new"), again = base === BASE;
-  tell(0.14, 10, again ? "Getting the update. Your players stay as they are" : "Getting the game");
-  rmSync(fresh, { recursive: true, force: true });
-  await at.fetch(`https://codeload.github.com/${REPO}/tar.gz/${want}`, pack);
-  await at.unpack(pack, fresh, "--strip-components=1");
-  rmSync(at.ours, { recursive: true, force: true });
-  renameSync(fresh, at.ours);
+  // A launcher that starts again because it's new itself already has the rest.
+  if (made(at).have !== want || !existsSync(join(at.ours, "rsps"))) {
+    tell(0.14, 10, again ? "Getting the update. Your players stay as they are" : "Getting the game");
+    rmSync(fresh, { recursive: true, force: true });
+    await at.fetch(`https://codeload.github.com/${REPO}/tar.gz/${want}`, pack);
+    await at.unpack(pack, fresh, "--strip-components=1");
+    keep(at, { have: undefined });
+    rmSync(at.ours, { recursive: true, force: true });
+    renameSync(fresh, at.ours);
+    rmSync(pack);
+    keep(at, { have: want });
+  }
   if (putApp(at.ours, at.app)) return true;
-  // The base goes over itself, which takes out our old changes. Players and the game's own files aren't part of it, so they stay.
+  // Nothing in the game itself is new, and it stands there whole: then that's all.
+  const inside = oursOf(at.ours);
+  if (again && made(at).ours === inside) { writeFileSync(at.note, `${BASE}\n${want}\n`); return false; }
+  // A launcher from before didn't keep what the world and its page were built from. What stands there is that, when nothing in it is newer than they are.
+  const built = join(at.home, "built.txt");
+  if (again && existsSync(built)) for (const [name, of] of [["page", pageOf], ["world", worldOf]]) {
+    if (made(at)[name]) continue;
+    let last = 0;
+    const sum = of(at.game, (time) => { last = Math.max(last, time); });
+    if (last < statSync(built).mtimeMs) keep(at, { [name]: sum });
+  }
+  keep(at, { ours: undefined });
+  // The base goes over itself, which takes out our old changes. Players and the game's own files aren't part of it, so they stay. It's kept, because it never changes.
+  const whole = join(at.home, `base-${BASE.slice(0, 12)}.tar.gz`);
+  const get = async () => { await at.fetch(`https://codeload.github.com/RSPSApp/tsps/tar.gz/${BASE}`, pack); renameSync(pack, whole); };
   tell(0.2, 12, again ? "Putting the update in" : "Getting the world");
-  await at.fetch(`https://codeload.github.com/RSPSApp/tsps/tar.gz/${BASE}`, pack);
-  await at.unpack(pack, at.game, "--strip-components=1");
-  rmSync(pack);
+  if (!existsSync(whole)) await get();
+  if (!again) await at.unpack(whole, at.game, "--strip-components=1");
+  else try { await putBack(whole, at.game); } catch { await get(); await putBack(whole, at.game); }
   if (!again) { tell(0.38, 70, "Getting the parts the game is built with"); await at.run("Getting the parts", at.npm[0], [...at.npm.slice(1), "run", "setup"], { cwd: at.game }); }
   const files = !again;
   tell(files ? 0.44 : 0.3, 15, "Putting Dominion in");
@@ -131,6 +224,7 @@ export async function update(at, tell) {
     else if (text.includes("Extracting cache")) tell(0.68, 20, "Unpacking the game's files");
     else if (/^\s*maps: /m.test(text)) tell(0.78, 40, "Building the dungeons");
   } });
+  keep(at, { ours: inside });
   writeFileSync(at.note, `${BASE}\n${want}\n`);
   return false;
 }

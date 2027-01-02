@@ -58,6 +58,11 @@ A Moderator has a crown but no commands of their own, an Administrator can make 
 is new and turns it on again. A friend's launcher asks every five seconds (`watch` in `launcher/launcher.mjs`): while the server is off it waits, and Play lights up by itself when it's back. A server
 left on by a launcher that was cut off is asked to save and stop, and ended after 40 seconds if it doesn't listen (`clear` in `launcher/world.mjs`). Only programs run by the Node in our own folder are ended.
 
+### What an update does
+
+Only what changed (`launcher/setup.mjs`): the base game is kept as it came (`base-....tar.gz`) and only files that differ from it are put back; the world and its page are built only when something they're made from is new, and
+`launcher/page.cjs` builds the page without checking the code again and keeps what's ready. So **check the code before pushing**: `npx tsc --noEmit` in `client` and `server`. `made.json` in the game's folder holds the sums.
+
 ### For friends
 
 The world stands on one PC, and friends play in it while the launcher there is open. In the launcher, **Friends** and then **Open to friends** gives one link. Who opens it sees

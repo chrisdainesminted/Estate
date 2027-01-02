@@ -23,7 +23,7 @@ let door, host, awakeFor, opening = false, trouble = {};
 let watching, closing;
 let window, game, part, busy = false, leaving = false, state = { kind: "busy", until: 0, seconds: 1, words: "Starting" };
 
-const show = (next) => { state = next; log(`\n[launcher] ${next.words ?? next.kind}\n`); if (!window?.isDestroyed()) window?.webContents.send("state", state); };
+const show = (next) => { state = next; log(`\n[launcher] ${new Date().toTimeString().slice(0, 8)} ${next.words ?? next.kind}\n`); if (!window?.isDestroyed()) window?.webContents.send("state", state); };
 const tell = (until, seconds, words) => show({ kind: "busy", until, seconds, words });
 
 /** Opened from the download: takes its place in `app`, puts itself on the desktop and in the Start menu, and goes on from there. */

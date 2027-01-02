@@ -268,3 +268,15 @@ test("the game's own files are fetched when they aren't there, and a failure say
   await assert.rejects(installStore(dir, { bzip2: null, wanted: {}, log() {}, fetchStock: (tsps) => asked.push(tsps) }), /aren't there/);
   assert.deepEqual(asked, [dir]);
 });
+
+test("an update that leaves the game's files alone still says that ours are used", async (t) => {
+  const { installStore, VERSION } = await import("../dungeoneering/build.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "tsps-")), put = (name, text) => { mkdirSync(join(dir, name, ".."), { recursive: true }); writeFileSync(join(dir, name), text); };
+  t.after(() => rmSync(dir, { recursive: true }));
+  const from = "osrs-1_2026-01-01", name = `osrs-1_${new Date(Date.UTC(2010, 11, VERSION)).toISOString().slice(0, 10)}`;
+  for (const one of [from, name]) put(`server/caches/${one}/info.json`, "{}");
+  put("server/plugins/imported/dungeoneering/store.json", JSON.stringify({ name, from }));
+  put("server/target.txt", `${from}\n`);
+  assert.equal(await installStore(dir, { bzip2: null }), false);
+  assert.equal(readFileSync(join(dir, "server/target.txt"), "utf8"), `${name}\n`);
+});
