@@ -31,6 +31,8 @@ ExecStart=$H/node/bin/node $H/ours/rsps/host/dominion.mjs backup"
   install -m 755 "$H/ours/rsps/host/dominion.sh" /usr/local/bin/dominion
   systemctl daemon-reload
 }
+# All in one piece, so that half a download does nothing.
+main() {
 if [ "${1:-}" = units ]; then units; exit; fi
 
 . /etc/os-release; [ "$ID" = ubuntu ] || stop "This needs an Ubuntu server. This one is $PRETTY_NAME."
@@ -77,3 +79,5 @@ systemctl start dominion-backup.timer
 say "Done. Your own key:"
 if as node "$H/ours/rsps/host/dominion.mjs" keys | grep -q "(owner)"; then echo "  You have one already. For a new one: sudo dominion key --owner yourname"; else dominion key --owner "${DOMINION_OWNER:-Owner}"; fi
 echo "  For a friend: sudo dominion key their name"
+}
+main "$@" </dev/null
