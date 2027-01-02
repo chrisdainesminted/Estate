@@ -430,6 +430,19 @@ get them in the pack, at home). New tasks come at midnight by the server's clock
 is no streak to lose. `oath/server/` has `Rules.Oath.js` (the tasks and counting), `Window.Oath.js` and
 `Oath.plugin.js` (hears what players do).
 
+## Golden Rush and the Blood Moon
+
+Two events of 30 minutes for the whole server, which take turns. One starts at 12, 3, 6 and 9 o'clock by the
+server's clock. With nobody online then, it waits for the next of those times. While one is on, the sky over home is
+gold or red, and a small timer stands at the top of the screen.
+
+- **Golden Rush**: 1 in 4 ores, logs and fish comes double, with no extra experience. With the Double Haul relic it is
+  one roll with the relic's better chance, not two.
+- **Blood Moon**: bosses give twice the rune shards, and each boss kill counts twice to wake Solgrim and Skarn. With
+  Shard Finder it is still never more than double.
+
+The owner can start one with `::goldenrush` or `::bloodmoon`. All of it is in `events/`.
+
 ## Ground: how all of our land is made
 
 Everything we lay ourselves (home, the hidden cave, the sun court) goes through `ground/`, and so should anything new:

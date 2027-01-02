@@ -20,13 +20,14 @@ import { addPets } from "../prestige/pets.mjs";
 import { addGuide } from "../guide/store.mjs";
 import { addSolgrim } from "../worldboss/solgrim.mjs";
 import { addThrone } from "../worldboss/throne.mjs";
+import { addEventSkies } from "../events/sky.mjs";
 import { addVault } from "../worldboss/vault.mjs";
 import { content } from "./content.mjs";
 import { changeShop } from "../skills/shop.mjs";
 import { ourSpells } from "../teleports/spells.mjs";
 
 /** Raise this when what goes into the store changes, so that installing again rebuilds it. */
-export const VERSION = 49;
+export const VERSION = 53;
 const here = dirname(fileURLToPath(import.meta.url));
 const PLUGIN = "server/plugins/imported/dungeoneering";
 /** Where the store keeps its items. */
@@ -90,6 +91,7 @@ export async function installStore(tsps, { files = join(tsps, "server/caches-201
   addCave(store);
   addCourt(store);
   addThrone(store, addVault(store));
+  addEventSkies(store);
   addSolgrim(store);
   addDen(store, addCrypt(store));
   addSkarn(store);

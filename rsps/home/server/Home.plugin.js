@@ -86,10 +86,15 @@ function furnish() {
   }
 }
 
-/** The sky of home is only over home. */
+/** The sky of home is only over home. An event may put another one up (events/server). */
+function sky(player) {
+  const over = { sky: Islands.SKY };
+  api.emitCustomEvent("home2010:sky", over);
+  player.getPacketSender().sendCameraSkybox(over.sky);
+}
 function arrive({ player }) {
   player.setAttribute(SKY, "home");
-  player.getPacketSender().sendCameraSkybox(Islands.SKY);
+  sky(player);
   player.setNpcViewDistance(SEEN);
 }
 function depart({ player }) {
@@ -175,6 +180,7 @@ module.exports = {
     api.onZoneEnter(Islands.ZONE, arrive);
     api.onZoneExit(Islands.ZONE, depart);
     api.onSpellCast((event) => { if (event.spellName === HOME_SPELL) { event.handled = true; goHome(event.player); } });
+    api.onCustomEvent("home2010:sky-changed", ({ player }) => { if (player.getAttribute(SKY) === "home") sky(player); });
     api.onCustomEvent("home2010:teleport", ({ player }) => goHome(player));
     api.registerCommand("home", ({ player }) => { goHome(player); return true; }, core.PlayerRights.NONE, "Teleport home");
   },

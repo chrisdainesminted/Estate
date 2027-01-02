@@ -15,15 +15,17 @@ function toGame(colour) {
   const hue = high === r ? ((g - b) / range + 6) % 6 : high === g ? (b - r) / range + 2 : (r - g) / range + 4;
   return hsl(Math.round((hue / 6) * 63), (range / (light < 0.5 ? high + low : 2 - high - low)) * 7, light * 127);
 }
-function colourAt(up) {
+const HOME = { stops: STOPS, sun: SUN, glow: [[1.35, 0.25], [1.15, 0.45], [1, 1]], wisp: WISP };
+const along = (STOPS) => (up) => {
   const i = STOPS.findIndex(([to], n) => n && up <= to);
   if (i < 0) return STOPS.at(-1)[1];
   const [from, a] = STOPS[i - 1], [to, b] = STOPS[i];
   return mix(a, b, (up - from) / (to - from));
-}
+};
 
-export function sunset() {
-  const points = [], faces = [], next = random(7);
+/** `look`: another sky of the same make, with its own colours from low to high, its own sun or moon with a glow [[size, strength], …], its own clouds and, on a moon, `spots` [aside, up, size]. */
+export function sunset({ stops, sun: SUN, glow, wisp: WISP, spots = [], spot } = HOME) {
+  const colourAt = along(stops), points = [], faces = [], next = random(7);
   const point = (around, up, far = FAR) => points.push({ at: [Math.sin(around) * Math.cos(up) * far, -Math.sin(up) * far, Math.cos(around) * Math.cos(up) * far].map((value) => Math.round(value) || 0) }) - 1;
   const face = (a, b, c, colour) => faces.push({ corners: [a, b, c], colour: toGame(colour), shade: 1, clear: 0, order: 0, group: 0 });
 
@@ -38,11 +40,13 @@ export function sunset() {
     if (band & 1) { face(a, c, e, colour()); face(a, e, d, colour()); } else { face(a, c, d, colour()); face(c, e, d, colour()); }
   }
 
-  const disc = (size, colour, far) => {
-    const middle = point(SUN.around, SUN.up, far), ring = Array.from({ length: 18 }, (_, i) => point(SUN.around + Math.cos((i / 18) * 6.2832) * size, SUN.up + Math.sin((i / 18) * 6.2832) * size, far));
+  const disc = (size, colour, far, aside = 0, up = 0) => {
+    const middle = point(SUN.around + aside, SUN.up + up, far), ring = Array.from({ length: 18 }, (_, i) => point(SUN.around + aside + Math.cos((i / 18) * 6.2832) * size, SUN.up + up + Math.sin((i / 18) * 6.2832) * size, far));
     ring.forEach((at, i) => face(middle, at, ring[(i + 1) % 18], colour));
   };
-  [[1.35, 0.25, 200], [1.15, 0.45, 250], [1, 1, 300]].forEach(([size, bright, near]) => disc(SUN.size * size, mix(colourAt(SUN.up), SUN.colour, bright), FAR - near));
+  const nearest = 300;
+  glow.forEach(([size, bright], i) => disc(SUN.size * size, mix(colourAt(SUN.up), SUN.colour, bright), FAR - nearest + (glow.length - 1 - i) * 50));
+  spots.forEach(([aside, up, size], i) => disc(SUN.size * size, spot, FAR - nearest - 4 - i * 4, SUN.size * aside, SUN.size * up));
 
   const wisp = (around, up, wide, high, colour, far) => {
     const middle = point(around, up, far), ring = Array.from({ length: 12 }, (_, i) => {

@@ -166,6 +166,7 @@ export const LOOK_EDITS = [
 ];
 
 const { SKY, SQUARES } = createRequire(import.meta.url)("./home/server/Islands.Home.js");
+const EVENT_SKIES = Object.values(createRequire(import.meta.url)("./events/server/Rules.Events.js").EVENTS).map(({ sky }) => sky);
 const { ZONE: THRONE, SKY: NIGHT, ECLIPSE } = createRequire(import.meta.url)("./worldboss/server/Place.WorldBoss.js");
 /** What of ours lies in the open air: home, and the island of the world boss. */
 const LANDS = [[SQUARES.x * 64, SQUARES.y * 64, (SQUARES.x + SQUARES.size) * 64 - 1, (SQUARES.y + SQUARES.size) * 64 - 1, 0, 3], [THRONE.minX, THRONE.minY, THRONE.maxX, THRONE.maxY, 0, 3]];
@@ -288,12 +289,12 @@ export const POSE_EDITS = [["client/render/npc/AsyncNpcPoseCache.ts", [
 /** The game lights its skies from one side, which would leave ours dark on the other. Ours keeps the colours it was painted in. */
 export const SKY_EDITS = [["client/render/SkyboxGeometry.ts", [[
   "    return data && buildSkyboxGeometry(data.light(textureLoader, 64, 768, -50, -10, -50));",
-  `    const own = [${[SKY, NIGHT, ECLIPSE]}].includes(modelId);\n    return data && buildSkyboxGeometry(data.light(textureLoader, own ? 128 : 64, own ? 1e6 : 768, -50, -10, -50));`,
+  `    const own = [${[SKY, NIGHT, ECLIPSE, ...EVENT_SKIES]}].includes(modelId);\n    return data && buildSkyboxGeometry(data.light(textureLoader, own ? 128 : 64, own ? 1e6 : 768, -50, -10, -50));`,
 ]]], ["client/render/webgpu/WebGPUSkybox.ts", [
   // While UHD's evening is on, HD shows home's sky, and that of the Fallen throne, in the colours they were painted in.
   ['import type { Camera } from "../../game/Camera";', 'import type { Camera } from "../../game/Camera";\nimport { golden } from "../../game/plugins/uhd2010/golden";'],
   ["entries: [{ binding: 0, visibility: GPU_SHADER_STAGE.VERTEX, buffer", "entries: [{ binding: 0, visibility: GPU_SHADER_STAGE.VERTEX | GPU_SHADER_STAGE.FRAGMENT, buffer"],
-  ["        this.uniforms[18] = camera.getPosZ();", `        this.uniforms[18] = camera.getPosZ();\n        this.uniforms[19] = golden.on ? { ${SKY}: 1, ${NIGHT}: 2, ${ECLIPSE}: 2 }[this.modelId as number] ?? 0 : 0;`],
+  ["        this.uniforms[18] = camera.getPosZ();", `        this.uniforms[18] = camera.getPosZ();\n        this.uniforms[19] = golden.on ? { ${SKY}: 1, ${NIGHT}: 2, ${ECLIPSE}: 2, ${EVENT_SKIES.map((id) => `${id}: 2`).join(", ")} }[this.modelId as number] ?? 0 : 0;`],
   ["    @location(0) color: vec4<f32>,\n};\n@vertex", "    @location(0) color: vec4<f32>,\n    @location(1) way: vec3<f32>,\n};\n@vertex"],
   ["    out.color = color;\n", "    out.color = color;\n    out.way = position;\n"],
   ["@fragment\nfn fs_hdrSkybox", `${SMOOTH_SKY}@fragment\nfn fs_hdrSkybox`],
@@ -439,7 +440,7 @@ export function install(tsps) {
   installPlugin(tsps);
   done.push("the dungeons of Daemonheim");
 
-  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"], ["worldboss", "worldboss/server"], ["website", "website/server"], ["guide", "guide/server"], ["contracts", "contracts/server"], ["staff", "staff/server"], ["oath", "oath/server"]]) {
+  for (const [folder, from] of [["teleports", "teleports/server"], ["home", "home/server"], ["summoning", "summoning/server"], ["modes", "modes/server"], ["prestige", "prestige/server"], ["title", "title/server"], ["raids", "raids/server"], ["upgrade", "upgrade/server"], ["stores", "stores/server"], ["relics", "relics/server"], ["completionist", "completionist/server"], ["icons", "icons/server"], ["worldboss", "worldboss/server"], ["website", "website/server"], ["guide", "guide/server"], ["contracts", "contracts/server"], ["staff", "staff/server"], ["oath", "oath/server"], ["events", "events/server"]]) {
     mkdirSync(join(tsps, "server/plugins/imported", folder), { recursive: true });
     cpSync(join(here, from), join(tsps, "server/plugins/imported", folder), { recursive: true });
   }

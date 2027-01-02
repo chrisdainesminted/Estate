@@ -28,10 +28,10 @@ class Sleep {
   get awake() { return this.state.awake; }
   get kills() { return this.state.kills; }
   get needed() { return needed(this.name, this.online()); }
-  /** Somebody killed a boss. */
-  kill() {
+  /** Somebody killed a boss. It may count for more than one. */
+  kill(count = 1) {
     if (this.awake) return;
-    this.state.kills++;
+    this.state.kills += count;
     const { needed: need, state } = this;
     if (state.kills >= need) this.rouse();
     else {

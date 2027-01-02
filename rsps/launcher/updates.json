@@ -1,4 +1,11 @@
 [
+  { "id": 22, "date": "2027-01-02", "title": "Golden Rush and the Blood Moon", "lines": [
+    "Every 3 hours, at 12, 3, 6 and 9 o'clock, an event of 30 minutes starts for everybody: one time Golden Rush, the next time the Blood Moon.",
+    "Golden Rush: 1 in 4 ores, logs and fish comes double.",
+    "Blood Moon: bosses give twice the rune shards, and each boss kill counts twice to wake Solgrim and Skarn.",
+    "The sky at home turns gold or dark red, and a small timer shows how long is left.",
+    "The owner can start one with ::goldenrush or ::bloodmoon."
+  ] },
   { "id": 21, "date": "2027-01-02", "title": "Weapon Perks", "lines": [
     "An Ascended weapon has room for two perks: small bonuses that stay forever. Every style has accuracy, strength or damage, defence and prayer, and a weapon can't have the same one twice.",
     "Type ::perks, or press Weapon Perks in the journal, to see them all and what they cost. Put them on at the upgrading station at home.",

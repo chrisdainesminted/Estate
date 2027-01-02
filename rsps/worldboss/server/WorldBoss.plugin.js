@@ -163,7 +163,12 @@ module.exports = {
       Loot.back(player, (key) => of(key).vault.open);
       if (!mouth.open && mouth.holds(player)) mouth.out(player);
     }));
-    api.onCustomEvent("prestige2010:killed", (kill) => { for (const boss of bosses) if (boss.counts(kill)) boss.sleep.kill(); });
+    api.onCustomEvent("prestige2010:killed", (kill) => {
+      // An event may let a kill count twice, and never more.
+      const worth = { player: kill.player, times: 1 };
+      api.emitCustomEvent("worldboss2010:kill-times", worth);
+      for (const boss of bosses) if (boss.counts(kill)) boss.sleep.kill(Math.min(2, worth.times));
+    });
     // `boss`: the key of the one that is asked about, or else Solgrim's.
     api.onCustomEvent("worldboss2010:standing", (query) => { const { fight, coming, sleep: { kills, needed } } = of(query.boss ?? SOLGRIM.key); Object.assign(query, { awake: Boolean(fight), coming, kills, needed }); });
   },

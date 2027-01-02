@@ -35,13 +35,19 @@ function register(api, has, { roll = Math.random, now = Date.now } = {}) {
 
   // ---- how you skill ----
   function doubles(player, itemId, amount = 1) {
-    if (!(itemId > 0) || !holds(player, "double-haul") || roll() >= 1 / 3) return;
+    if (!(itemId > 0) || !(amount > 0)) return;
+    // One roll with the better chance: the relic's, or what an event gives everybody (events/server).
+    const relic = holds(player, "double-haul"), event = { player, chance: 0 };
+    api.emitCustomEvent("relics2010:double-chance", event);
+    const chance = Math.max(relic ? 1 / 3 : 0, event.chance);
+    if (!chance || roll() >= chance) return;
+    const who = relic ? "Your relic" : "Golden Rush";
     // What is found inside a game of its own stays in there.
     const pack = player.getInventory(), more = new core.Item(itemId, amount);
     const spot = pack.getAddableAmount(more) >= amount ? { to: pack, id: itemId } : player.getPrivateArea?.() ? null : Bank.spotFor(api, player, itemId, { any: true });
     if (!spot) return;
     spot.to.add(new core.Item(spot.id, amount), true);
-    spam(player, spot.to === pack ? "Your relic gives you double." : "Your relic gives you double. It went to your bank.");
+    spam(player, `${who} gives you double.${spot.to === pack ? "" : " It went to your bank."}`);
   }
   api.onCustomEvent("woodcutting:success", ({ player, itemId, logAmount }) => doubles(player, itemId, logAmount || 1));
   for (const event of ["mining:success", "fishing:success"]) api.onCustomEvent(event, ({ player, itemId, amount }) => doubles(player, itemId, amount ?? 1));

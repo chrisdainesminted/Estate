@@ -92,8 +92,10 @@ const fair = (exact) => Math.floor(exact) + (chance() < exact % 1 ? 1 : 0);
 /** Tells the achievements what somebody did. */
 const did = (player, kind, amount = 1) => api.emitCustomEvent("relics2010:did", { player, kind, amount });
 function found(player, boss) {
-  const some = Rules.shardsFrom(boss, chance);
-  (boss ? shards : banked).add(player, some && finds(player) ? fair(some * MORE) : some);
+  const some = Rules.shardsFrom(boss, chance), more = { player, times: some && finds(player) ? MORE : 1 };
+  // Whatever else gives more shards multiplies `times` here. All of it together never more than doubles them.
+  api.emitCustomEvent("upgrade2010:shard-times", more);
+  (boss ? shards : banked).add(player, some && more.times > 1 ? fair(some * Math.min(2, more.times)) : some);
   const which = Rules.coreFrom(boss, chance), stone = Rules.stoneFrom(boss, chance);
   if (which) cores[which].add(player, 1);
   if (stone) stones.add(player, 1);
