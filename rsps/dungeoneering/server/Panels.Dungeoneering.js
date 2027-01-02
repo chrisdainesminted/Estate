@@ -34,6 +34,8 @@ const LOOKS = {
   royal: { window: 30151, corners: [30156, 30157, 30158, 30159], rim: 0xe8b85a, colours: { [PALE]: 0xfbeedd, [DIM]: 0xd0aa96, [GOLD]: 0xffd36b, [WELL]: 0x140405, [DARK]: 0x2a090c, [EDGE]: 0x6b3a1a, [BUTTON]: 0x701c22, [LIT]: 0xb5821f, [EMBER]: 0xd9a441, [CHOSEN]: 0x6b3a1a } },
 };
 LOOKS.casket.colours = LOOKS.gold.colours;
+/** The temple with its steps as high as each other, to pick one of three things. */
+LOOKS.level = { ...LOOKS.temple, window: 31271 };
 LOOKS.blood.colours = { ...LOOKS.gold.colours, [GOLD]: 0xff7a5c, [EDGE]: 0x3a1614, [BUTTON]: 0xa02a20, [LIT]: 0x7a1a14, [EMBER]: 0xd9483a, [CHOSEN]: 0x5e2622 };
 /** Relics and achievements: the same, a little darker. */
 LOOKS.relics = { ...LOOKS.exchange, window: 31165 };

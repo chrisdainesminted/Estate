@@ -40,7 +40,7 @@ TSPS. TSPS has its own, so ours is not needed there.
 The easy way, on Windows: open the private preview of the website on the PC, press Download, and open `DominionSetup.exe` in the zip. It is made by `setup/make.mjs`, which needs
 NSIS (`apt install nsis`). It carries the launcher (`launcher/`), fetches Electron, checks it, and puts the launcher on the desktop and in the Start menu; Windows' list of
 installed apps removes it again, without the players made on that PC. It needs no administrator. It isn't signed, so Windows asks once whether to run it. From then on the
-launcher does everything: it gets Node.js, TSPS and this branch, fetches what is new each time it starts, itself too, starts the world and opens the game in a window of its own
+launcher does everything: it gets Node.js, TSPS and this branch, starts the world and opens the game in a window of its own
 (F11 fills the screen). Everything stands in `%LOCALAPPDATA%\DominionPS`; `launcher.log` there says what happened. Closing the launcher asks the world to save everybody and stop
 (`launcher/stop.cjs`), because a world that is cut off loses what its players did since the last save, up to ten minutes. The launcher was tried on Linux and the setup in Wine;
 neither yet on Windows itself. The downloads stand only in the preview that its owner can see: the real pages have none.
@@ -53,12 +53,14 @@ with the world; its other pages are left out, because they can stop or change th
 A Moderator has a crown but no commands of their own, an Administrator can make items, and only an Owner or Developer can kick, ban and mute.
 
 **Updates** beside Players lists what is ready to go out with what it does, and what is already in. **Update now** saves everybody, puts it in and turns the server on again; with friends playing it can wait a minute.
+Nothing new goes in before that, also not when the launcher opens. Only a first install, an update that was cut off, and **Try again** after something went wrong go on by themselves (`update` in `launcher/setup.mjs`).
+A friend's launcher still keeps itself new, so it may be newer than the world: a change to it has to work with worlds from before.
 The words come from `launcher/updates.json`. **Every push gets an entry there**, newest first with the next number, in words a player understands. Without one the console only says that small things are ready.
 
 ### Turning the server off and on
 
-**Shut down** in the launcher saves everybody, signs them out and turns the server off; the launcher stays open. With friends playing it can wait a minute, and they are told. **Start** gets what
-is new and turns it on again. A friend's launcher asks every five seconds (`watch` in `launcher/launcher.mjs`): while the server is off it waits, and Play lights up by itself when it's back. A server
+**Shut down** in the launcher saves everybody, signs them out and turns the server off; the launcher stays open. With friends playing it can wait a minute, and they are told. **Start** turns
+it on again. A friend's launcher asks every five seconds (`watch` in `launcher/launcher.mjs`): while the server is off it waits, and Play lights up by itself when it's back. A server
 left on by a launcher that was cut off is asked to save and stop, and ended after 40 seconds if it doesn't listen (`clear` in `launcher/world.mjs`). Only programs run by the Node in our own folder are ended.
 
 ### What an update does
@@ -279,7 +281,8 @@ unlocks. They must have taken off what they wear and sent their familiar away.
   and `prestige/shots.mjs` gives its spell the same colour.
 
 The window shows the three times as steps in the temple, with what each brings standing on it as the game's own models and light on
-the next one (`prestige/server/Window.Prestige.js`, drawings in `windows/prestige.mjs`, the temple itself in `windows/temple.py`).
+the next one (`prestige/server/Window.Prestige.js`, drawings in `windows/prestige.mjs`, the temple itself in `windows/temple.py`). The windows to pick in show the same temple, with the three steps as high as each other (`prestige/server/Picker.Prestige.js`);
+how each thing stands on a step is in `prestige/server/Steps.Prestige.js`.
 
 Names and rules are in `prestige/server/Ranks.Prestige.js`, the XP rates in `modes/server/Choices.Modes.js`.
 `prestige/items.mjs` makes the items, gives them their colours and sets how

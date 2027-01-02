@@ -19,7 +19,7 @@ app.commandLine.appendSwitch("force_high_performance_gpu");
 const book = join(home, "launcher.log"), log = (text) => { try { appendFileSync(book, text); } catch { /* a full disk shouldn't stop the game */ } };
 const at = place(home, log), friends = new Friends(join(home, "friends.json")), world = new World(at, (name, address) => { const id = idAt(address); if (id !== undefined && friends.named(id, name)) showFriends(); }), server = new Server(home, { session }), ICON = join(here, "icon.ico");
 const PORT = 8433, funnel = new Funnel({ port: PORT, log });
-let door, host, awakeFor, opening = false, trouble = {};
+let door, host, awakeFor, opening = false, trouble = {}, broken = false;
 let watching, closing;
 let window, game, part, busy = false, leaving = false, state = { kind: "busy", until: 0, seconds: 1, words: "Starting" };
 
@@ -37,9 +37,11 @@ function settle() {
 }
 const again = () => { app.relaunch({ args: [...process.argv.slice(1).filter((one) => one === "--no-sandbox"), at.app] }); app.exit(0); };
 
-async function ready() {
+/** What is new goes in when its owner has `asked` for it, in the console, or when the world couldn't start: then it may be what puts that right. */
+async function ready(asked = false) {
   if (busy) return;
-  busy = true;
+  const get = asked || broken;
+  busy = true; broken = false;
   try {
     if (server.on) {
       part = null;
@@ -56,7 +58,7 @@ async function ready() {
     await world.stop();
     // A newer launcher may know how to close what this one can't.
     try { await world.clear(tell); } catch (error) { if (await renew(at, tell)) return again(); throw error; }
-    if (await update(at, tell)) return again();
+    if (await update(at, tell, get)) return again();
     await build(at, tell);
     tell(0.95, 5, "Keeping a copy of all players");
     await at.run("A copy of all players", at.nodeProgram, [join(at.ours, "rsps", "host", "dominion.mjs"), "daily"], { more: { DOMINION_HOME: home, NODE_NO_WARNINGS: "1" } }).catch((error) => log(`[launcher] no copy: ${error.message}\n`));
@@ -66,7 +68,7 @@ async function ready() {
     if (friends.read().open) openUp();
   } catch (error) {
     if (error.off) { show({ kind: "waiting", words: error.message, far: true }); watch(); }
-    else show({ kind: "wrong", words: error.message, far: server.on });
+    else { broken = true; show({ kind: "wrong", words: error.message, far: server.on }); }
   }
   busy = false;
 }
@@ -105,7 +107,7 @@ async function shut(updating = false) {
   game?.destroy();
   await world.stop();
   closing = false;
-  if (updating) { window.show(); window.focus(); return ready(); }
+  if (updating) { window.show(); window.focus(); return ready(true); }
   show({ kind: "off", words: "The server is off. Press Start to open it again" });
 }
 /** The owner's console. The launcher hides while the game is open, so F10 opens it from there. */

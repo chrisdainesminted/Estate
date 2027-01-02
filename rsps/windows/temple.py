@@ -1,6 +1,6 @@
 """
 The temple the prestige window shows: three steps, each higher than the one before, and the sky
-behind them. Draws windows/temple.png; windows/prestige.mjs puts it in a window. Our own drawing, made with Blender:
+behind them. Draws windows/temple.png, and temple-level.png with the steps as high as each other; windows/prestige.mjs puts it in a window. Our own drawing, made with Blender:
 
     python rsps/windows/temple.py        (needs the module bpy)
 """
@@ -20,8 +20,11 @@ def cyl(x,y,z0,z1,r,m,n=8,r2=None):
 def box(x,y,z,sx,sy,sz,m):
     bpy.ops.mesh.primitive_cube_add(size=1,location=(x,y,z),scale=(sx,sy,sz));o=bpy.context.object;o.data.materials.append(m);b=o.modifiers.new("b","BEVEL");b.width=.02;return o
 F=-1.35
-for x,t in((-3.24,-.62),(0,-.26),(3.24,.10)):
-    cyl(x,0,F,F+.14,1.28,stone);cyl(x,0,F+.14,F+.26,1.1,stone);cyl(x,0,F+.26,t-.2,.84,stone,r2=.78);cyl(x,0,t-.2,t-.12,.9,gold);cyl(x,0,t-.12,t,1.0,stone);cyl(x,0,t,t+.02,.72,gold)
+def steps(tops):
+    made=set(bpy.data.objects)
+    for x,t in zip((-3.24,0,3.24),tops):
+        cyl(x,0,F,F+.14,1.28,stone);cyl(x,0,F+.14,F+.26,1.1,stone);cyl(x,0,F+.26,t-.2,.84,stone,r2=.78);cyl(x,0,t-.2,t-.12,.9,gold);cyl(x,0,t-.12,t,1.0,stone);cyl(x,0,t,t+.02,.72,gold)
+    return set(bpy.data.objects)-made
 for i in range(-8,9):
     for j in range(0,11):box(i*1.1+(j%2)*.55,-6+j*1.1,F-.1+random.uniform(-.012,.012),1.07,1.07,.2,floor)
 for x in(-4.9,-1.62,1.62,4.9):
@@ -46,4 +49,7 @@ def light(kind,loc,rot,en,c,size=3):
     else:l.angle=.05
 light("SUN",(0,0,0),(math.radians(42),math.radians(-38),0),1.7,(1,.74,.5));light("AREA",(0,9,4),(math.radians(-100),0,0),900,(1,.4,.2),8);light("AREA",(4,-6,5),(math.radians(50),0,math.radians(30)),70,(.6,.55,1),5)
 bpy.ops.object.camera_add(location=(0,-20,3.15),rotation=(math.radians(81),0,0));c=bpy.context.object;c.data.type="ORTHO";c.data.ortho_scale=10.16;sc.camera=c
-sc.render.engine="CYCLES";sc.cycles.samples=40;sc.cycles.use_denoising=True;sc.render.resolution_x=1016;sc.render.resolution_y=660;sc.view_settings.view_transform="AgX";sc.view_settings.look="AgX - Medium High Contrast";sc.render.filepath=str(pathlib.Path(__file__).with_name("temple.png"));bpy.ops.render.render(write_still=True)
+sc.render.engine="CYCLES";sc.cycles.samples=40;sc.cycles.use_denoising=True;sc.render.resolution_x=1016;sc.render.resolution_y=660;sc.view_settings.view_transform="AgX";sc.view_settings.look="AgX - Medium High Contrast";
+for name,tops in(("temple",(-.62,-.26,.10)),("temple-level",(-.26,)*3)):
+    made=steps(tops);sc.render.filepath=str(pathlib.Path(__file__).with_name(name+".png"));bpy.ops.render.render(write_still=True)
+    for o in made:bpy.data.objects.remove(o)

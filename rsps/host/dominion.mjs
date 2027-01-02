@@ -36,7 +36,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const home = process.env.DOMINION_HOME ?? "/opt/dominion", [what, ...rest] = process.argv.slice(2), say = (words) => console.log(`  ${words}`), friends = new Friends(join(home, "friends.json"));
   const host = () => readFileSync(join(home, "address.txt"), "utf8").trim(), link = () => `${makeLink(host(), friends.link())}\n  Keep it between you and your friends: everyone with this link can get in.`;
   try {
-    if (what === "get") { const at = place(home, () => {}), tell = (_, __, words) => say(words); if (await update(at, tell)) process.exitCode = 75; else await build(at, tell); }
+    if (what === "get") { const at = place(home, () => {}), tell = (_, __, words) => say(words); if (await update(at, tell, true)) process.exitCode = 75; else await build(at, tell); }
     else if (what === "door") openDoor({ friends, host, setup: join(home, "ours/rsps/setup/DominionSetup.exe") });
     else if (what === "backup") say(backup(home) ?? "There are no players yet");
     else if (what === "daily") say(daily(home) ?? "Today's copy is there, or there are no players yet");

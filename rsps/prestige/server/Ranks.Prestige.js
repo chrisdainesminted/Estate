@@ -41,7 +41,7 @@ const SEAL = { item: 51021, name: "Royal seal", examine: "Swaps a relic, or at K
 /** The third time brings one of these, to pick. Each has a colour and a strength for the XP rate its owner plays. */
 const WEAPONS = [
   { id: "longsword", name: "Dominion longsword", style: "Melee", about: "Hits every 1.2 seconds.<br>Goes with a shield.", items: { easy: 51003, normal: 51004, hard: 51005 } },
-  { id: "bow", name: "Dominion bow", style: "Ranged", about: "Fires every 1.2 seconds on Rapid.<br>Never needs arrows.", items: { easy: 51006, normal: 51007, hard: 51008 } },
+  { id: "bow", name: "Dominion bow", style: "Ranged", about: "Fires every 1.2 seconds<br>on Rapid. Never needs arrows.", items: { easy: 51006, normal: 51007, hard: 51008 } },
   { id: "staff", name: "Dominion staff", style: "Magic", about: "Casts every 1.2 seconds.<br>Never needs runes.", items: { easy: 51009, normal: 51010, hard: 51011 } },
 ];
 for (const weapon of WEAPONS) weapon.line = `${weapon.style}, a hit every 1.2 seconds.`;

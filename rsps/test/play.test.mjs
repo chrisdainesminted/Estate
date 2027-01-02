@@ -112,6 +112,27 @@ test("a friend's launcher waits for a server that is off, and has an end for one
   assert.match(page, /data-do="shut" data-in="ready"/);
 });
 
+test("what is new waits until its owner asks, but a game that isn't whole is always finished", async (t) => {
+  const home = mkdtempSync(join(tmpdir(), "dominion-")), note = join(home, "installed.txt"), mine = "a".repeat(40), { BASE, update } = await import("../launcher/setup.mjs"), was = process.env.DOMINION_VERSION;
+  process.env.DOMINION_VERSION = "b".repeat(40);
+  t.after(() => { if (was === undefined) delete process.env.DOMINION_VERSION; else process.env.DOMINION_VERSION = was; rmSync(home, { recursive: true }); });
+  // It gets no further than the download, which is all this asks.
+  const got = [], at = { home, note, node: home, ours: join(home, "ours"), app: join(home, "app"), game: join(home, "tsps"), fetch: async (url) => { got.push(url); throw new Error("no internet"); } }, go = (...asked) => update(at, () => {}, ...asked);
+  writeFileSync(join(home, "ready.txt"), "");
+  writeFileSync(note, `${BASE}\n${mine}\n`);
+  assert.equal(await go(), false);
+  assert.deepEqual(got, []);
+  await assert.rejects(go(true), /no internet/);
+  assert.ok(got[0].endsWith("b".repeat(40)));
+  assert.equal(readFileSync(note, "utf8"), `${BASE}\n${mine}\n`, "a download that fails leaves the game as it was");
+  for (const text of [`${BASE}\n\n`, `another\n${mine}\n`]) { writeFileSync(note, text); await assert.rejects(go(), /no internet/); }
+  rmSync(note);
+  await assert.rejects(go(), /no internet/);
+  const main = read("launcher/launcher.mjs");
+  assert.match(main, /const get = asked \|\| broken;[^]*update\(at, tell, get\)[^]*broken = true;/);
+  assert.match(main, /if \(updating\) \{[^}]*return ready\(true\); \}/);
+});
+
 test("an update puts back only what isn't as it came, and builds only what changed", async (t) => {
   const { execFileSync } = await import("node:child_process"), { oursOf, pageOf, putBack, worldOf } = await import("../launcher/setup.mjs");
   const dir = mkdtempSync(join(tmpdir(), "dominion-")), from = join(dir, "base-1"), game = join(dir, "game"), pack = join(dir, "base.tar.gz"), long = `client/${"long-name/".repeat(14)}a.ts`;

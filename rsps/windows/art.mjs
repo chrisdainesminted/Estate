@@ -68,7 +68,7 @@ const shade = `<div class="art" style="width:8px;height:64px;background:linear-g
 const CORNERS = [["top-left", 0], ["top-right", 90], ["bottom-left", 270], ["bottom-right", 180]];
 const corner = (turn, under = "#14181c", edge = "#717a82") => `<svg class="art" xmlns="http://www.w3.org/2000/svg" width="5" height="5" shape-rendering="crispEdges"><g transform="rotate(${turn} 2.5 2.5)"><path d="M0 0H4V1H3V2H2V3H1V4H0Z" fill="${under}"/><path d="M4 0H5V1H4V2H3V3H2V4H1V5H0V4H1V3H2V2H3V1H4Z" fill="${edge}"/></g></svg>`;
 /** A name's own colour and glow, by its window; the steel ones share theirs. */
-const INKS = { "Upgrading Station": ["#ffe6a0", "#c8701e"], "Solgrim's Casket": ["#ffd766", "#c8701e"], "Skarn's Casket": ["#ff9a7c", "#c01810"], ...Object.fromEntries(["Dungeon Complete", "Choose your weapon", "Choose your reward"].map((name) => [name, ["#ffe6a0", "#c8701e"]])), Prestige: ["#ffe2a0", "#c8701e", "#000", 21], "Completionist Cape": ["#4a3108", "#fff2c8", "#fff8e0"],
+const INKS = { "Upgrading Station": ["#ffe6a0", "#c8701e"], "Solgrim's Casket": ["#ffd766", "#c8701e"], "Skarn's Casket": ["#ff9a7c", "#c01810"], ...Object.fromEntries(["Prestige", "Choose your weapon", "Choose your reward"].map((name) => [name, ["#ffe2a0", "#c8701e", "#000", 21]])), "Dungeon Complete": ["#ffe6a0", "#c8701e"], "Completionist Cape": ["#4a3108", "#fff2c8", "#fff8e0"],
   ...Object.fromEntries(["Dungeon Party", "Dungeon Map", "Dungeoneering Rewards", "Familiar", "Pet's Tools", "Pet's Bag"].map((name) => [name, ["#ecc07a", "#0000"]])) };
 const title = (words) => {
   const [ink, glow, edge = "#000", size = 16] = INKS[words] ?? ["#dfe6ec", "#e2492e88"];

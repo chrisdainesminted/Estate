@@ -53,7 +53,7 @@ export const unseen = (all, old) => all.filter(({ id }) => !old.some((one) => on
 /** For the console: what is in, and what is ready to go in, each with what it does (`launcher/updates.json`). */
 export async function waiting(at) {
   const read = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list : []; } catch { return []; } };
-  const file = join(at.app, "updates.json"), old = existsSync(file) ? read(readFileSync(file, "utf8")) : [], now = await newest();
+  const file = join(at.ours, "rsps", "launcher", "updates.json"), old = existsSync(file) ? read(readFileSync(file, "utf8")) : [], now = await newest();
   if (!now || now === noted(at)[1]) return { online: Boolean(now), more: false, ready: [], old };
   return { online: true, more: true, ready: unseen(read(await hear(`https://raw.githubusercontent.com/${REPO}/${now}/rsps/launcher/updates.json`)), old), old };
 }
@@ -178,8 +178,8 @@ export async function renew(at, tell) {
   return changed;
 }
 
-/** Brings everything up to date. `tell(until, seconds, words)`: the bar goes to `until` in about that time. Says true when the launcher itself is new and should start again. */
-export async function update(at, tell) {
+/** Gets the game, ends an update that was cut off, and brings everything up to date once its owner has `asked` for that: until then what is new waits in the console. `tell(until, seconds, words)`: the bar goes to `until` in about that time. Says true when the launcher itself is new and should start again. */
+export async function update(at, tell, asked = false) {
   mkdirSync(at.home, { recursive: true });
   if (WINDOWS && !existsSync(join(at.node, "ready.txt"))) {
     tell(0.08, 20, "Getting Node.js, which runs the game");
@@ -190,25 +190,29 @@ export async function update(at, tell) {
     rmSync(zip);
     writeFileSync(join(at.node, "ready.txt"), NODE);
   }
+  const [base, mine] = noted(at);
+  if (!asked && base === BASE && mine) return false;
   tell(0.1, 2, "Looking for updates");
-  const [base, mine] = noted(at), now = await newest(), want = now || mine;
+  const now = await newest(), want = now || mine;
   if (!want) throw new Error("The game couldn't be found. Is the internet on?");
   if (base === BASE && mine === want) return false;
-  // Until it's done, the note says that our part isn't whole.
-  if (base) writeFileSync(at.note, `${base}\n\n`);
   const pack = join(at.home, "pack.tar.gz"), fresh = join(at.home, "ours-new"), again = base === BASE;
+  // From the first change until it's done, the note says that our part isn't whole. A download that fails changes nothing.
+  const begin = () => base && writeFileSync(at.note, `${base}\n\n`);
   // A launcher that starts again because it's new itself already has the rest.
   if (made(at).have !== want || !existsSync(join(at.ours, "rsps"))) {
     tell(0.14, 10, again ? "Getting the update. Your players stay as they are" : "Getting the game");
     rmSync(fresh, { recursive: true, force: true });
     await at.fetch(`https://codeload.github.com/${REPO}/tar.gz/${want}`, pack);
     await at.unpack(pack, fresh, "--strip-components=1");
+    begin();
     keep(at, { have: undefined });
     rmSync(at.ours, { recursive: true, force: true });
     renameSync(fresh, at.ours);
     rmSync(pack);
     keep(at, { have: want });
   }
+  begin();
   if (putApp(at.ours, at.app)) return true;
   // Nothing in the game itself is new, and it stands there whole: then that's all.
   const inside = oursOf(at.ours);

@@ -359,11 +359,11 @@ test("a pet gets a short plain name", () => {
 });
 
 test("the window has a place for everything a prestige brings, and a drawing for all it shows", () => {
-  const { STANDS, GROUP } = require("../prestige/server/Window.Prestige.js"), { BOONS, WEAPONS } = require("../prestige/server/Ranks.Prestige.js");
+  const { GROUP } = require("../prestige/server/Window.Prestige.js"), { STANDS } = require("../prestige/server/Steps.Prestige.js"), { BOONS, WEAPONS } = require("../prestige/server/Ranks.Prestige.js");
   assert.equal(GROUP, 30118);
   assert.deepEqual(Object.keys(STANDS).sort(), [...BOONS, ...WEAPONS].map(({ id }) => id).sort());
   const drawn = readdirSync(new URL("../windows/sprites/", import.meta.url));
-  for (const number of [30148, 31266, 31267, 31268, 31269, 31270]) assert.equal(drawn.filter((name) => name.startsWith(`${number}-`)).length, 1, `drawing ${number}`);
+  for (const number of [30148, 31266, 31267, 31268, 31269, 31270, 31271, 31272]) assert.equal(drawn.filter((name) => name.startsWith(`${number}-`)).length, 1, `drawing ${number}`);
 });
 
 test("it names the skills nearest to done, and only as many as fit beside the button", () => {

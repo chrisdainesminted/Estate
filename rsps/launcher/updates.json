@@ -1,4 +1,12 @@
 [
+  { "id": 9, "date": "2027-01-02", "title": "Updates wait for you", "lines": [
+    "Opening the launcher no longer puts updates in by itself. They wait on the Updates page of the console until you press Update now.",
+    "If the world ever can't start, Try again gets the newest update, as that may be what fixes it."
+  ] },
+  { "id": 8, "date": "2027-01-02", "title": "Pick your reward in the temple", "lines": [
+    "The windows where you pick your ring, gloves or gem, and later your weapon, look like the new prestige window.",
+    "All three stand on a step in the colour of your XP rate."
+  ] },
   { "id": 7, "date": "2027-01-02", "title": "A new prestige window", "lines": [
     "Three steps in the temple, each higher than the last, with your pet, your pick of three and your weapon on them.",
     "Light falls on the one you get next, and the ones you have say Done.",
