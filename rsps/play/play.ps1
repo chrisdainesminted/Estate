@@ -3,6 +3,8 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+# A friend's file only gets the launcher, which joins with a key. The owner's gets the whole game.
+$Join = $false
 $Windows = $env:OS -eq 'Windows_NT'
 $Place = if ($env:DOMINION_HOME) { $env:DOMINION_HOME } else { Join-Path $env:LOCALAPPDATA 'DominionPS' }
 $Repo = 'chrisdainesminted/estate'; $Branch = 'claude/inspiring-ptolemy-3cmzpg'
@@ -21,7 +23,7 @@ function Run($what, $program, $with) {
 try {
   New-Item -ItemType Directory -Force $Place | Out-Null
   $drive = (Get-Item $Place).PSDrive
-  if (-not (Test-Path (Join-Path $Place 'installed.txt')) -and $drive.Free -and $drive.Free -lt 8GB) { throw 'This PC needs 8 GB of free space for the game.' }
+  if (-not (Test-Path (Join-Path $Place 'installed.txt')) -and $drive.Free -and $drive.Free -lt $(if ($Join) { 2GB } else { 8GB })) { throw 'This PC has too little free space for the game.' }
 
   $Shell = Join-Path $Place "launcher-$Version"; $Name = if ($Windows) { 'DominionPS.exe' } else { 'DominionPS' }; $Program = Join-Path $Shell $Name
   if (-not (Test-Path $Program)) {
@@ -43,7 +45,7 @@ try {
   Run 'Unpacking' $Tar @('-xzf', $pack, '--strip-components=1', '-C', $first); Remove-Item $pack
 
   Say 'Opening the launcher. Next time, open DominionPS on your desktop.'
-  $with = @("`"$(Join-Path $first 'rsps/launcher')`""); if (-not $Windows) { $with = @('--no-sandbox') + $with }
+  $with = @("`"$(Join-Path $first 'rsps/launcher')`""); if ($Join) { $with += '--join' }; if (-not $Windows) { $with = @('--no-sandbox') + $with }
   Start-Process $Program -ArgumentList $with -WorkingDirectory $Place
   Start-Sleep 4
 } catch {

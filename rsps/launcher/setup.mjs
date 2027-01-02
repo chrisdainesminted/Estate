@@ -45,7 +45,7 @@ async function newest() {
 }
 
 /** The launcher as it runs: a copy, because `ours` is replaced under it. True when something in it is different now. */
-const PARTS = ["main.mjs", "setup.mjs", "world.mjs", "stop.cjs", "preload.cjs", "index.html", "icon.ico", "package.json"];
+const PARTS = ["main.mjs", "setup.mjs", "world.mjs", "stop.cjs", "key.mjs", "join.mjs", "preload.cjs", "index.html", "icon.ico", "package.json"];
 const PICTURES = [["website/page/f/cinzel.woff2", "cinzel.woff2"], ["website/page/f/barlow-400.woff2", "barlow-400.woff2"], ["website/page/f/barlow-600.woff2", "barlow-600.woff2"],
   ["website/page/img/bosses-wide.webp", "back.webp"], ["title/art/logo-wide.png", "logo.png"]];
 export function putApp(ours, app) {
@@ -59,6 +59,21 @@ export function putApp(ours, app) {
   }
   const updates = join(from, "seren/updates"), news = readdirSync(updates).filter((name) => /^\d+\.json$/.test(name)).sort((a, b) => parseInt(b) - parseInt(a)).map((name) => JSON.parse(readFileSync(join(updates, name), "utf8"))).filter(({ line }) => line);
   writeFileSync(join(app, "news.json"), JSON.stringify(news.slice(0, 3).map(({ title, line }) => ({ title, line }))));
+  return changed;
+}
+
+/** Only the launcher itself, for who plays on a server. Says true when it's new and should start again. Without internet it goes on as it is. */
+export async function renew(at, tell) {
+  const note = join(at.home, "launcher.txt"), now = await newest();
+  if (!now || (existsSync(note) && readFileSync(note, "utf8") === now)) return false;
+  tell(0.6, 8, "Getting the newest launcher");
+  const pack = join(at.home, "pack.tar.gz"), fresh = join(at.home, "ours-new");
+  rmSync(fresh, { recursive: true, force: true });
+  await at.fetch(`https://codeload.github.com/${REPO}/tar.gz/${now}`, pack);
+  await at.unpack(pack, fresh, "--strip-components=1");
+  const changed = putApp(fresh, at.app);
+  for (const old of [pack, fresh]) rmSync(old, { recursive: true, force: true });
+  writeFileSync(note, now);
   return changed;
 }
 

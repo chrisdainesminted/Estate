@@ -1,5 +1,5 @@
 /** The download in the preview, for the owner's own PC. The real website has none. The page may only hand over a few kinds of file, so the one to open (play/make.mjs) goes in a zip. */
-import { FILE } from "./play-file.js";
+import { FILE, FRIEND } from "./play-file.js";
 
 const text = new TextEncoder(), NAME = "DominionPS.bat";
 function check(bytes) {
@@ -25,8 +25,8 @@ globalThis.document?.addEventListener("click", async (event) => {
   try {
     const downloads = await globalThis.claude?.use("downloads");
     if (!downloads) throw new Error();
-    await downloads.save({ filename: "DominionPS.zip", data: zip(NAME, FILE) });
-    say("Saved. Open the zip, then open DominionPS inside it.");
+    await downloads.save({ filename: button.dataset.play ? "DominionPS for a friend.zip" : "DominionPS.zip", data: zip(NAME, button.dataset.play ? FRIEND : FILE) });
+    say(button.dataset.play ? "Saved. Send it to your friend with their own key." : "Saved. Open the zip, then open DominionPS inside it.");
   } catch (error) { say(SAID[error?.code] ?? "This can't be saved here. Open this page in a browser on your PC."); }
   button.disabled = false;
 });
